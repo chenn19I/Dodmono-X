@@ -1,0 +1,53 @@
+import type {
+  ActiveChallenge,
+  ChallengeArchetype,
+  ChallengeSubmission,
+  EmoteId,
+  GameEvent,
+  GameState,
+  ItemType,
+  RoomStatePayload,
+  TradeProposalInput,
+} from '@doodle-dash/shared';
+
+export interface SessionCallbacks {
+  onStateChange: (state: GameState | null) => void;
+  onEvents: (events: GameEvent[], state: GameState) => Promise<void>;
+  onChallengePrompt: (challenge: ActiveChallenge, localParticipantId: string) => void;
+  onChallengeStamp: (success: boolean, summary: string) => void;
+  onChallengeClose: () => void;
+  onRoomState?: (room: RoomStatePayload) => void;
+  onEmote: (playerId: string, emoteId: EmoteId) => void;
+  onError: (msg: string) => void;
+  onTurnBanner: (playerName: string, extraRoll?: boolean) => void;
+  onExitToMenu: () => void;
+}
+
+export interface GameSessionController {
+  readonly mode: 'online' | 'local' | 'bot';
+  getState: () => GameState | null;
+  getLocalPlayerId: () => string | null;
+  isSpectator: () => boolean;
+  rollDice: (forcedDice?: number | [number, number]) => void;
+  selectDice: (choiceIndex: 0 | 1) => void;
+  useItem: (itemIndex: number) => void;
+  buyStarItem: (chosenItem?: ItemType) => void;
+  respondBuy: (tileId: number, buy: boolean) => void;
+  auctionBid: (amount: number) => void;
+  auctionPass: () => void;
+  buildHouse: (tileId: number) => void;
+  sellHouse: (tileId: number) => void;
+  mortgageProperty: (tileId: number) => void;
+  unmortgageProperty: (tileId: number) => void;
+  payJailFine: () => void;
+  useJailCard: () => void;
+  proposeTrade: (proposal: TradeProposalInput) => void;
+  respondTrade: (accept: boolean) => void;
+  chooseDuelOpponent: (opponentId: string) => void;
+  submitChallenge: (submission: ChallengeSubmission) => void;
+  sendEmote: (emoteId: EmoteId) => void;
+  rematch: () => void;
+  leave: () => void;
+  debugJumpToTile?: (tileId: number) => void;
+  debugTriggerArchetype?: (archetype: ChallengeArchetype) => void;
+}

@@ -107,48 +107,50 @@ export function buildMonopolyVisuals(
 
     const root = new THREE.Group();
     root.position.set(coord.x, topY, coord.z);
+    root.rotation.y = coord.angleY;
     root.visible = false;
 
-    // Owner pennant flag tucked in front-left corner of tile
+    // Owner pennant flag tucked in front-left outer corner of rectangular Monopoly card
     const flagGroup = new THREE.Group();
-    flagGroup.position.set(-0.56, 0, 0.52);
+    flagGroup.position.set(-0.27, 0, 0.57);
 
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.028, 0.48, 6), poleMat);
-    pole.position.y = 0.24;
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.022, 0.44, 6), poleMat);
+    pole.position.y = 0.22;
     addOutlineMesh(pole, outlineCtrl.material);
 
     const flagMat = createDoodleToonMaterial({ color: DOODLE_PALETTE.pink });
-    const pennant = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.04), flagMat);
-    pennant.position.set(0.12, 0.41, 0);
+    const pennant = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.12, 0.035), flagMat);
+    pennant.position.set(0.1, 0.37, 0);
     pennant.castShadow = true;
     addOutlineMesh(pennant, outlineCtrl.material);
 
-    const monopolyStar = new THREE.Mesh(new THREE.OctahedronGeometry(0.085, 0), starFinialMat);
-    monopolyStar.position.set(0, 0.56, 0);
+    const monopolyStar = new THREE.Mesh(new THREE.OctahedronGeometry(0.075, 0), starFinialMat);
+    monopolyStar.position.set(0, 0.51, 0);
     monopolyStar.visible = false;
     addOutlineMesh(monopolyStar, outlineCtrl.material);
     flagGroup.add(pole, pennant, monopolyStar);
 
     // Mortgaged tilted X block
-    const mortgageBadge = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.08, 0.18), mortgageMat);
-    mortgageBadge.position.set(0, 0.05, -0.5);
-    mortgageBadge.rotation.y = 0.35;
+    const mortgageBadge = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.07, 0.16), mortgageMat);
+    mortgageBadge.position.set(0, 0.04, 0.36);
+    mortgageBadge.rotation.y = 0.28;
     mortgageBadge.visible = false;
     addOutlineMesh(mortgageBadge, outlineCtrl.material);
 
-    // 1-4 Doodle Houses tucked neatly along top edge (-Z) of the tile
+    // 1-4 Doodle Houses tucked cleanly inside the colored top header band (-Z facing center)
     const housesGroup = new THREE.Group();
-    housesGroup.position.set(0, 0, -0.56);
+    housesGroup.position.set(0, 0, -0.57);
     const houseMeshes: THREE.Group[] = [];
     for (let h = 0; h < 4; h++) {
-      const hm = buildDoodleHouse(houseWallMat, houseRoofMat, outlineCtrl.material, 0.88);
-      hm.position.set(-0.42 + h * 0.28, 0, 0);
+      const hm = buildDoodleHouse(houseWallMat, houseRoofMat, outlineCtrl.material, 0.62);
+      hm.position.set(-0.255 + h * 0.17, 0, 0);
       hm.visible = false;
       housesGroup.add(hm);
       houseMeshes.push(hm);
     }
 
     const hotelMesh = buildDoodleHotel(outlineCtrl.material);
+    hotelMesh.scale.setScalar(0.78);
     hotelMesh.position.set(0, 0, 0);
     hotelMesh.visible = false;
     housesGroup.add(hotelMesh);
@@ -170,11 +172,11 @@ export function buildMonopolyVisuals(
     });
   }
 
-  // --- Corner 26: Jail Cage Corner Pillar ---
+  // --- Corner 26 (Bottom-Left): Jail Cage Corner Pillar ---
   const cJail = getTileGridCoord(JAIL_TILE);
   const jailTop = board.tileTopY[JAIL_TILE] ?? 0.45;
   const jailGroup = new THREE.Group();
-  jailGroup.position.set(cJail.x - 0.68, jailTop, cJail.z - 0.62);
+  jailGroup.position.set(cJail.x - 0.85, jailTop, cJail.z + 0.85);
   const jailBaseMat = createDoodleToonMaterial({ color: '#7E8DA0' });
   const barMat = createDoodleToonMaterial({ color: '#394053' });
   const jailBase = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.08, 0.54), jailBaseMat);
@@ -193,11 +195,11 @@ export function buildMonopolyVisuals(
   jailGroup.add(jailTopCap);
   group.add(jailGroup);
 
-  // --- Corner 51: Free Parking Golden Coin Pot ---
+  // --- Corner 51 (Top-Left): Free Parking Golden Coin Pot ---
   const cPark = getTileGridCoord(FREE_PARKING_TILE);
   const parkTop = board.tileTopY[FREE_PARKING_TILE] ?? 0.45;
   const parkingGroup = new THREE.Group();
-  parkingGroup.position.set(cPark.x + 0.65, parkTop, cPark.z - 0.65);
+  parkingGroup.position.set(cPark.x - 0.85, parkTop, cPark.z - 0.85);
   const potMat = createDoodleToonMaterial({ color: DOODLE_PALETTE.blue });
   const coinMat = createDoodleToonMaterial({ color: DOODLE_PALETTE.yellow });
   const potBody = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.2, 0.32, 10), potMat);
@@ -216,11 +218,11 @@ export function buildMonopolyVisuals(
   }
   group.add(parkingGroup);
 
-  // --- Corner 76: Go-To-Jail Siren Post ---
+  // --- Corner 76 (Top-Right): Go-To-Jail Siren Post ---
   const cPolice = getTileGridCoord(GO_TO_JAIL_TILE);
   const policeTop = board.tileTopY[GO_TO_JAIL_TILE] ?? 0.45;
   const policeGroup = new THREE.Group();
-  policeGroup.position.set(cPolice.x + 0.66, policeTop, cPolice.z + 0.62);
+  policeGroup.position.set(cPolice.x + 0.85, policeTop, cPolice.z - 0.85);
   const postMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.56, 8), poleMat);
   postMesh.position.y = 0.28;
   addOutlineMesh(postMesh, outlineCtrl.material);

@@ -1,22 +1,22 @@
 import * as THREE from 'three';
 import {
-  BOARD_LAYOUT,
   CHALLENGE_TILES,
   FREE_PARKING_TILE,
   GO_TO_JAIL_TILE,
   JAIL_TILE,
+  MONOPOLY_CORNER_SIZE,
+  MONOPOLY_EDGE_DEPTH,
+  MONOPOLY_EDGE_WIDTH,
   PROPERTY_GROUPS,
   START_TILE,
   TILES,
-  TILE_SPACING,
   formatMoneyShort,
   getPropertyAt,
+  getTaxAt,
   getTileGridCoord,
-  getZoneForTile,
   type Tile,
-  type ZoneId,
 } from '@doodle-dash/shared';
-import { DOODLE_PALETTE, ZONE_THEME } from './palette.js';
+import { DOODLE_PALETTE } from './palette.js';
 import {
   addOutlineMesh,
   applyVertexWobble,
@@ -45,7 +45,14 @@ export interface BoardVisuals {
   getTileWorldTop: (tileId: number) => THREE.Vector3;
 }
 
-function createRoundedSlabGeometry(width: number, height: number, depth: number, radius = 0.22): THREE.BufferGeometry {
+function createRoundedSlabGeometry(
+  width: number,
+  height: number,
+  depth: number,
+  radius = 0.08,
+  bevelSize = 0.025,
+  bevelThickness = 0.055,
+): THREE.BufferGeometry {
   const hw = width / 2 - radius;
   const hd = depth / 2 - radius;
   const shape = new THREE.Shape();
@@ -63,8 +70,8 @@ function createRoundedSlabGeometry(width: number, height: number, depth: number,
   const geo = new THREE.ExtrudeGeometry(shape, {
     depth: height,
     bevelEnabled: true,
-    bevelThickness: 0.075,
-    bevelSize: 0.075,
+    bevelThickness,
+    bevelSize,
     bevelSegments: 1,
     curveSegments: 2,
   });
@@ -157,6 +164,17 @@ function archetypeBadgeSymbol(tile: Tile): string {
   }
 }
 
+function wrapCardTitle(text: string): [string, string?] {
+  const cleaned = text.trim();
+  if (cleaned.length <= 10) return [cleaned];
+  const parts = cleaned.split(/\s+/);
+  if (parts.length >= 2) {
+    const mid = Math.ceil(parts.length / 2);
+    return [parts.slice(0, mid).join(' '), parts.slice(mid).join(' ')];
+  }
+  return [cleaned.slice(0, 9), cleaned.slice(9)];
+}
+
 function createTileAtlasTexture(): THREE.CanvasTexture {
   const size = 2048;
   const cell = size / 10;
@@ -166,237 +184,248 @@ function createTileAtlasTexture(): THREE.CanvasTexture {
   const ctx = canvas.getContext('2d')!;
   ctx.clearRect(0, 0, size, size);
 
+  const cornerTiles = new Set([START_TILE, JAIL_TILE, FREE_PARKING_TILE, GO_TO_JAIL_TILE]);
+  // Edge top cap world dimensions: 0.74 x 1.44 -> draw unstretched in virtual card 204.8 x ~398.5
+  const CARD_W = cell;
+  const CARD_H = cell * (1.44 / 0.74);
+
   for (let i = 0; i < 100; i++) {
     const tile = TILES[i];
     const col = i % 10;
     const row = Math.floor(i / 10);
     const x = col * cell;
     const y = row * cell;
-    const cx = x + cell / 2;
-    const cy = y + cell / 2;
     const prop = getPropertyAt(tile.id);
 
-    // Subtle rounded card frame border + corner stitch accents
-    ctx.strokeStyle = 'rgba(43, 40, 56, 0.16)';
-    ctx.lineWidth = 3.5;
+    ctx.save();
+    if (cornerTiles.has(tile.id)) {
+      ctx.translate(x, y);
+      const S = cell;
+      ctx.strokeStyle = 'rgba(43, 40, 56, 0.72)';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.roundRect(8, 8, S - 16, S - 16, 18);
+      ctx.stroke();
+
+      if (tile.kind === 'start') {
+        ctx.fillStyle = '#0B8F5F';
+        ctx.font = 'bold 46px "Gaegu", "Patrick Hand", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('← MULAI', S / 2, S * 0.42);
+        ctx.fillStyle = '#E63946';
+        ctx.font = 'bold 28px "Patrick Hand", sans-serif';
+        ctx.fillText('GAJI +Rp2K', S / 2, S * 0.72);
+      } else if (tile.kind === 'jail') {
+        // Classic orange inset jail cell square
+        ctx.fillStyle = '#FF9F5A';
+        ctx.strokeStyle = DOODLE_PALETTE.ink;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.roundRect(S * 0.34, 14, S * 0.60, S * 0.60, 12);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.strokeStyle = DOODLE_PALETTE.ink;
+        ctx.lineWidth = 4;
+        for (let b = 0; b < 4; b++) {
+          const bx = S * 0.43 + b * (S * 0.14);
+          ctx.beginPath();
+          ctx.moveTo(bx, 22);
+          ctx.lineTo(bx, S * 0.66);
+          ctx.stroke();
+        }
+        ctx.fillStyle = DOODLE_PALETTE.ink;
+        ctx.font = 'bold 26px "Patrick Hand", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('PENJARA', S * 0.64, S * 0.56);
+        ctx.font = 'bold 20px "Patrick Hand", sans-serif';
+        ctx.fillText('CUMA LEWAT', S * 0.5, S * 0.86);
+      } else if (tile.kind === 'free_parking') {
+        ctx.fillStyle = '#E63946';
+        ctx.strokeStyle = DOODLE_PALETTE.ink;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.roundRect(S * 0.25, 24, S * 0.5, S * 0.42, 14);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 48px "Gaegu", "Patrick Hand", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('P', S / 2, 24 + S * 0.21);
+        ctx.fillStyle = DOODLE_PALETTE.ink;
+        ctx.font = 'bold 26px "Patrick Hand", sans-serif';
+        ctx.fillText('PARKIR BEBAS', S / 2, S * 0.80);
+      } else if (tile.kind === 'goto_jail') {
+        ctx.fillStyle = '#E63946';
+        ctx.font = 'bold 44px "Gaegu", "Patrick Hand", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('🚨', S / 2, S * 0.34);
+        ctx.fillStyle = DOODLE_PALETTE.ink;
+        ctx.font = 'bold 27px "Patrick Hand", sans-serif';
+        ctx.fillText('KE PENJARA!', S / 2, S * 0.64);
+        ctx.font = 'bold 22px "Patrick Hand", sans-serif';
+        ctx.fillStyle = '#C82333';
+        ctx.fillText('→ SEL #26', S / 2, S * 0.82);
+      }
+      ctx.restore();
+      continue;
+    }
+
+    // Rectangular Monopoly card tile scaled proportionally so circles & fonts are unstretched
+    ctx.translate(x, y);
+    ctx.scale(1, cell / CARD_H);
+
+    // Classic outer ink frame around each deed slot
+    ctx.strokeStyle = 'rgba(36, 34, 45, 0.72)';
+    ctx.lineWidth = 5;
     ctx.beginPath();
-    ctx.roundRect(x + 12, y + 12, cell - 24, cell - 24, 30);
+    ctx.roundRect(6, 6, CARD_W - 12, CARD_H - 12, 16);
     ctx.stroke();
 
-    // Corner specials & Monopoly kind styling
-    if (tile.kind === 'start') {
-      ctx.fillStyle = DOODLE_PALETTE.mint;
-      ctx.beginPath();
-      ctx.arc(cx, cy + 6, 68, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = DOODLE_PALETTE.ink;
-      ctx.lineWidth = 5;
-      ctx.stroke();
-    } else if (tile.kind === 'jail') {
-      ctx.fillStyle = 'rgba(126, 141, 160, 0.35)';
-      ctx.beginPath();
-      ctx.roundRect(x + 26, y + 26, cell - 52, cell - 52, 22);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(43, 40, 56, 0.4)';
-      ctx.lineWidth = 4;
-      ctx.stroke();
-    } else if (tile.kind === 'free_parking') {
-      ctx.fillStyle = 'rgba(255, 205, 96, 0.4)';
-      ctx.beginPath();
-      ctx.arc(cx, cy + 6, 62, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(43, 40, 56, 0.3)';
-      ctx.lineWidth = 4;
-      ctx.setLineDash([10, 7]);
-      ctx.stroke();
-      ctx.setLineDash([]);
-    } else if (tile.kind === 'goto_jail') {
-      ctx.strokeStyle = 'rgba(230, 57, 70, 0.55)';
-      ctx.lineWidth = 5;
-      ctx.setLineDash([10, 7]);
-      ctx.beginPath();
-      ctx.roundRect(x + 20, y + 20, cell - 40, cell - 40, 24);
-      ctx.stroke();
-      ctx.setLineDash([]);
-    } else if (prop && tile.kind === 'street') {
-      // Classic Monopoly color band at the top of the tile
+    if (prop && tile.kind === 'street') {
       const group = prop.groupId ? PROPERTY_GROUPS[prop.groupId] : null;
       const bandColor = group?.hex ?? DOODLE_PALETTE.purple;
       ctx.fillStyle = bandColor;
       ctx.beginPath();
-      ctx.roundRect(x + 14, y + 14, cell - 28, 34, 14);
+      ctx.roundRect(8, 8, CARD_W - 16, 78, [12, 12, 0, 0]);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(43, 40, 56, 0.55)';
-      ctx.lineWidth = 3.5;
-      ctx.stroke();
-      // Price tag at the bottom (doodle handwriting)
-      ctx.fillStyle = 'rgba(43, 40, 56, 0.72)';
-      ctx.font = 'bold 28px "Patrick Hand", "Comic Sans MS", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'bottom';
-      ctx.fillText(formatMoneyShort(prop.price), cx, y + cell - 18);
-    } else if (prop && (tile.kind === 'rail' || tile.kind === 'utility')) {
-      ctx.fillStyle = tile.kind === 'rail' ? 'rgba(126, 168, 255, 0.3)' : 'rgba(255, 214, 102, 0.32)';
+      ctx.strokeStyle = DOODLE_PALETTE.ink;
+      ctx.lineWidth = 5;
       ctx.beginPath();
-      ctx.arc(cx, cy + 8, 58, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(43, 40, 56, 0.35)';
-      ctx.lineWidth = 3.5;
+      ctx.moveTo(8, 86);
+      ctx.lineTo(CARD_W - 8, 86);
       ctx.stroke();
-      ctx.fillStyle = 'rgba(43, 40, 56, 0.72)';
-      ctx.font = 'bold 28px "Patrick Hand", "Comic Sans MS", sans-serif';
+
+      const [line1, line2] = wrapCardTitle(prop.name);
+      ctx.fillStyle = DOODLE_PALETTE.ink;
       ctx.textAlign = 'center';
-      ctx.textBaseline = 'bottom';
-      ctx.fillText(formatMoneyShort(prop.price), cx, y + cell - 18);
+      ctx.textBaseline = 'middle';
+      ctx.font = 'bold 29px "Patrick Hand", "Comic Sans MS", sans-serif';
+      ctx.fillText(line1, CARD_W / 2, line2 ? 148 : 168);
+      if (line2) {
+        ctx.fillText(line2, CARD_W / 2, 184);
+      }
+
+      ctx.fillStyle = 'rgba(36, 34, 45, 0.45)';
+      ctx.font = 'bold 24px "Patrick Hand", sans-serif';
+      ctx.fillText(`#${tile.id}`, CARD_W / 2, 272);
+
+      ctx.fillStyle = '#0D6E4E';
+      ctx.font = 'bold 34px "Gaegu", "Patrick Hand", sans-serif';
+      ctx.fillText(formatMoneyShort(prop.price), CARD_W / 2, CARD_H - 42);
+    } else if (prop && (tile.kind === 'rail' || tile.kind === 'utility')) {
+      const isRail = tile.kind === 'rail';
+      ctx.fillStyle = isRail ? 'rgba(124, 198, 254, 0.34)' : 'rgba(255, 209, 102, 0.38)';
+      ctx.beginPath();
+      ctx.arc(CARD_W / 2, 120, 56, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = DOODLE_PALETTE.ink;
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      ctx.fillStyle = DOODLE_PALETTE.ink;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = 'bold 54px "Gaegu", "Patrick Hand", sans-serif';
+      ctx.fillText(isRail ? '⇥' : '⚡', CARD_W / 2, 122);
+
+      const [line1, line2] = wrapCardTitle(prop.name);
+      ctx.font = 'bold 27px "Patrick Hand", sans-serif';
+      ctx.fillText(line1, CARD_W / 2, 224);
+      if (line2) ctx.fillText(line2, CARD_W / 2, 258);
+
+      ctx.fillStyle = '#0D6E4E';
+      ctx.font = 'bold 34px "Gaegu", "Patrick Hand", sans-serif';
+      ctx.fillText(formatMoneyShort(prop.price), CARD_W / 2, CARD_H - 42);
     } else if (tile.kind === 'chance' || tile.kind === 'chest') {
       const isChance = tile.kind === 'chance';
-      ctx.fillStyle = isChance ? 'rgba(255, 143, 177, 0.34)' : 'rgba(124, 198, 254, 0.32)';
+      ctx.fillStyle = isChance ? 'rgba(255, 143, 177, 0.35)' : 'rgba(124, 198, 254, 0.35)';
       ctx.beginPath();
-      ctx.arc(cx, cy + 8, 60, 0, Math.PI * 2);
+      ctx.roundRect(18, 36, CARD_W - 36, 172, 20);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(43, 40, 56, 0.35)';
-      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = DOODLE_PALETTE.ink;
+      ctx.lineWidth = 4;
       ctx.stroke();
+
+      ctx.fillStyle = isChance ? '#D6336C' : '#1D74B8';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = 'bold 88px "Gaegu", "Patrick Hand", sans-serif';
+      ctx.fillText(isChance ? '?' : '▣', CARD_W / 2, 124);
+
+      ctx.fillStyle = DOODLE_PALETTE.ink;
+      ctx.font = 'bold 26px "Patrick Hand", sans-serif';
+      ctx.fillText(isChance ? 'KESEMPATAN' : 'PETI KAS', CARD_W / 2, 268);
+      ctx.fillStyle = 'rgba(36, 34, 45, 0.5)';
+      ctx.font = 'bold 24px "Patrick Hand", sans-serif';
+      ctx.fillText(`#${tile.id}`, CARD_W / 2, CARD_H - 42);
     } else if (tile.kind === 'tax') {
-      ctx.strokeStyle = 'rgba(230, 57, 70, 0.5)';
-      ctx.lineWidth = 5;
-      ctx.setLineDash([12, 6]);
+      ctx.fillStyle = 'rgba(230, 57, 70, 0.16)';
       ctx.beginPath();
-      ctx.roundRect(x + 18, y + 18, cell - 36, cell - 36, 22);
-      ctx.stroke();
-      ctx.setLineDash([]);
+      ctx.roundRect(16, 22, CARD_W - 32, CARD_H - 44, 16);
+      ctx.fill();
+      ctx.fillStyle = '#C82333';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = 'bold 58px "Gaegu", "Patrick Hand", sans-serif';
+      ctx.fillText('Rp', CARD_W / 2, 118);
+      ctx.fillStyle = DOODLE_PALETTE.ink;
+      ctx.font = 'bold 28px "Patrick Hand", sans-serif';
+      ctx.fillText('PAJAK', CARD_W / 2, 206);
+      ctx.fillStyle = '#C82333';
+      ctx.font = 'bold 34px "Gaegu", "Patrick Hand", sans-serif';
+      ctx.fillText(`-${formatMoneyShort(getTaxAt(tile.id) ?? 1000)}`, CARD_W / 2, CARD_H - 48);
     } else if (tile.kind === 'challenge') {
-      // Arena ring: dashed violet halo marking a minigame tile
-      ctx.strokeStyle = 'rgba(182, 156, 255, 0.75)';
-      ctx.lineWidth = 7;
-      ctx.setLineDash([12, 6]);
+      ctx.strokeStyle = '#7C5CFA';
+      ctx.lineWidth = 6;
+      ctx.setLineDash([12, 8]);
       ctx.beginPath();
-      ctx.roundRect(x + 18, y + 18, cell - 36, cell - 36, 22);
+      ctx.roundRect(16, 20, CARD_W - 32, CARD_H - 40, 18);
       ctx.stroke();
       ctx.setLineDash([]);
-    }
 
-    // Mode tag dot (duel / all_play)
-    if (tile.mode === 'duel') {
-      ctx.fillStyle = DOODLE_PALETTE.orange;
+      ctx.fillStyle = '#6741D9';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = 'bold 68px "Gaegu", "Patrick Hand", sans-serif';
+      ctx.fillText(archetypeBadgeSymbol(tile), CARD_W / 2, 126);
+
+      ctx.fillStyle = DOODLE_PALETTE.ink;
+      ctx.font = 'bold 28px "Patrick Hand", sans-serif';
+      ctx.fillText(tile.mode === 'duel' ? 'DUEL 1v1!' : 'ARENA!', CARD_W / 2, 236);
+      ctx.fillStyle = 'rgba(36, 34, 45, 0.55)';
+      ctx.font = 'bold 24px "Patrick Hand", sans-serif';
+      ctx.fillText(`#${tile.id}`, CARD_W / 2, CARD_H - 42);
+    } else {
+      ctx.fillStyle = 'rgba(110, 231, 183, 0.25)';
       ctx.beginPath();
-      ctx.arc(x + 42, y + 42, 15, 0, Math.PI * 2);
+      ctx.arc(CARD_W / 2, 126, 52, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = DOODLE_PALETTE.ink;
-      ctx.lineWidth = 3;
-      ctx.stroke();
-    } else if (tile.mode === 'all_play') {
-      ctx.fillStyle = DOODLE_PALETTE.blue;
-      ctx.beginPath();
-      ctx.arc(x + 42, y + 42, 15, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = DOODLE_PALETTE.ink;
-      ctx.lineWidth = 3;
-      ctx.stroke();
+      ctx.fillStyle = DOODLE_PALETTE.ink;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = 'bold 48px "Gaegu", sans-serif';
+      ctx.fillText('☕', CARD_W / 2, 128);
+      ctx.font = 'bold 27px "Patrick Hand", sans-serif';
+      ctx.fillText('SANTAI', CARD_W / 2, 234);
+      ctx.fillStyle = 'rgba(36, 34, 45, 0.5)';
+      ctx.font = 'bold 24px "Patrick Hand", sans-serif';
+      ctx.fillText(`#${tile.id}`, CARD_W / 2, CARD_H - 42);
     }
 
-    // Small kind/archetype icon in top-right corner
-    ctx.fillStyle = DOODLE_PALETTE.ink;
-    ctx.font = 'bold 34px "Patrick Hand", "Comic Sans MS", sans-serif';
-    ctx.textAlign = 'right';
-    ctx.textBaseline = 'top';
-    ctx.fillText(archetypeBadgeSymbol(tile), x + cell - 24, y + 22);
-
-    // Big bold tile number in center with thick cream halo
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    const fontSize = tile.id === 100 ? 74 : tile.id >= 10 ? 82 : 88;
-    ctx.font = `bold ${fontSize}px "Gaegu", "Patrick Hand", "Comic Sans MS", cursive`;
-    ctx.lineWidth = 11;
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = 'rgba(255, 248, 232, 0.94)';
-    ctx.strokeText(String(tile.id), cx, cy + 14);
-    ctx.fillStyle = DOODLE_PALETTE.ink;
-    ctx.fillText(String(tile.id), cx, cy + 14);
-  }
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  tex.needsUpdate = true;
-  return tex;
-}
-
-function createScribbleSprite(text: string, kind: 'star' | 'cloud' | 'note' | 'arrow'): THREE.Sprite {
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 128;
-  const ctx = canvas.getContext('2d')!;
-  ctx.clearRect(0, 0, 256, 128);
-  ctx.strokeStyle = DOODLE_PALETTE.ink;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-
-  if (kind === 'star') {
-    ctx.fillStyle = DOODLE_PALETTE.yellow;
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    for (let i = 0; i < 10; i++) {
-      const r = i % 2 === 0 ? 44 : 20;
-      const a = (i * Math.PI) / 5 - Math.PI / 2;
-      const px = 128 + Math.cos(a) * r;
-      const py = 64 + Math.sin(a) * r;
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    }
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-  } else if (kind === 'cloud') {
-    ctx.fillStyle = '#FFFFFF';
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    ctx.arc(88, 72, 26, 0, Math.PI * 2);
-    ctx.arc(124, 54, 34, 0, Math.PI * 2);
-    ctx.arc(164, 68, 28, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillRect(86, 68, 80, 30);
-    ctx.beginPath();
-    ctx.moveTo(76, 97);
-    ctx.lineTo(176, 97);
-    ctx.stroke();
-  } else if (kind === 'arrow') {
-    ctx.lineWidth = 8;
-    ctx.beginPath();
-    ctx.moveTo(40, 82);
-    ctx.quadraticCurveTo(120, 22, 200, 56);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(182, 40);
-    ctx.lineTo(205, 58);
-    ctx.lineTo(178, 72);
-    ctx.stroke();
-  } else {
-    ctx.save();
-    ctx.translate(128, 64);
-    ctx.rotate(-0.06);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
-    ctx.strokeStyle = DOODLE_PALETTE.ink;
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.roundRect(-108, -36, 216, 72, 22);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = DOODLE_PALETTE.ink;
-    ctx.font = 'bold 34px "Patrick Hand", "Comic Sans MS", cursive';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(text, 0, 2);
     ctx.restore();
   }
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
-  const sprite = new THREE.Sprite(mat);
-  sprite.scale.set(kind === 'note' ? 3.8 : 2.3, kind === 'note' ? 1.9 : 1.15, 1);
-  return sprite;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = 8;
+  tex.needsUpdate = true;
+  return tex;
 }
 
 function buildZoneProps(outlineCtrl: DoodleOutlineController): {
@@ -421,104 +450,7 @@ function buildZoneProps(outlineCtrl: DoodleOutlineController): {
     return mesh;
   };
 
-  // Taman Permen (bottom-left / bottom-right edge): giant lollipops
-  const lollipopPositions: Array<[number, number, string]> = [
-    [-10.2, 7.6, DOODLE_PALETTE.pink],
-    [-10.4, 4.2, DOODLE_PALETTE.yellow],
-    [10.2, 6.8, DOODLE_PALETTE.pink],
-  ];
-  lollipopPositions.forEach(([x, z, col], i) => {
-    const stick = makeProp(new THREE.CylinderGeometry(0.08, 0.09, 1.75, 8), '#FFFFFF', i + 1, true);
-    stick.position.set(x, 0.88, z);
-    const head = makeProp(new THREE.CylinderGeometry(0.6, 0.6, 0.26, 12), col, i + 10, true);
-    head.rotation.x = Math.PI / 2;
-    head.position.set(0, 0.96, 0);
-    const swirl = makeProp(new THREE.TorusGeometry(0.32, 0.06, 6, 14), '#FFFFFF', i + 14, false);
-    swirl.position.set(0, 0.96, 0.13);
-    stick.add(head, swirl);
-    group.add(stick);
-  });
-
-  // Cute tiny pastel daisies framing the notebook edges
-  const daisySpots: Array<[number, number, string]> = [
-    [-9.6, 9.5, DOODLE_PALETTE.pink],
-    [-8.5, 9.7, DOODLE_PALETTE.blue],
-    [9.6, 9.2, DOODLE_PALETTE.mint],
-    [9.7, -9.2, DOODLE_PALETTE.pink],
-  ];
-  daisySpots.forEach(([dx, dz, col], i) => {
-    const stem = makeProp(new THREE.CylinderGeometry(0.04, 0.05, 0.36, 6), DOODLE_PALETTE.mint, 110 + i);
-    stem.position.set(dx, 0.18, dz);
-    const petal = makeProp(new THREE.TorusGeometry(0.15, 0.075, 6, 6), col, 120 + i);
-    petal.rotation.x = Math.PI / 2;
-    petal.position.set(0, 0.2, 0);
-    const core = makeProp(new THREE.SphereGeometry(0.09, 7, 7), DOODLE_PALETTE.yellow, 130 + i);
-    core.position.set(0, 0.22, 0);
-    stem.add(petal, core);
-    group.add(stem);
-  });
-
-  // Hutan Ngantuk (right edge): sleepy mushrooms & rounded trees
-  const treePositions: Array<[number, number]> = [
-    [10.4, 1.5],
-    [10.5, -2.2],
-    [-10.3, 0.2],
-  ];
-  treePositions.forEach(([x, z], i) => {
-    const trunk = makeProp(new THREE.CylinderGeometry(0.18, 0.25, 1.1, 7), '#D4A373', i + 20, true);
-    trunk.position.set(x, 0.55, z);
-    const crown = makeProp(new THREE.IcosahedronGeometry(0.75, 1), DOODLE_PALETTE.mint, i + 30, true);
-    crown.position.set(0, 0.95, 0);
-    trunk.add(crown);
-    group.add(trunk);
-  });
-
-  // Gunung Es Cemong (mid-top edges): ice cones / crystal peaks
-  const icePositions: Array<[number, number]> = [
-    [-10.4, -4.0],
-    [10.4, -5.2],
-  ];
-  icePositions.forEach(([x, z], i) => {
-    const peak = makeProp(new THREE.ConeGeometry(0.8, 1.9, 6), DOODLE_PALETTE.blue, i + 40, true);
-    peak.position.set(x, 0.95, z);
-    const cap = makeProp(new THREE.SphereGeometry(0.45, 7, 7), '#FFFFFF', i + 50);
-    cap.position.set(0, 0.85, 0);
-    peak.add(cap);
-    group.add(peak);
-  });
-
-  // Kastil Awan (top edge near 100): mini castle tower
-  const tower = makeProp(new THREE.CylinderGeometry(0.55, 0.68, 2.0, 7), DOODLE_PALETTE.purple, 61, true);
-  tower.position.set(-10.1, 1.0, -8.3);
-  const roof = makeProp(new THREE.ConeGeometry(0.75, 1.0, 7), DOODLE_PALETTE.orange, 62, true);
-  roof.position.set(0, 1.4, 0);
-  tower.add(roof);
-  group.add(tower);
-
-  // Floating doodle clouds
-  const cloudSpots: Array<[number, number, number]> = [
-    [-8.8, 2.5, -10.6],
-    [3.5, 2.8, -10.8],
-    [9.8, 2.3, -9.8],
-  ];
-  cloudSpots.forEach(([x, y, z], i) => {
-    const cloudGroup = new THREE.Group();
-    const p1 = makeProp(new THREE.SphereGeometry(0.5, 7, 7), '#FFFFFF', 70 + i);
-    const p2 = makeProp(new THREE.SphereGeometry(0.66, 7, 7), '#FFFFFF', 75 + i);
-    p2.position.set(0.55, 0.14, 0);
-    const p3 = makeProp(new THREE.SphereGeometry(0.46, 7, 7), '#FFFFFF', 80 + i);
-    p3.position.set(1.08, -0.04, 0);
-    cloudGroup.add(p1, p2, p3);
-    cloudGroup.position.set(x, y, z);
-    cloudGroup.userData.baseX = x;
-    cloudGroup.userData.baseY = y;
-    cloudGroup.userData.phase = i * 2.1;
-    clouds.push(cloudGroup);
-    group.add(cloudGroup);
-  });
-
-  // Toybox Artist Desk props framing the sketchbook (perimeter, zero gameplay interference)
-  // 1. Giant wooden yellow art pencil on right-front desk margin
+  // Minimal clean tabletop stationery framing the outer sketchbook edges
   const pencilGroup = new THREE.Group();
   const pencilBody = makeProp(new THREE.CylinderGeometry(0.32, 0.32, 7.6, 6), DOODLE_PALETTE.yellow, 91);
   pencilBody.rotation.z = Math.PI / 2;
@@ -535,25 +467,22 @@ function buildZoneProps(outlineCtrl: DoodleOutlineController): {
   pencilEraser.rotation.z = Math.PI / 2;
   pencilEraser.position.x = 4.62;
   pencilGroup.add(pencilBody, pencilTipWood, pencilLead, pencilFerrule, pencilEraser);
-  pencilGroup.position.set(5.4, -0.05, 11.4);
+  pencilGroup.position.set(5.4, -0.05, 13.8);
   pencilGroup.rotation.y = 0.24;
   group.add(pencilGroup);
 
-  // 2. Pastel Mint Eraser block near left-front edge
   const eraserMesh = makeProp(new THREE.BoxGeometry(2.1, 0.55, 1.15), DOODLE_PALETTE.mint, 96);
   const eraserSleeve = makeProp(new THREE.BoxGeometry(1.1, 0.6, 1.2), DOODLE_PALETTE.paper, 97);
   eraserMesh.add(eraserSleeve);
-  eraserMesh.position.set(-12.2, -0.08, 9.6);
+  eraserMesh.position.set(-14.2, -0.08, 11.4);
   eraserMesh.rotation.y = -0.35;
   group.add(eraserMesh);
 
-  // 3. Wooden craft ruler along right side of desk
-  const rulerMesh = makeProp(new THREE.BoxGeometry(1.15, 0.14, 10.6), '#E7C18E', 98);
-  rulerMesh.position.set(12.2, -0.28, -1.2);
+  const rulerMesh = makeProp(new THREE.BoxGeometry(1.15, 0.14, 11.4), '#E7C18E', 98);
+  rulerMesh.position.set(14.5, -0.28, -1.2);
   rulerMesh.rotation.y = -0.08;
   group.add(rulerMesh);
 
-  // 4. Pastel ink marker near top-left desk corner
   const markerGroup = new THREE.Group();
   const markerBarrel = makeProp(new THREE.CylinderGeometry(0.28, 0.28, 4.4, 8), '#FFFDF7', 99);
   markerBarrel.rotation.x = Math.PI / 2;
@@ -561,9 +490,26 @@ function buildZoneProps(outlineCtrl: DoodleOutlineController): {
   markerCap.rotation.x = Math.PI / 2;
   markerCap.position.z = 2.6;
   markerGroup.add(markerBarrel, markerCap);
-  markerGroup.position.set(-12.5, -0.08, -5.6);
+  markerGroup.position.set(-14.6, -0.08, -6.2);
   markerGroup.rotation.y = 0.22;
   group.add(markerGroup);
+
+  // Center Court 3D Classic Card Deck Stacks (Community Chest top-left, Chance bottom-right)
+  const buildCardStack = (cx: number, cz: number, topCol: string, bandCol: string, seed: number) => {
+    const stack = new THREE.Group();
+    const body = makeProp(new THREE.BoxGeometry(3.2, 0.42, 2.05), '#FFFDF6', seed, true);
+    body.position.y = 0.21;
+    const cap = makeProp(new THREE.BoxGeometry(3.16, 0.08, 2.0), topCol, seed + 1, false);
+    cap.position.y = 0.44;
+    const emblem = makeProp(new THREE.BoxGeometry(1.15, 0.05, 0.8), bandCol, seed + 2, false);
+    emblem.position.y = 0.49;
+    stack.add(body, cap, emblem);
+    stack.position.set(cx, 0.01, cz);
+    stack.rotation.y = Math.PI / 4;
+    return stack;
+  };
+  group.add(buildCardStack(-4.75, -4.75, '#7CC6FE', '#FFE066', 201));
+  group.add(buildCardStack(4.75, 4.75, '#FF8FB1', '#FFE066', 205));
 
   return { group, clouds };
 }
@@ -572,7 +518,7 @@ export function buildBoardVisuals(outlineCtrl: DoodleOutlineController): BoardVi
   const group = new THREE.Group();
 
   // 1a. Outer birch artist desk surface
-  const deskGeo = new THREE.PlaneGeometry(66, 54);
+  const deskGeo = new THREE.PlaneGeometry(78, 64);
   deskGeo.rotateX(-Math.PI / 2);
   const deskMat = new THREE.MeshToonMaterial({
     map: createDeskSurfaceTexture(),
@@ -584,7 +530,7 @@ export function buildBoardVisuals(outlineCtrl: DoodleOutlineController): BoardVi
   group.add(deskMesh);
 
   // 1b. Kraft spiral notebook cover backing
-  const coverGeo = createRoundedSlabGeometry(20.6, 0.22, 20.6, 0.72);
+  const coverGeo = createRoundedSlabGeometry(25.8, 0.22, 25.8, 0.72, 0.075, 0.075);
   const coverMat = createDoodleToonMaterial({ color: DOODLE_PALETTE.deskWoodDeep });
   const coverMesh = new THREE.Mesh(coverGeo, coverMat);
   coverMesh.position.y = -0.24;
@@ -592,8 +538,8 @@ export function buildBoardVisuals(outlineCtrl: DoodleOutlineController): BoardVi
   addOutlineMesh(coverMesh, outlineCtrl.material);
   group.add(coverMesh);
 
-  // 1c. Cream bullet-journal paper page sitting on notebook cover
-  const paperGeo = new THREE.PlaneGeometry(19.2, 19.2);
+  // 1c. Cream bullet-journal paper page + Classic Monopoly Center Court artwork
+  const paperGeo = new THREE.PlaneGeometry(24.4, 24.4);
   paperGeo.rotateX(-Math.PI / 2);
   const tableMat = new THREE.MeshToonMaterial({
     map: createPaperTableTexture(),
@@ -605,14 +551,14 @@ export function buildBoardVisuals(outlineCtrl: DoodleOutlineController): BoardVi
   group.add(tableMesh);
 
   // 1d. Instanced metallic spiral wire rings along left notebook spine (2 draw calls)
-  const spiralCount = 18;
+  const spiralCount = 22;
   const spiralGeo = new THREE.TorusGeometry(0.32, 0.065, 6, 12);
   const spiralMat = createDoodleToonMaterial({ color: '#C8CEDB' });
   const spiralMesh = new THREE.InstancedMesh(spiralGeo, spiralMat, spiralCount);
   const spiralOutline = new THREE.InstancedMesh(spiralGeo, outlineCtrl.instancedMaterial, spiralCount);
   const spiralDummy = new THREE.Object3D();
   for (let s = 0; s < spiralCount; s++) {
-    spiralDummy.position.set(-10.22, 0.04, -8.5 + s * 1.0);
+    spiralDummy.position.set(-12.82, 0.04, -10.5 + s * 1.0);
     spiralDummy.rotation.set(0, Math.PI / 2, 0.14);
     spiralDummy.updateMatrix();
     spiralMesh.setMatrixAt(s, spiralDummy.matrix);
@@ -624,12 +570,12 @@ export function buildBoardVisuals(outlineCtrl: DoodleOutlineController): BoardVi
 
   // 1e. Washi tape strips pinning the sketchbook corners
   const tapeConfigs: Array<[number, number, number, string]> = [
-    [-9.25, 9.25, -0.68, DOODLE_PALETTE.mint],
-    [9.25, 9.25, 0.72, DOODLE_PALETTE.pink],
-    [-9.25, -9.25, 0.68, DOODLE_PALETTE.yellow],
-    [9.25, -9.25, -0.7, DOODLE_PALETTE.blue],
+    [-11.85, 11.85, -0.68, DOODLE_PALETTE.mint],
+    [11.85, 11.85, 0.72, DOODLE_PALETTE.pink],
+    [-11.85, -11.85, 0.68, DOODLE_PALETTE.yellow],
+    [11.85, -11.85, -0.7, DOODLE_PALETTE.blue],
   ];
-  const tapeGeo = new THREE.PlaneGeometry(2.1, 0.56);
+  const tapeGeo = new THREE.PlaneGeometry(2.3, 0.6);
   tapeGeo.rotateX(-Math.PI / 2);
   tapeConfigs.forEach(([tx, tz, rot, col]) => {
     const tapeMat = new THREE.MeshBasicMaterial({
@@ -644,10 +590,10 @@ export function buildBoardVisuals(outlineCtrl: DoodleOutlineController): BoardVi
     group.add(tape);
   });
 
-  // 2. Instanced 100 Tile Slabs (1 draw call + 1 outline draw call!)
+  // 2. Instanced 100 Classic Monopoly Perimeter Slabs (unit 0.96x0.96 scaled per corner vs edge)
   const slabHeight = 0.34;
-  const slabGeo = createRoundedSlabGeometry(TILE_SPACING * 0.88, slabHeight, TILE_SPACING * 0.88, 0.22);
-  applyVertexWobble(slabGeo, 7, 0.014);
+  const slabGeo = createRoundedSlabGeometry(0.95, slabHeight, 0.95, 0.08, 0.022, 0.05);
+  applyVertexWobble(slabGeo, 7, 0.008);
   const slabMat = createDoodleToonMaterial({ color: '#FFFFFF' });
   const instancedSlabs = new THREE.InstancedMesh(slabGeo, slabMat, 100);
   instancedSlabs.castShadow = true;
@@ -659,9 +605,9 @@ export function buildBoardVisuals(outlineCtrl: DoodleOutlineController): BoardVi
     100,
   );
 
-  // 3. Instanced 100 Tile Top Caps with custom ShaderMaterial atlas (1 draw call!)
+  // 3. Instanced 100 Tile Top Caps with custom ShaderMaterial atlas
   const atlasTex = createTileAtlasTexture();
-  const topGeo = new THREE.PlaneGeometry(TILE_SPACING * 0.78, TILE_SPACING * 0.78);
+  const topGeo = new THREE.PlaneGeometry(1.0, 1.0);
   topGeo.rotateX(-Math.PI / 2);
   const cellOffsets = new Float32Array(100 * 2);
 
@@ -669,7 +615,6 @@ export function buildBoardVisuals(outlineCtrl: DoodleOutlineController): BoardVi
     const col = i % 10;
     const row = Math.floor(i / 10);
     cellOffsets[i * 2] = col * 0.1;
-    // Canvas row 0 is top of image -> WebGL UV y = 0.9 - row * 0.1
     cellOffsets[i * 2 + 1] = 0.9 - row * 0.1;
   }
   topGeo.setAttribute('aCellOffset', new THREE.InstancedBufferAttribute(cellOffsets, 2));
@@ -718,19 +663,23 @@ export function buildBoardVisuals(outlineCtrl: DoodleOutlineController): BoardVi
     const scaleY = tileBaseScaleY[tileId];
     const boingY = tileBoingY[tileId];
     const sxz = tileBoingScaleXZ[tileId];
+    const wSlab = coord.isCorner ? MONOPOLY_CORNER_SIZE : MONOPOLY_EDGE_WIDTH;
+    const dSlab = coord.isCorner ? MONOPOLY_CORNER_SIZE : MONOPOLY_EDGE_DEPTH;
 
-    // Keep grid aisles crisp and tidy without random yaw twist jitter
     dummy.position.set(coord.x, 0.05 + boingY, coord.z);
-    dummy.scale.set(sxz, scaleY, sxz);
-    dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(wSlab * sxz, scaleY, dSlab * sxz);
+    dummy.rotation.set(0, coord.angleY, 0);
     dummy.updateMatrix();
     instancedSlabs.setMatrixAt(idx, dummy.matrix);
     instancedOutlines.setMatrixAt(idx, dummy.matrix);
 
-    const topY = 0.05 + (slabHeight + 0.085) * scaleY + boingY + 0.005;
+    const topY = 0.05 + (slabHeight + 0.055) * scaleY + boingY + 0.005;
     tileTopY[tileId] = topY;
+    const wTop = coord.isCorner ? 1.44 : 0.74;
+    const dTop = 1.44;
     dummy.position.set(coord.x, topY, coord.z);
-    dummy.scale.set(sxz, 1, sxz);
+    dummy.scale.set(wTop * sxz, 1, dTop * sxz);
+    dummy.rotation.set(0, coord.angleY, 0);
     dummy.updateMatrix();
     instancedTops.setMatrixAt(idx, dummy.matrix);
   };
@@ -740,23 +689,28 @@ export function buildBoardVisuals(outlineCtrl: DoodleOutlineController): BoardVi
     JAIL_TILE,
     FREE_PARKING_TILE,
     GO_TO_JAIL_TILE,
-    100,
     ...CHALLENGE_TILES,
   ]);
 
   for (let tileId = 1; tileId <= 100; tileId++) {
-    const zone: ZoneId = getZoneForTile(tileId);
-    const theme = ZONE_THEME[zone];
-    const isAlt = tileId % 2 === 0;
-    const heightScale = tileId === 100 ? 1.14 : milestoneTiles.has(tileId) ? 1.05 : 0.96;
+    const heightScale = tileId === START_TILE || tileId === JAIL_TILE || tileId === FREE_PARKING_TILE || tileId === GO_TO_JAIL_TILE
+      ? 1.12
+      : milestoneTiles.has(tileId)
+        ? 1.04
+        : 0.96;
     tileBaseScaleY[tileId] = heightScale;
 
-    if (tileId === 1) {
-      tmpColor.set(DOODLE_PALETTE.mint);
-    } else if (tileId === 100) {
-      tmpColor.set(DOODLE_PALETTE.yellow);
+    if (tileId === START_TILE) {
+      tmpColor.set('#C8F3DC');
+    } else if (tileId === JAIL_TILE) {
+      tmpColor.set('#FFE4CE');
+    } else if (tileId === FREE_PARKING_TILE) {
+      tmpColor.set('#FFF0B3');
+    } else if (tileId === GO_TO_JAIL_TILE) {
+      tmpColor.set('#FFD4DE');
     } else {
-      tmpColor.set(isAlt ? theme.slabBase : theme.slabAlt);
+      const tile = TILES[tileId - 1];
+      tmpColor.set(tile?.kind === 'challenge' ? '#F6F0FF' : '#FFFDF7');
     }
     instancedSlabs.setColorAt(tileId - 1, tmpColor);
     writeTileMatrix(tileId);
@@ -768,30 +722,11 @@ export function buildBoardVisuals(outlineCtrl: DoodleOutlineController): BoardVi
 
   group.add(instancedSlabs, instancedOutlines, instancedTops);
 
-  // 4. Thematic zone props + clouds
+  // 4. Center Court card decks & tidy tabletop props
   const props = buildZoneProps(outlineCtrl);
   group.add(props.group);
 
-  // 5. 2D Scribble sprites neatly framing outside board edges (zero tile occlusion)
-  const scribbles: Array<{ sprite: THREE.Sprite; baseY: number; phase: number }> = [];
-  const scribbleConfigs: Array<[string, 'star' | 'cloud' | 'note' | 'arrow', number, number, number]> = [
-    ['Mulai!', 'note', -8.8, 0.85, 10.65],
-    ['Beli Properti!', 'note', 10.6, 1.05, 2.2],
-    ['Kumpulkan Rumah!', 'note', -8.4, 1.2, -10.8],
-    ['', 'star', -11.0, 1.6, 8.6],
-    ['', 'star', 10.8, 1.75, -8.8],
-    ['', 'star', 0.2, 1.4, 10.8],
-    ['', 'arrow', -5.4, 0.65, 10.6],
-    ['', 'cloud', 6.8, 2.0, 10.7],
-  ];
-  scribbleConfigs.forEach(([txt, kind, x, y, z], idx) => {
-    const sp = createScribbleSprite(txt, kind);
-    sp.position.set(x, y, z);
-    scribbles.push({ sprite: sp, baseY: y, phase: idx * 0.9 });
-    group.add(sp);
-  });
-
-  // 6. Active Tile Beacon Ring + Pre-Pooled Landing Preview Rings + Landmarks (Kt.1 Start Flag & Kt.100 Bos Gate)
+  // 5. Active Tile Beacon Ring + Pre-Pooled Landing Preview Rings
   const beaconGeo = new THREE.RingGeometry(0.56, 0.74, 24);
   beaconGeo.rotateX(-Math.PI / 2);
   const beaconMat = new THREE.MeshBasicMaterial({
@@ -854,7 +789,7 @@ export function buildBoardVisuals(outlineCtrl: DoodleOutlineController): BoardVi
     return ring;
   });
 
-  // Tile 1 Start Flagpole landmark on outer corner so pawns have full room
+  // Tile 1 Start Flagpole landmark on outer bottom-right corner
   const c1 = getTileGridCoord(1);
   const flagGroup = new THREE.Group();
   const flagPole = new THREE.Mesh(
@@ -867,47 +802,12 @@ export function buildBoardVisuals(outlineCtrl: DoodleOutlineController): BoardVi
     new THREE.ConeGeometry(0.3, 0.6, 3),
     createDoodleToonMaterial({ color: DOODLE_PALETTE.mint }),
   );
-  flagPennant.rotation.z = -Math.PI / 2;
-  flagPennant.position.set(0.28, 1.15, 0);
+  flagPennant.rotation.z = Math.PI / 2;
+  flagPennant.position.set(-0.28, 1.15, 0);
   addOutlineMesh(flagPennant, outlineCtrl.material);
   flagGroup.add(flagPole, flagPennant);
-  flagGroup.position.set(c1.x - 0.76, (tileTopY[1] ?? 0.45) - 0.05, c1.z + 0.76);
+  flagGroup.position.set(c1.x + 0.88, (tileTopY[1] ?? 0.45) - 0.05, c1.z + 0.88);
   group.add(flagGroup);
-
-  // Tile 100 Crown Pedestal + Twin Boss Gate Turrets framing finish line
-  const crownGroup = new THREE.Group();
-  const c100 = getTileGridCoord(100);
-  const crownMat = createDoodleToonMaterial({ color: DOODLE_PALETTE.yellow });
-  const crownBase = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.22, 0.24, 6), crownMat);
-  addOutlineMesh(crownBase, outlineCtrl.material);
-  crownGroup.add(crownBase);
-  for (let p = 0; p < 5; p++) {
-    const angle = (p / 5) * Math.PI * 2;
-    const spike = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.22, 5), crownMat);
-    spike.position.set(Math.cos(angle) * 0.2, 0.18, Math.sin(angle) * 0.2);
-    addOutlineMesh(spike, outlineCtrl.material);
-    crownGroup.add(spike);
-  }
-  crownGroup.position.set(c100.x - 0.62, (tileTopY[100] ?? 0.5) + 0.45, c100.z - 0.62);
-  group.add(crownGroup);
-
-  const turretMat = createDoodleToonMaterial({ color: DOODLE_PALETTE.purple });
-  const turretRoofMat = createDoodleToonMaterial({ color: DOODLE_PALETTE.coral });
-  const turretFinialMat = createDoodleToonMaterial({ color: DOODLE_PALETTE.yellow });
-  [-0.78, 0.78].forEach((ox) => {
-    const tBase = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.9, 6), turretMat);
-    tBase.position.set(c100.x + ox, (tileTopY[100] ?? 0.5) + 0.35, c100.z - 0.88);
-    addOutlineMesh(tBase, outlineCtrl.material);
-    const tCap = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.38, 6), turretRoofMat);
-    tCap.position.set(0, 0.62, 0);
-    addOutlineMesh(tCap, outlineCtrl.material);
-    const tStar = new THREE.Mesh(new THREE.OctahedronGeometry(0.08, 0), turretFinialMat);
-    tStar.position.set(0, 0.26, 0);
-    addOutlineMesh(tStar, outlineCtrl.material);
-    tCap.add(tStar);
-    tBase.add(tCap);
-    group.add(tBase);
-  });
 
   return {
     group,
@@ -928,6 +828,7 @@ export function buildBoardVisuals(outlineCtrl: DoodleOutlineController): BoardVi
       } else {
         const coord = getTileGridCoord(tileId);
         beaconRing.visible = true;
+        beaconRing.userData.ringBase = coord.isCorner ? 1.0 : 0.64;
         beaconRing.position.set(coord.x, (tileTopY[tileId] ?? 0.45) + 0.03, coord.z);
       }
     },
@@ -937,6 +838,8 @@ export function buildBoardVisuals(outlineCtrl: DoodleOutlineController): BoardVi
       } else {
         const coord = getTileGridCoord(tileId);
         selectedRing.visible = true;
+        const s = coord.isCorner ? 1.02 : 0.68;
+        selectedRing.scale.set(s, s, 1);
         selectedRing.position.set(coord.x, (tileTopY[tileId] ?? 0.45) + 0.034, coord.z);
       }
     },
@@ -959,6 +862,7 @@ export function buildBoardVisuals(outlineCtrl: DoodleOutlineController): BoardVi
         const coord = getTileGridCoord(marker.tileId);
         ring.visible = true;
         ring.userData.kind = marker.kind;
+        ring.userData.ringBase = coord.isCorner ? 1.02 : 0.64;
         ring.position.set(coord.x, (tileTopY[marker.tileId] ?? 0.45) + 0.036, coord.z);
         (ring.material as THREE.MeshBasicMaterial).color.set(getPreviewColor(marker.kind));
       }
@@ -974,21 +878,9 @@ export function buildBoardVisuals(outlineCtrl: DoodleOutlineController): BoardVi
     },
     updateIdle: (elapsedSec: number, reducedMotion: boolean) => {
       const amp = reducedMotion ? 0.15 : 1;
-      for (const c of props.clouds) {
-        const bx = c.userData.baseX as number;
-        const by = c.userData.baseY as number;
-        const ph = c.userData.phase as number;
-        c.position.x = bx + Math.sin(elapsedSec * 0.35 + ph) * 0.65 * amp;
-        c.position.y = by + Math.cos(elapsedSec * 0.7 + ph) * 0.15 * amp;
-      }
-      for (const s of scribbles) {
-        s.sprite.position.y = s.baseY + Math.sin(elapsedSec * 1.4 + s.phase) * 0.12 * amp;
-        const pulse = 1 + Math.sin(elapsedSec * 2.2 + s.phase) * 0.04 * amp;
-        s.sprite.material.opacity = 0.84 + Math.sin(elapsedSec * 2.6 + s.phase) * 0.16 * amp;
-        s.sprite.scale.y = s.sprite.scale.x * 0.5 * pulse;
-      }
       if (activeBeaconTileId !== null && beaconRing.visible) {
-        const pulse = 1 + Math.sin(elapsedSec * 5.2) * 0.1 * amp;
+        const base = (beaconRing.userData.ringBase as number | undefined) ?? 0.64;
+        const pulse = base * (1 + Math.sin(elapsedSec * 5.2) * 0.1 * amp);
         beaconRing.scale.set(pulse, pulse, 1);
         beaconRing.rotation.z = elapsedSec * 0.9 * amp;
       }
@@ -997,13 +889,12 @@ export function buildBoardVisuals(outlineCtrl: DoodleOutlineController): BoardVi
         if (!ring.visible) continue;
         const kind = ring.userData.kind as TilePreviewMarker['kind'] | undefined;
         const speed = colorblindMode && kind === 'snake' ? 7.8 : 4.4;
-        const baseScale = colorblindMode && kind === 'ladder' ? 1.07 : 1;
-        const pulse = baseScale + Math.sin(elapsedSec * speed + i * 0.7) * 0.08 * amp;
+        const ringBase = (ring.userData.ringBase as number | undefined) ?? 0.64;
+        const cbFactor = colorblindMode && kind === 'ladder' ? 1.07 : 1;
+        const pulse = ringBase * (cbFactor + Math.sin(elapsedSec * speed + i * 0.7) * 0.08 * amp);
         ring.scale.set(pulse, pulse, 1);
       }
       flagGroup.rotation.y = Math.sin(elapsedSec * 2.2) * 0.18 * amp;
-      crownGroup.rotation.y = elapsedSec * 0.8 * amp;
-      crownGroup.position.y = (tileTopY[100] ?? 0.5) + 0.45 + Math.sin(elapsedSec * 2.4) * 0.08 * amp;
     },
     getTileWorldTop: (tileId: number) => {
       const coord = getTileGridCoord(tileId);

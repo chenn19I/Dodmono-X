@@ -76,22 +76,22 @@ export class DoodleCameraRig {
     let baseHeight = 20.2 * aspectPullback;
 
     if (this.mode === 'showcase') {
-      this.desiredTarget.set(-1.6, 0.4, 0.2);
+      this.desiredTarget.set(-1.4, 0.4, 0.2);
       this.showcaseOrbitAngle += dtSec * (reducedMotion ? 0.04 : 0.14);
-      baseDist = 17.5 * aspectPullback;
-      baseHeight = 14.5 * aspectPullback;
+      baseDist = 20.6 * aspectPullback;
+      baseHeight = 16.5 * aspectPullback;
     } else if (this.mode === 'overview') {
       this.desiredTarget.set(0, 0, 0.3);
-      baseDist = 15.2 * aspectPullback;
-      baseHeight = 21.8 * aspectPullback;
+      baseDist = 18.2 * aspectPullback;
+      baseHeight = 25.8 * aspectPullback;
     } else if (this.mode === 'follow') {
       this.desiredTarget.set(
-        THREE.MathUtils.clamp(this.followTarget.x * 0.62, -4.5, 4.5),
+        THREE.MathUtils.clamp(this.followTarget.x * 0.68, -7.2, 7.2),
         0,
-        THREE.MathUtils.clamp(this.followTarget.z * 0.62, -4.5, 4.5),
+        THREE.MathUtils.clamp(this.followTarget.z * 0.68, -7.2, 7.2),
       );
-      baseDist = 10.6 * aspectPullback;
-      baseHeight = 15.1 * aspectPullback;
+      baseDist = 10.0 * aspectPullback;
+      baseHeight = 13.8 * aspectPullback;
     } else if (this.mode === 'challenge') {
       this.desiredTarget.copy(this.followTarget);
       baseDist = (10.6 / 1.15) * aspectPullback;

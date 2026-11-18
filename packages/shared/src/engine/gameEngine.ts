@@ -2311,6 +2311,53 @@ export function buildHouse(inputState: GameState, playerId: string, tileId: numb
   return { state, events };
 }
 
+/** Builds 1 even house level across all lagging properties of a full Monopoly group in one action. */
+export function buildGroupHouse(inputState: GameState, playerId: string, groupId: string): StepResult {
+  const state = cloneState(inputState);
+  if (state.phase !== 'TURN_BEGIN') {
+    throw new Error('Aksi properti hanya bisa di awal giliranmu');
+  }
+  const player = getActivePlayer(state);
+  if (player.id !== playerId) {
+    throw new Error('Bukan giliranmu');
+  }
+  if (!ownsFullGroup(state, playerId, groupId)) {
+    throw new Error('Kumpulkan seluruh grup warna dulu untuk membangun!');
+  }
+  const groupProps = getPropertiesInGroup(groupId);
+  if (groupProps.length === 0) {
+    throw new Error('Grup properti tidak ditemukan');
+  }
+  const minHouses = Math.min(...groupProps.map((p) => state.properties[p.tileId]?.houses ?? 0));
+  if (minHouses >= 5) {
+    throw new Error('Seluruh grup sudah Hotel!');
+  }
+  const targets = groupProps.filter((p) => (state.properties[p.tileId]?.houses ?? 0) === minHouses);
+  const unitCost = getEffectiveHouseCost(state, groupProps[0].houseCost ?? 0);
+  const totalCost = unitCost * targets.length;
+  if (player.money < totalCost) {
+    throw new Error(`Butuh ${totalCost.toLocaleString('id-ID')} untuk upgrade 1 level grup!`);
+  }
+
+  const events: GameEvent[] = [];
+  player.money -= totalCost;
+  emitMoney(state, player, -totalCost, 'build', events);
+  for (const prop of targets) {
+    const ps = state.properties[prop.tileId];
+    ps.houses += 1;
+    events.push({
+      type: 'HouseBuilt',
+      seq: nextSeq(state),
+      playerId,
+      tileId: prop.tileId,
+      houses: ps.houses,
+    });
+  }
+
+  state.stateVersion += 1;
+  return { state, events };
+}
+
 export function sellHouse(inputState: GameState, playerId: string, tileId: number): StepResult {
   const state = cloneState(inputState);
   const { player, ps, prop } = requireOwnerAction(state, playerId, tileId);

@@ -3,6 +3,7 @@ import {
   AuctionBidSchema,
   AuctionPassSchema,
   BOARD_LAYOUT,
+  BuildGroupSchema,
   BuildHouseSchema,
   BuyPropertySchema,
   ChallengeChooseOpponentSchema,
@@ -33,6 +34,7 @@ import {
   applyItem,
   auctionBid as engineAuctionBid,
   auctionPass as engineAuctionPass,
+  buildGroupHouse as engineBuildGroupHouse,
   buildHouse as engineBuildHouse,
   buyStarItem,
   chooseBotGoldenDiceIndex,
@@ -313,6 +315,11 @@ export class P2pRoomHost {
         case 'property:build_house': {
           const parsed = BuildHouseSchema.parse(rawPayload);
           this.buildHouse(senderId, parsed.tileId);
+          break;
+        }
+        case 'property:build_group': {
+          const parsed = BuildGroupSchema.parse(rawPayload);
+          this.buildGroup(senderId, parsed.groupId);
           break;
         }
         case 'property:sell_house': {
@@ -697,6 +704,14 @@ export class P2pRoomHost {
     this.emitGameEvents(res.events);
   }
 
+  private buildGroup(senderId: string, groupId: string): void {
+    if (!this.gameState || !this.inGame) return;
+    const slot = this.getSlot(senderId);
+    const res = engineBuildGroupHouse(this.gameState, slot.id, groupId);
+    this.gameState = res.state;
+    this.emitGameEvents(res.events);
+  }
+
   private sellHouse(senderId: string, tileId: number): void {
     if (!this.gameState || !this.inGame) return;
     const slot = this.getSlot(senderId);
@@ -999,11 +1014,11 @@ export class P2pRoomHost {
       clearTimeout(this.turnTimer);
       this.turnTimer = null;
     }
-    const delay = 480 * this.delayScale;
+    const delay = 850 * this.delayScale;
     this.turnTimer = globalThis.setTimeout(() => {
       this.turnTimer = null;
       if (this.disposed || !this.gameState || this.gameState.phase === 'GAME_OVER') return;
-      const nxt = nextTurn(this.gameState, Date.now() + 28_000);
+      const nxt = nextTurn(this.gameState, Date.now() + 40_000);
       this.gameState = nxt.state;
       this.emitGameEvents(nxt.events);
       this.scheduleTurnOrBot();
@@ -1041,12 +1056,12 @@ export class P2pRoomHost {
           const rng = new SeededRng(hashSeed(this.gameState.matchSeed, this.gameState.eventSeq + 1, 'p2p_trade'));
           const accept = t ? decideBotTradeResponse(this.gameState, t, this.gameState.pendingTrade, rng) : false;
           this.executeRespondTrade(this.gameState.pendingTrade.targetId, accept);
-        }, 520 * this.delayScale);
+        }, 950 * this.delayScale);
       } else {
         this.turnTimer = globalThis.setTimeout(() => {
           if (this.disposed || !this.gameState || this.gameState.phase !== 'TRADE_OFFER' || !this.gameState.pendingTrade) return;
           this.executeRespondTrade(this.gameState.pendingTrade.targetId, false);
-        }, 22_000);
+        }, 28_000);
       }
       return;
     }
@@ -1066,12 +1081,12 @@ export class P2pRoomHost {
           } else {
             this.executeAuctionPass(curAuc.nextActorId);
           }
-        }, 420 * this.delayScale);
+        }, 780 * this.delayScale);
       } else {
         this.turnTimer = globalThis.setTimeout(() => {
           if (this.disposed || !this.gameState || this.gameState.phase !== 'AUCTION' || !this.gameState.activeAuction) return;
           this.executeAuctionPass(this.gameState.activeAuction.nextActorId);
-        }, 14_000);
+        }, 20_000);
       }
       return;
     }
@@ -1090,7 +1105,7 @@ export class P2pRoomHost {
           const rng = new SeededRng(hashSeed(this.gameState.matchSeed, this.gameState.eventSeq + 1, 'p2p_buy'));
           const want = decideBotBuyProperty(this.gameState, cur, cur.position, rng);
           this.executeRespondBuy(cur.id, cur.position, want);
-        }, 550 * this.delayScale);
+        }, 950 * this.delayScale);
       } else {
         this.turnTimer = globalThis.setTimeout(() => {
           if (this.disposed || !this.gameState || this.gameState.phase !== 'BUY_DECISION') return;
@@ -1098,7 +1113,7 @@ export class P2pRoomHost {
           const cur = this.gameState.players.find((p) => p.id === curId);
           if (!cur) return;
           this.executeRespondBuy(cur.id, cur.position, false);
-        }, 18_000);
+        }, 26_000);
       }
       return;
     }
@@ -1107,7 +1122,7 @@ export class P2pRoomHost {
       this.botTimer = globalThis.setTimeout(() => {
         if (this.disposed || !this.gameState || this.gameState.phase === 'GAME_OVER') return;
         this.runBotTurn(active.id);
-      }, 650 * this.delayScale);
+      }, 1150 * this.delayScale);
       return;
     }
 
@@ -1126,7 +1141,7 @@ export class P2pRoomHost {
         this.emitGameEvents(res.events);
         this.afterMoveEvents(res.events);
       }
-    }, 30_000);
+    }, 40_000);
   }
 
   private runBotTurn(botId: string): void {

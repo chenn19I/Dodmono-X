@@ -8,6 +8,7 @@ import {
   applyItem,
   auctionBid as engineAuctionBid,
   auctionPass as engineAuctionPass,
+  buildGroupHouse as engineBuildGroupHouse,
   buildHouse as engineBuildHouse,
   buyStarItem as engineBuyStarItem,
   chooseBotGoldenDiceIndex,
@@ -129,8 +130,8 @@ export class RoomManager {
   ) {
     this.hooks = hooks;
     this.reconnectGraceMs = options?.reconnectGraceMs ?? 60_000;
-    this.turnTimeoutMs = options?.turnTimeoutMs ?? 30_000;
-    this.botDelayMs = options?.botDelayMs ?? 900;
+    this.turnTimeoutMs = options?.turnTimeoutMs ?? 40_000;
+    this.botDelayMs = options?.botDelayMs ?? 1350;
     this.allowDebugDice = options?.allowDebugDice ?? process.env.NODE_ENV !== 'production';
     this.maxRooms = options?.maxRooms ?? 500;
     this.maxSpectatorsPerRoom = options?.maxSpectatorsPerRoom ?? 32;
@@ -619,7 +620,7 @@ export class RoomManager {
           } else {
             this.executeAuctionPass(room, curAuc.nextActorId);
           }
-        }, Math.max(40, Math.min(this.botDelayMs, 420)));
+        }, Math.max(40, Math.min(this.botDelayMs, 780)));
       } else {
         room.turnTimer = setTimeout(() => {
           if (!room.state || room.state.phase !== 'AUCTION' || !room.state.activeAuction) return;
@@ -848,6 +849,15 @@ export class RoomManager {
     if (!player || !room.state) throw new Error('Game belum dimulai.');
     room.lastActiveAt = Date.now();
     const res = engineBuildHouse(room.state, player.id, tileId);
+    room.state = res.state;
+    this.emitGameEvents(room, res.events);
+  }
+
+  public buildGroup(socketId: string, groupId: string): void {
+    const { room, player } = this.getContext(socketId);
+    if (!player || !room.state) throw new Error('Game belum dimulai.');
+    room.lastActiveAt = Date.now();
+    const res = engineBuildGroupHouse(room.state, player.id, groupId);
     room.state = res.state;
     this.emitGameEvents(room, res.events);
   }

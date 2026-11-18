@@ -265,7 +265,7 @@ function createPawnNameSprite(
   tex.anisotropy = 8;
   const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
   const sprite = new THREE.Sprite(mat);
-  sprite.scale.set(1.22, 0.33, 1);
+  sprite.scale.set(0.88, 0.24, 1);
   return sprite;
 }
 
@@ -817,10 +817,7 @@ export function buildPawnVisual(
   // Floating compact name badge above character (hidden in studio turntable preview)
   if (options.showNameplate !== false) {
     const metaShort = PAWN_META[pawnId].shortName;
-    const displayName =
-      customLabel && !customLabel.toLowerCase().includes(metaShort.toLowerCase())
-        ? `${customLabel.split(' ')[0]} (${metaShort})`
-        : customLabel || metaShort;
+    const displayName = customLabel?.trim() || metaShort;
     const nameSprite = createPawnNameSprite(
       displayName,
       mainHex,

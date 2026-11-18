@@ -157,27 +157,27 @@ export class DoodleSceneManager {
     this.scene.background = new THREE.Color(DOODLE_PALETTE.deskWood);
 
     this.cameraRig = new DoodleCameraRig(window.innerWidth / window.innerHeight);
-    this.outlineCtrl = createOutlineController(0.032);
+    this.outlineCtrl = createOutlineController(0.024);
 
-    // Warm pastel storybook lighting with subtle cool rim separation
-    const hemi = new THREE.HemisphereLight('#FFFDF9', '#E2CEB0', 1.24);
+    // Realistic warm tabletop lighting with balanced cool rim separation & sharp 2048px shadows
+    const hemi = new THREE.HemisphereLight('#FFFDF9', '#D6BE9B', 1.18);
     this.scene.add(hemi);
 
-    const rim = new THREE.DirectionalLight('#DCEBFF', 0.42);
-    rim.position.set(-10, 14, -11);
+    const rim = new THREE.DirectionalLight('#DCEBFF', 0.46);
+    rim.position.set(-12, 16, -12);
     this.scene.add(rim);
 
-    const dir = new THREE.DirectionalLight('#FFF6E3', 1.12);
-    dir.position.set(11, 22, 13);
+    const dir = new THREE.DirectionalLight('#FFF6E3', 1.24);
+    dir.position.set(11, 24, 14);
     dir.castShadow = true;
-    dir.shadow.mapSize.set(1024, 1024);
+    dir.shadow.mapSize.set(2048, 2048);
     dir.shadow.camera.near = 4;
-    dir.shadow.camera.far = 50;
-    dir.shadow.camera.left = -13;
-    dir.shadow.camera.right = 13;
-    dir.shadow.camera.top = 13;
-    dir.shadow.camera.bottom = -13;
-    dir.shadow.bias = -0.001;
+    dir.shadow.camera.far = 52;
+    dir.shadow.camera.left = -14;
+    dir.shadow.camera.right = 14;
+    dir.shadow.camera.top = 14;
+    dir.shadow.camera.bottom = -14;
+    dir.shadow.bias = -0.0005;
     this.scene.add(dir);
 
     this.board = buildBoardVisuals(this.outlineCtrl);
@@ -570,8 +570,8 @@ export class DoodleSceneManager {
     const coord = getTileGridCoord(tileId);
     const index = Math.max(0, sameTile.findIndex((p) => p.id === playerId));
     if (coord.isCorner) {
-      const angle = (index / sameTile.length) * Math.PI * 2;
-      const radius = 0.4;
+      const angle = Math.PI / 4 + (index / sameTile.length) * Math.PI * 2;
+      const radius = sameTile.length >= 4 ? 0.48 : 0.42;
       return new THREE.Vector3(
         base.x + Math.cos(angle) * radius,
         base.y,

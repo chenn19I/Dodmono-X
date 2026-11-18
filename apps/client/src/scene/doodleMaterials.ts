@@ -175,45 +175,119 @@ export function addOutlineMesh(
  * Generates warm artist craft-table surface texture (birch grain + cutting-mat feel).
  */
 export function createDeskSurfaceTexture(): THREE.CanvasTexture {
+  const size = 1024;
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 512;
+  canvas.width = size;
+  canvas.height = size;
   const ctx = canvas.getContext('2d')!;
 
-  ctx.fillStyle = DOODLE_PALETTE.deskWood;
-  ctx.fillRect(0, 0, 512, 512);
+  ctx.fillStyle = '#C9A479';
+  ctx.fillRect(0, 0, size, size);
 
-  // Subtle horizontal wood planks & warm tonal variation
-  for (let y = 0; y < 512; y += 64) {
-    ctx.fillStyle = (y / 64) % 2 === 0 ? 'rgba(255,255,255,0.08)' : 'rgba(130,90,45,0.05)';
-    ctx.fillRect(0, y, 512, 64);
-    ctx.strokeStyle = 'rgba(92, 64, 34, 0.14)';
-    ctx.lineWidth = 2;
+  // Realistic staggered oak/walnut wood plank boards & warm tonal depth
+  const plankH = 128;
+  for (let row = 0; row < size / plankH; row++) {
+    const y = row * plankH;
+    const toneShift = (row % 3 === 0 ? 12 : row % 3 === 1 ? -10 : 4);
+    ctx.fillStyle = `rgb(${201 + toneShift}, ${164 + Math.round(toneShift * 0.8)}, ${121 + Math.round(toneShift * 0.6)})`;
+    ctx.fillRect(0, y, size, plankH);
+
+    // Subtle longitudinal grain fibers per plank
+    for (let g = 0; g < 18; g++) {
+      const gy = y + ((g + 0.5) / 18) * plankH;
+      ctx.strokeStyle = g % 2 === 0 ? 'rgba(98, 64, 30, 0.085)' : 'rgba(255, 244, 224, 0.07)';
+      ctx.lineWidth = 2 + (g % 3);
+      ctx.beginPath();
+      ctx.moveTo(0, gy);
+      for (let x = 64; x <= size; x += 64) {
+        const wave = Math.sin(x * 0.012 + row * 2.1 + g * 0.7) * 5;
+        ctx.lineTo(x, gy + wave);
+      }
+      ctx.stroke();
+    }
+
+    // Crisp plank seam line + subtle highlight bevel
+    ctx.strokeStyle = 'rgba(78, 50, 22, 0.28)';
+    ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(0, y);
-    ctx.lineTo(512, y);
+    ctx.lineTo(size, y);
     ctx.stroke();
-  }
 
-  // Soft wavy wood fibers
-  ctx.strokeStyle = 'rgba(130, 88, 42, 0.09)';
-  ctx.lineWidth = 2;
-  for (let i = 0; i < 42; i++) {
-    const baseY = (i / 42) * 512;
+    ctx.strokeStyle = 'rgba(255, 245, 230, 0.16)';
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(0, baseY);
-    for (let x = 32; x <= 512; x += 64) {
-      const wave = Math.sin(x * 0.02 + i * 1.3) * 6;
-      ctx.lineTo(x, baseY + wave);
-    }
+    ctx.moveTo(0, y + 3);
+    ctx.lineTo(size, y + 3);
     ctx.stroke();
   }
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(3, 3);
+  tex.repeat.set(2.5, 2.5);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = 8;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Generates crisp printed cardstock top artwork for 3D Chance / Community Chest decks.
+ */
+export function createCardDeckTopTexture(deck: 'chance' | 'chest'): THREE.CanvasTexture {
+  const w = 512;
+  const h = 320;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+
+  const isChance = deck === 'chance';
+  ctx.fillStyle = isChance ? '#F7A1B8' : '#85C7F2';
+  ctx.fillRect(0, 0, w, h);
+
+  // Cream card framing border & inner dashed gold/ink trim
+  ctx.strokeStyle = '#FFFDF7';
+  ctx.lineWidth = 18;
+  ctx.strokeRect(10, 10, w - 20, h - 20);
+
+  ctx.strokeStyle = DOODLE_PALETTE.ink;
+  ctx.lineWidth = 6;
+  ctx.strokeRect(18, 18, w - 36, h - 36);
+
+  ctx.strokeStyle = 'rgba(36, 34, 45, 0.45)';
+  ctx.lineWidth = 4;
+  ctx.setLineDash([12, 8]);
+  ctx.strokeRect(32, 32, w - 64, h - 64);
+  ctx.setLineDash([]);
+
+  // Center medallion
+  ctx.fillStyle = '#FFF8E8';
+  ctx.strokeStyle = DOODLE_PALETTE.ink;
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.arc(w / 2, h * 0.44, 54, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = isChance ? '#C92A58' : '#1864AB';
+  ctx.font = 'bold 68px "Gaegu", "Patrick Hand", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(isChance ? '?' : '▣', w / 2, h * 0.44);
+
+  ctx.fillStyle = DOODLE_PALETTE.ink;
+  ctx.font = 'bold 34px "Patrick Hand", sans-serif';
+  ctx.fillText(isChance ? 'KESEMPATAN' : 'PETI KAS', w / 2, h * 0.78);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = 8;
   tex.needsUpdate = true;
   return tex;
 }

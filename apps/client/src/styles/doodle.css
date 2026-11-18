@@ -489,22 +489,24 @@ body.large-text .doodle-btn {
 .dice-pick-hint.is-boss { background: var(--orange); }
 
 .player-pill {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 6px;
   padding: 6px 10px;
   border: 3px solid var(--ink);
   border-radius: 16px;
-  background: rgba(255, 246, 229, 0.95);
+  background: rgba(255, 246, 229, 0.96);
   box-shadow: 0 3px 0 var(--ink);
   font-size: 0.88rem;
   white-space: nowrap;
-  transition: transform 0.2s ease;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.22s ease, box-shadow 0.22s ease;
 }
 
 .player-pill.active {
   background: var(--yellow);
-  transform: translateY(-2px) scale(1.05);
+  transform: translateY(-2px);
+  box-shadow: 0 0 0 2.5px #fff9e8, 0 5px 0 var(--ink);
 }
 
 .player-pill.disconnected {
@@ -653,7 +655,7 @@ body.large-text .doodle-btn {
   box-shadow: 0 5px 0 var(--ink);
   z-index: 25;
   pointer-events: none;
-  animation: bannerSweep 1.6s ease-in-out forwards;
+  animation: bannerSweep 2.1s ease-in-out forwards;
 }
 
 .anim-controls-pill {
@@ -1862,20 +1864,21 @@ body.reduced-motion .stamp-badge {
   transform: translateY(-2px);
 }
 
-.hud-turn-helper {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
+.hud-meta-chips {
+  display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
-  margin-bottom: 6px;
-  padding: 4px 12px;
-  background: rgba(255, 252, 244, 0.94);
-  backdrop-filter: blur(6px);
-  border: 2px solid var(--ink);
-  border-radius: 999px;
-  font-size: 0.8rem;
-  box-shadow: 0 2px 0 var(--ink);
+  gap: 6px;
+  margin-bottom: 2px;
+}
+
+.hud-pace-pill {
+  min-height: 36px;
+  min-width: 44px;
+  padding: 4px 8px;
+  font-size: 0.78rem;
+  border-radius: 12px;
 }
 
 .helper-dot-row {
@@ -2287,9 +2290,11 @@ body.reduced-motion .stamp-badge {
     font-size: 0.7rem;
   }
 
-  .hud-turn-helper {
+  .hud-pace-pill {
+    min-height: 32px;
+    min-width: 38px;
+    padding: 3px 6px;
     font-size: 0.72rem;
-    padding: 3px 9px;
   }
 
   .hud-bottom-bar {
@@ -3022,13 +3027,19 @@ body.colorblind-mode .lobby-ready-pill.is-wait {
 }
 
 /* Chance / Chest Card Showcase Banner */
+@keyframes cardFlipReveal {
+  0% { opacity: 0; transform: translate(-50%, -14px) scale(0.92); }
+  65% { opacity: 1; transform: translate(-50%, 3px) scale(1.02); }
+  100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
 .card-drawn-banner {
   position: fixed;
   top: 78px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 44;
-  max-width: 380px;
+  max-width: 390px;
   width: calc(100% - 28px);
   padding: 12px 16px;
   border-radius: 20px;
@@ -3037,7 +3048,7 @@ body.colorblind-mode .lobby-ready-pill.is-wait {
   text-align: center;
   cursor: pointer;
   pointer-events: auto;
-  animation: challengeBounceIn 0.28s ease-out;
+  animation: cardFlipReveal 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .card-drawn-banner.is-chance {
@@ -3613,4 +3624,339 @@ body.colorblind-mode .lobby-ready-pill.is-wait {
   font-weight: 700;
   color: var(--ink);
   animation: potPulse 1.3s ease-in-out infinite;
+}
+
+/* Classic Monopoly Emblem, Player Ledger Cash & Swatches, Deed Frames */
+.game-logo.monopoly-crest-logo {
+  display: inline-block;
+  align-self: center;
+  margin: 4px auto 6px;
+  padding: 8px 26px 10px;
+  background: linear-gradient(180deg, #ef4444, #d62839);
+  color: #ffffff;
+  border: 4px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: 0 0 0 4px #fff9e8, 0 0 0 7px var(--ink), 0 8px 0 var(--ink);
+  letter-spacing: 0.06em;
+  text-shadow: 2px 3px 0 var(--ink);
+}
+
+@keyframes cashDeltaFloat {
+  0% { opacity: 0; transform: translateY(6px); }
+  20% { opacity: 1; transform: translateY(0); }
+  80% { opacity: 1; transform: translateY(-2px); }
+  100% { opacity: 0; transform: translateY(-6px); }
+}
+
+.ledger-cash-delta {
+  position: absolute;
+  top: -11px;
+  right: 8px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 2px solid var(--ink);
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.25;
+  box-shadow: 0 2px 0 var(--ink);
+  animation: cashDeltaFloat 2.6s ease both;
+  pointer-events: none;
+}
+
+.ledger-cash-delta.is-gain {
+  background: var(--mint);
+  color: #0b5d3f;
+}
+
+.ledger-cash-delta.is-loss {
+  background: #ffd6dc;
+  color: #a61e34;
+}
+
+.monopoly-tile-pill.is-map-btn {
+  background: #e3f2fd;
+}
+
+.portfolio-tabs {
+  display: flex;
+  gap: 8px;
+}
+
+.portfolio-tab-btn {
+  flex: 1;
+  min-height: 38px;
+  padding: 6px 10px;
+  font-size: 0.88rem;
+}
+
+.portfolio-sec-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  margin-bottom: 5px;
+  color: var(--ink);
+}
+
+.portfolio-upgrade-strips {
+  background: #fff9e6;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  padding: 8px 10px;
+}
+
+.portfolio-upgrade-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 6px;
+}
+
+.group-upgrade-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px 8px;
+  background: #ffffff;
+  border: 2px solid var(--ink);
+  border-radius: 11px;
+}
+
+.group-upgrade-card.is-elite {
+  background: #fff4cc;
+  border-color: #d97706;
+}
+
+.group-upgrade-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+}
+
+.group-lvl-tag {
+  margin-left: auto;
+  font-size: 0.72rem;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1.5px solid var(--ink);
+  background: #f3f4f6;
+}
+
+.group-build-btn {
+  min-height: 32px;
+  padding: 4px 8px;
+  font-size: 0.78rem;
+  width: 100%;
+}
+
+.group-elite-note {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #92400e;
+}
+
+.elite-district-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1.5px solid #92400e;
+  background: #fde68a;
+  color: #78350f;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.elite-district-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 11px;
+  border: 2px solid #b45309;
+  background: #fef3c7;
+  color: #78350f;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.mono-set-badge {
+  padding: 1px 5px;
+  border-radius: 6px;
+  border: 1.5px solid var(--ink);
+  background: #fff1b8;
+  font-size: 0.66rem;
+  font-weight: 700;
+}
+
+.portfolio-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.deed-level-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  border: 1.5px solid var(--ink);
+  background: #dcfce7;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.deed-level-pill.is-hotel {
+  background: #ffccd5;
+  color: #9f1239;
+}
+
+.deed-level-pill.is-mortgaged {
+  background: #e5e7eb;
+  color: #4b5563;
+}
+
+.deed-level-pill.is-empty {
+  background: #f9fafb;
+  color: #6b7280;
+}
+
+.house-pip {
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: #16a34a;
+  border: 1px solid var(--ink);
+  display: inline-block;
+}
+
+.portfolio-board-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 52vh;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.tycoon-leaderboard-table {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.tycoon-rank-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  background: #ffffff;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+}
+
+.tycoon-rank-row.is-me {
+  background: #fffbeb;
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+.tycoon-rank-row.is-bankrupt {
+  opacity: 0.56;
+}
+
+.tycoon-rank-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.tycoon-rank-left > div,
+.tycoon-rank-right {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.tycoon-rank-right {
+  text-align: right;
+}
+
+.tycoon-rank-num {
+  min-width: 24px;
+  font-weight: 700;
+  font-size: 0.86rem;
+}
+
+.group-mini-card.is-elite {
+  border-color: #d97706;
+  box-shadow: 0 0 0 1.5px #fde68a;
+}
+
+.ledger-meta-line {
+  font-size: 0.78rem;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.ledger-cash-pill {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: 7px;
+  border: 1.8px solid var(--ink);
+  background: #dcfce7;
+  color: #0b5d3f;
+  font-weight: 700;
+}
+
+.ledger-deed-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-top: 3px;
+}
+
+.ledger-swatch-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 17px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 4px;
+  border: 1.5px solid var(--ink);
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.ledger-swatch-dot.is-monopoly {
+  box-shadow: 0 0 0 1.5px #ffd166;
+}
+
+.classic-deed-frame {
+  box-shadow: inset 0 0 0 3px #f6ecd7;
+  background: #fffdf8;
+}
+
+.deed-rent-row.is-current-tier {
+  background: #c7f9cc;
+  border-radius: 8px;
+  padding: 3px 7px;
+  border: 1.8px solid var(--ink);
+}
+
+.roll-btn.roll-btn-classic.is-your-turn {
+  background: linear-gradient(180deg, #ff5964, #e63946);
+  color: #ffffff;
+  text-shadow: 1px 1.5px 0 rgba(36, 34, 45, 0.55);
+}
+
+.roll-btn.roll-btn-classic.is-your-turn .roll-sub-hint {
+  color: #fff9e6;
 }

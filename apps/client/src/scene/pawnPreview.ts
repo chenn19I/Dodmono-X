@@ -54,7 +54,7 @@ export class PawnPreviewStage {
         alpha: true,
         powerPreference: 'high-performance',
       });
-      renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+      renderer.setPixelRatio(Math.min(2.5, Math.max(1.25, window.devicePixelRatio || 1)));
       renderer.setSize(width, height, false);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       this.renderer = renderer;

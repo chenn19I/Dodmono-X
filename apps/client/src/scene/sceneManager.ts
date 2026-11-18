@@ -33,9 +33,10 @@ export interface SceneDebugStats {
 
 function createCalloutSprite(text: string, bgHex: string): THREE.Sprite {
   const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 128;
+  canvas.width = 512;
+  canvas.height = 256;
   const ctx = canvas.getContext('2d')!;
+  ctx.scale(2, 2);
   ctx.fillStyle = bgHex;
   ctx.strokeStyle = DOODLE_PALETTE.ink;
   ctx.lineWidth = 8;
@@ -45,13 +46,16 @@ function createCalloutSprite(text: string, bgHex: string): THREE.Sprite {
   ctx.stroke();
 
   ctx.fillStyle = DOODLE_PALETTE.ink;
-  ctx.font = 'bold 54px "Gaegu", "Patrick Hand", sans-serif';
+  ctx.font = 'bold 52px "Gaegu", "Patrick Hand", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(text, 128, 62);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = 8;
   const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
   const sprite = new THREE.Sprite(mat);
   sprite.scale.set(2.4, 1.2, 1);
@@ -114,7 +118,7 @@ export class DoodleSceneManager {
   private speedMultiplier = 1;
   private preferredCameraMode: 'overview' | 'follow' = 'follow';
   private showcaseMode = true;
-  private maxDpr = 2;
+  private maxDpr = 2.5;
   private lowFpsStrikes = 0;
   private idleShadowCounter = 0;
   private activeTimeline: gsap.core.Timeline | null = null;
@@ -136,7 +140,7 @@ export class DoodleSceneManager {
     this.sound = sound;
     this.renderer = createSafeWebGLRenderer(canvas);
     if (this.renderer) {
-      this.renderer.setPixelRatio(Math.min(this.maxDpr, window.devicePixelRatio || 1));
+      this.renderer.setPixelRatio(Math.min(this.maxDpr, Math.max(1.25, window.devicePixelRatio || 1)));
       this.renderer.setSize(window.innerWidth, window.innerHeight);
       this.renderer.shadowMap.enabled = true;
       this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -187,6 +191,21 @@ export class DoodleSceneManager {
 
     this.diceSecondary = buildDiceVisual(this.outlineCtrl, true);
     this.scene.add(this.diceSecondary.group);
+
+    if (this.renderer) {
+      const maxAniso = Math.min(16, this.renderer.capabilities.getMaxAnisotropy());
+      this.scene.traverse((obj) => {
+        const mesh = obj as THREE.Mesh;
+        const mats = Array.isArray(mesh.material) ? mesh.material : mesh.material ? [mesh.material] : [];
+        for (const m of mats) {
+          const map = (m as { map?: THREE.Texture | null }).map;
+          if (map) {
+            map.anisotropy = Math.max(map.anisotropy || 1, maxAniso);
+            map.needsUpdate = true;
+          }
+        }
+      });
+    }
 
     this.particles = new DoodleParticleSystem();
     this.scene.add(this.particles.mesh);
@@ -329,12 +348,21 @@ export class DoodleSceneManager {
     }
   }
 
-  public toggleSpeedUp(enable: boolean): void {
-    this.speedMultiplier = enable ? 2 : 1;
+  public getPaceScale(): number {
+    return this.speedMultiplier;
+  }
+
+  public setPaceScale(scale: number): void {
+    const clamped = Math.max(0.5, Math.min(2.5, scale));
+    this.speedMultiplier = clamped;
     if (this.activeTimeline) {
       this.activeTimeline.timeScale(this.speedMultiplier);
     }
-    this.onSpeedChange?.(enable);
+    this.onSpeedChange?.(this.speedMultiplier > 1);
+  }
+
+  public toggleSpeedUp(enable: boolean): void {
+    this.setPaceScale(enable ? 2 : 1);
   }
 
   private resolveActiveEvent(): void {
@@ -539,13 +567,34 @@ export class DoodleSceneManager {
     const sameTile = players.filter((p) => p.position === tileId);
     if (sameTile.length <= 1) return base;
 
+    const coord = getTileGridCoord(tileId);
     const index = Math.max(0, sameTile.findIndex((p) => p.id === playerId));
-    const angle = (index / sameTile.length) * Math.PI * 2;
-    const radius = 0.34;
+    if (coord.isCorner) {
+      const angle = (index / sameTile.length) * Math.PI * 2;
+      const radius = 0.4;
+      return new THREE.Vector3(
+        base.x + Math.cos(angle) * radius,
+        base.y,
+        base.z + Math.sin(angle) * radius,
+      );
+    }
+
+    // Spread multiple pawns radially inside rectangular property cards (local x narrow, local z deep)
+    const offsets: Array<[number, number]> = [
+      [-0.17, -0.1],
+      [0.17, -0.1],
+      [-0.17, 0.24],
+      [0.17, 0.24],
+      [0, -0.34],
+      [0, 0.44],
+    ];
+    const [lx, lz] = offsets[index % offsets.length];
+    const sinA = Math.sin(coord.angleY);
+    const cosA = Math.cos(coord.angleY);
     return new THREE.Vector3(
-      base.x + Math.cos(angle) * radius,
+      base.x + lx * cosA + lz * sinA,
       base.y,
-      base.z + Math.sin(angle) * radius,
+      base.z - lx * sinA + lz * cosA,
     );
   }
 
@@ -691,18 +740,26 @@ export class DoodleSceneManager {
         this.optimisticRollTween?.kill();
         const rolledVal = ev.diceValues[0];
         const isDual = ev.needsChoice && ev.diceValues.length > 1;
+        const pair0 = ev.dicePairs?.[0] ?? [Math.min(6, Math.max(1, rolledVal)), 0];
+        const hasTwoPhysicalDice = isDual || (pair0.length >= 2 && pair0[1] >= 1);
+        const face1 = isDual
+          ? Math.max(1, Math.min(6, ev.dicePairs?.[0]?.[0] ?? 1))
+          : Math.max(1, Math.min(6, pair0[0] ?? 1));
+        const face2 = isDual
+          ? Math.max(1, Math.min(6, ev.dicePairs?.[1]?.[0] ?? 1))
+          : Math.max(1, Math.min(6, pair0[1] ?? 1));
+
         const pv = this.pawns.get(ev.playerId);
         const anchor = pv ? pv.root.position.clone() : new THREE.Vector3(0, 0.5, 0);
-        const landing = new THREE.Vector3(
-          THREE.MathUtils.clamp(anchor.x + (isDual ? 1.5 : 1.1), -7.5, 7.5),
-          anchor.y + 0.52,
-          THREE.MathUtils.clamp(anchor.z + 0.8, -7.5, 7.5),
+        // Toss dice inward toward the Classic Monopoly center court
+        const toCenter = new THREE.Vector3(-anchor.x * 0.45, 0, -anchor.z * 0.45);
+        const centerSpot = new THREE.Vector3(
+          THREE.MathUtils.clamp(anchor.x + toCenter.x, -5.8, 5.8),
+          0.52,
+          THREE.MathUtils.clamp(anchor.z + toCenter.z, -5.8, 5.8),
         );
-        const landing2 = new THREE.Vector3(
-          THREE.MathUtils.clamp(anchor.x - 1.0, -7.5, 7.5),
-          anchor.y + 0.52,
-          THREE.MathUtils.clamp(anchor.z + 1.0, -7.5, 7.5),
-        );
+        const landing = new THREE.Vector3(centerSpot.x + (hasTwoPhysicalDice ? 0.72 : 0), 0.52, centerSpot.z);
+        const landing2 = new THREE.Vector3(centerSpot.x - 0.72, 0.52, centerSpot.z + 0.32);
 
         const dieTint = ev.usedGoldenDice
           ? 'golden'
@@ -715,11 +772,11 @@ export class DoodleSceneManager {
         this.dice.group.visible = true;
         this.dice.group.position.set(anchor.x, anchor.y + 2.4, anchor.z);
         const startQuat = this.dice.mesh.quaternion.clone();
-        const targetQuat = this.dice.getQuaternionForValue(rolledVal);
+        const targetQuat = this.dice.getQuaternionForValue(face1);
         const slerpProxy = { t: 0 };
 
-        if (isDual) {
-          this.diceSecondary.setTint('golden');
+        if (hasTwoPhysicalDice) {
+          this.diceSecondary.setTint(isDual ? 'golden' : dieTint);
           this.diceSecondary.group.visible = true;
           this.diceSecondary.group.position.set(anchor.x - 0.6, anchor.y + 2.5, anchor.z);
           this.diceSecondary.group.scale.setScalar(1);
@@ -727,9 +784,9 @@ export class DoodleSceneManager {
           this.diceSecondary.group.visible = false;
         }
         const startQuat2 = this.diceSecondary.mesh.quaternion.clone();
-        const targetQuat2 = this.diceSecondary.getQuaternionForValue(ev.diceValues[1] ?? rolledVal);
+        const targetQuat2 = this.diceSecondary.getQuaternionForValue(face2);
 
-        // 250ms anticipation shake + 900ms 3-bounce arc throw + slerp orientation
+        // 250ms anticipation shake + 900ms 3-bounce arc throw into center court + slerp orientation
         tl.to(this.dice.group.position, { y: anchor.y + 2.85, duration: 0.14, ease: 'power1.out' })
           .to(this.dice.group.scale, { x: 1.18, y: 0.82, z: 1.18, duration: 0.11 }, '<')
           .to(this.dice.group.position, {
@@ -758,7 +815,7 @@ export class DoodleSceneManager {
               ease: 'power2.out',
               onUpdate: () => {
                 this.dice.mesh.quaternion.copy(startQuat).slerp(targetQuat, slerpProxy.t);
-                if (isDual) {
+                if (hasTwoPhysicalDice) {
                   this.diceSecondary.mesh.quaternion.copy(startQuat2).slerp(targetQuat2, slerpProxy.t);
                 }
               },
@@ -767,26 +824,29 @@ export class DoodleSceneManager {
           )
           .call(() => {
             this.sound.playDiceLand();
-            this.particles.spawnStarBurst(landing, this.reducedMotion);
+            this.particles.spawnStarBurst(centerSpot, this.reducedMotion);
+            const isDouble = !isDual && pair0.length >= 2 && pair0[0] === pair0[1];
             const label = isDual
               ? `${ev.diceValues[0]} / ${ev.diceValues[1]}`
-              : ev.usedTurbo
-                ? `${rolledVal} (+2!)`
-                : `${rolledVal}!`;
+              : hasTwoPhysicalDice
+                ? `${face1}+${face2}=${rolledVal}${isDouble ? (this.language === 'en' ? ' DOUBLES!' : ' KEMBAR!') : ''}${ev.usedTurbo ? ' +2' : ''}`
+                : ev.usedTurbo
+                  ? `${rolledVal} (+2!)`
+                  : `${rolledVal}!`;
             this.showCallout(
               label,
-              landing,
-              ev.usedTurbo ? DOODLE_PALETTE.blue : DOODLE_PALETTE.yellow,
-              0.8,
+              centerSpot,
+              isDouble ? DOODLE_PALETTE.mint : ev.usedTurbo ? DOODLE_PALETTE.blue : DOODLE_PALETTE.yellow,
+              0.85,
             );
           })
-          .to({}, { duration: 0.35 })
+          .to({}, { duration: 0.65 })
           .call(() => {
             this.dice.group.visible = false;
             this.diceSecondary.group.visible = false;
           });
 
-        if (isDual) {
+        if (hasTwoPhysicalDice) {
           tl.to(
             this.diceSecondary.group.position,
             { x: landing2.x, z: landing2.z, duration: 0.82, ease: 'power2.out' },
@@ -809,8 +869,8 @@ export class DoodleSceneManager {
         this.animatingPawns.add(ev.playerId);
         this.cameraRig.setMode(this.preferredCameraMode);
 
-        const hopDuration = ev.path.length > 6 ? 0.2 : 0.28;
-        const arcHeight = 1.05;
+        const hopDuration = ev.path.length > 8 ? 0.26 : 0.34;
+        const arcHeight = 0.98;
 
         ev.path.forEach((stepTileId, idx) => {
           const prevTileId = idx === 0 ? ev.from : ev.path[idx - 1];
@@ -822,7 +882,7 @@ export class DoodleSceneManager {
 
           const proxy = { t: 0 };
           // Takeoff squash 0.85
-          tl.to(pv.bodyGroup.scale, { x: 1.08, y: 0.85, z: 1.08, duration: 0.045 })
+          tl.to(pv.bodyGroup.scale, { x: 1.08, y: 0.85, z: 1.08, duration: 0.055 })
             .to(proxy, {
               t: 1,
               duration: hopDuration,
@@ -868,7 +928,8 @@ export class DoodleSceneManager {
             );
         });
 
-        tl.call(() => {
+        tl.to({}, { duration: 0.24 })
+          .call(() => {
           this.animatingPawns.delete(ev.playerId);
           if (ev.bounced) {
             this.showCallout(
@@ -1303,7 +1364,7 @@ export class DoodleSceneManager {
 
       renderer.render(this.scene, this.cameraRig.camera);
 
-      // Update debug FPS & draw call telemetry + automatic DPR downscale watchdog
+      // Update debug FPS & draw call telemetry without ever downgrading canvas DPR (keeps board crisp)
       if (dtSec > 0) {
         this.fpsSamples.push(1 / dtSec);
         if (this.fpsSamples.length > 24) this.fpsSamples.shift();
@@ -1311,13 +1372,8 @@ export class DoodleSceneManager {
           const avgFps = Math.round(
             this.fpsSamples.reduce((a, b) => a + b, 0) / this.fpsSamples.length,
           );
-          if (avgFps < 44 && this.fpsSamples.length >= 24) {
+          if (avgFps < 36 && this.fpsSamples.length >= 24) {
             this.lowFpsStrikes++;
-            if (this.lowFpsStrikes >= 2 && this.maxDpr > 1.0) {
-              this.maxDpr = 1.0;
-              this.handleResize();
-              this.lowFpsStrikes = 0;
-            }
           } else {
             this.lowFpsStrikes = 0;
           }
@@ -1351,7 +1407,7 @@ export class DoodleSceneManager {
     const w = window.innerWidth;
     const h = window.innerHeight;
     if (this.renderer) {
-      this.renderer.setPixelRatio(Math.min(this.maxDpr, window.devicePixelRatio || 1));
+      this.renderer.setPixelRatio(Math.min(this.maxDpr, Math.max(1.25, window.devicePixelRatio || 1)));
       this.renderer.setSize(w, h);
     }
     this.cameraRig.setAspect(w / h);

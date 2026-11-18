@@ -172,9 +172,10 @@ export class DoodleAppShell {
   private showSettings = false;
   private showSupportModal = false;
   private emoteTrayOpen = false;
-  private feedOpen = typeof window === 'undefined' ? true : window.innerWidth >= 880;
+  private feedOpen = false;
   private hudCompact = false;
   private speed2x = false;
+  private pacePreset: 'santai' | 'normal' | 'cepat' = 'normal';
   private isAnimating = false;
   private toastMessage: string | null = null;
   private toastTimer: number | null = null;
@@ -184,6 +185,8 @@ export class DoodleAppShell {
   private floatingEmoteTimer: number | null = null;
   private debugStats: SceneDebugStats = { fps: 60, drawCalls: 0, triangles: 0 };
   private activityFeed: ActivityEntry[] = [];
+  private recentCashDeltas = new Map<string, number>();
+  private cashDeltaTimer: number | null = null;
   private lastChallengeOutcomes = new Map<
     string,
     { success: boolean; archetype: ChallengeArchetype; tileId: number }
@@ -206,6 +209,7 @@ export class DoodleAppShell {
   private lastUrgentTickSec = -1;
   private showLegendPopover = false;
   private showPortfolio = false;
+  private portfolioTab: 'mine' | 'board' = 'mine';
   private showShop = false;
   private inspectedTileId: number | null = null;
   private tradeDraft: TradeDraftState | null = null;
@@ -437,6 +441,14 @@ export class DoodleAppShell {
       }
     }
     for (const ev of events) {
+      if (ev.type === 'MoneyChanged' && ev.delta !== 0) {
+        this.recentCashDeltas.set(ev.playerId, (this.recentCashDeltas.get(ev.playerId) ?? 0) + ev.delta);
+        if (this.cashDeltaTimer) clearTimeout(this.cashDeltaTimer);
+        this.cashDeltaTimer = window.setTimeout(() => {
+          this.recentCashDeltas.clear();
+          this.renderMainLayer();
+        }, 2600);
+      }
       if (ev.type === 'CardDrawn') {
         const drawerName = state.players.find((p) => p.id === ev.playerId)?.name ?? (this.lang === 'en' ? 'Player' : 'Pemain');
         this.showCardShowcase(ev.deck, ev.text, drawerName);
@@ -500,7 +512,7 @@ export class DoodleAppShell {
     this.drawnCardTimer = window.setTimeout(() => {
       this.drawnCardBanner = null;
       this.renderOverlaysOnly();
-    }, 3900);
+    }, 5200);
     this.renderOverlaysOnly();
   }
 
@@ -554,8 +566,13 @@ export class DoodleAppShell {
       clearTimeout(this.drawnCardTimer);
       this.drawnCardTimer = null;
     }
+    if (this.cashDeltaTimer) {
+      clearTimeout(this.cashDeltaTimer);
+      this.cashDeltaTimer = null;
+    }
     this.clearRollPending();
     this.displayedMoney.clear();
+    this.recentCashDeltas.clear();
 
     this.activeChallengeModal?.cleanup?.();
     cancelAnimationFrame(this.challengeTimerRaf);
@@ -572,6 +589,7 @@ export class DoodleAppShell {
     this.animatingCount = 0;
     this.isAnimating = false;
     this.speed2x = false;
+    this.pacePreset = 'normal';
     this.scene.abortAnimationsOnExit();
     this.scene.setExternalPause(false);
     this.scene.setPreferredCameraMode('overview');
@@ -585,10 +603,11 @@ export class DoodleAppShell {
     this.drawnCardBanner = null;
     this.recordedMatchKey = null;
     this.hudCompact = false;
-    this.feedOpen = typeof window === 'undefined' ? true : window.innerWidth >= 880;
+    this.feedOpen = false;
     this.emoteTrayOpen = false;
     this.showLegendPopover = false;
     this.showPortfolio = false;
+    this.portfolioTab = 'mine';
     this.showShop = false;
     this.inspectedTileId = null;
     this.tradeDraft = null;
@@ -768,7 +787,7 @@ export class DoodleAppShell {
           if (sessionId !== this.activeSessionSeq) return;
           this.turnBannerText = null;
           this.renderOverlaysOnly();
-        }, 1600);
+        }, 2100);
       },
       onExitToMenu: () => {
         if (sessionId !== this.activeSessionSeq) return;
@@ -833,8 +852,10 @@ export class DoodleAppShell {
       } else if (e.key === 'f' || e.key === 'F') {
         e.preventDefault();
         this.speed2x = !this.scene.isSpeedUp();
+        this.pacePreset = this.speed2x ? 'cepat' : 'normal';
         this.scene.toggleSpeedUp(this.speed2x);
         this.sound.playUiClick();
+        this.renderMainLayer();
         this.renderOverlaysOnly();
       }
       return;
@@ -1041,7 +1062,7 @@ export class DoodleAppShell {
     const tradeCompKey = this.tradeDraft
       ? `trd:${this.tradeDraft.targetId}:${this.tradeDraft.offerCash}:${this.tradeDraft.offerTiles.join(',')}:${this.tradeDraft.offerJailCards}:${this.tradeDraft.requestCash}:${this.tradeDraft.requestTiles.join(',')}:${this.tradeDraft.requestJailCards}`
       : '';
-    const portfolioKey = this.showPortfolio && st ? `port:${st.stateVersion}:${isMyTurnBegin}:${localId}` : '';
+    const portfolioKey = this.showPortfolio && st ? `port:${this.portfolioTab}:${st.stateVersion}:${isMyTurnBegin}:${localId}` : '';
     const shopKey = this.showShop && st ? `shop:${st.stateVersion}:${isMyTurnBegin}:${localId}` : '';
     const inspKey = this.inspectedTileId !== null && st ? `insp:${this.inspectedTileId}:${st.stateVersion}:${isMyTurnBegin}` : '';
 
@@ -1077,7 +1098,7 @@ export class DoodleAppShell {
       ${!this.studioContext && st ? renderAuctionModal(st, localId, isSpec, this.lang) : ''}
       ${!this.studioContext && st && st.phase === 'TRADE_OFFER' && st.pendingTrade ? renderIncomingTradeModal(st, st.pendingTrade, localId, this.lang) : ''}
       ${!this.studioContext && st && this.tradeDraft && mePlayer && isMyTurnBegin ? renderTradeComposerModal(st, mePlayer, this.tradeDraft, this.lang) : ''}
-      ${!this.studioContext && st && this.showPortfolio ? renderPortfolioModal(st, localId, isMyTurnBegin, this.lang) : ''}
+      ${!this.studioContext && st && this.showPortfolio ? renderPortfolioModal(st, localId, isMyTurnBegin, this.lang, this.portfolioTab) : ''}
       ${!this.studioContext && st && this.showShop ? renderTacticalShopModal(st, mePlayer, isMyTurnBegin, this.lang) : ''}
       ${!this.studioContext && st && this.inspectedTileId !== null ? renderTileInspectorModal(st, this.inspectedTileId, localId, isMyTurnBegin, this.lang) : ''}
       ${this.showHowToPlay ? this.renderHowToPlayModal() : ''}
@@ -1511,8 +1532,8 @@ export class DoodleAppShell {
       <div class="screen-showcase">
         <div class="doodle-card sketchbook-panel menu-box stagger-item">
           ${this.renderLangToggleBtnHtml()}
-          <div class="showcase-badge">${renderUiIconSvg('dice', 18)} ${en ? '3D Sketchbook Monopoly' : 'Monopoli Sketchbook 3D'}</div>
-          <h1 class="game-logo">DodMono</h1>
+          <div class="showcase-badge">${renderUiIconSvg('dice', 18)} ${en ? 'Classic Tabletop Monopoly 3D' : 'Monopoli Klasik 3D'}</div>
+          <h1 class="game-logo monopoly-crest-logo">DODMONO</h1>
           <p class="subtitle">${this.t('tagline')}</p>
           <button class="doodle-btn doodle-btn-primary stagger-item stagger-1" id="btn-splash-play">
             ${renderUiIconSvg('dice', 22)} ${en ? 'Play Now!' : 'Ayo Main!'}
@@ -1536,8 +1557,8 @@ export class DoodleAppShell {
       <div class="screen-showcase">
         <div class="doodle-card sketchbook-panel menu-box">
           ${this.renderLangToggleBtnHtml()}
-          <div class="showcase-badge">${renderUiIconSvg('trophy', 15)} ${en ? 'Tycoon Edition' : 'Edisi Taipan'}</div>
-          <h1 class="game-logo">DodMono</h1>
+          <div class="showcase-badge">${renderUiIconSvg('trophy', 15)} ${en ? 'Classic Edition' : 'Edisi Klasik'}</div>
+          <h1 class="game-logo monopoly-crest-logo">DODMONO</h1>
           <p class="subtitle">${en ? 'Pick your favorite way to play!' : 'Pilih mode bermain favoritmu!'}</p>
           <button class="doodle-btn menu-profile-card stagger-item" id="btn-menu-studio" title="${this.t('studioTitle')}">
             <span class="menu-profile-avatar">${pawnSvg(this.draftPawn, this.draftColor, 38, this.draftAccessory)}</span>
@@ -1863,6 +1884,34 @@ export class DoodleAppShell {
     return count;
   }
 
+  private renderPlayerDeedSwatches(state: GameState, playerId: string): string {
+    const chips: string[] = [];
+    for (const g of Object.values(PROPERTY_GROUPS)) {
+      const members = getPropertiesInGroup(g.id);
+      const count = members.filter((m) => state.properties[m.tileId]?.ownerId === playerId).length;
+      if (count <= 0) continue;
+      const isMono = ownsFullGroup(state, playerId, g.id);
+      chips.push(
+        `<span class="ledger-swatch-dot ${isMono ? 'is-monopoly' : ''}" style="background:${g.hex}" title="${escapeHtml(g.name)} (${count}/${members.length})">${count}</span>`,
+      );
+    }
+    let rails = 0;
+    let utils = 0;
+    for (const [tid, ps] of Object.entries(state.properties)) {
+      if (ps.ownerId !== playerId) continue;
+      const prop = getPropertyAt(Number(tid));
+      if (prop?.kind === 'rail') rails += 1;
+      else if (prop?.kind === 'utility') utils += 1;
+    }
+    if (rails > 0) {
+      chips.push(`<span class="ledger-swatch-dot" style="background:#7CC6FE" title="Stasiun (${rails}/4)">⇥${rails}</span>`);
+    }
+    if (utils > 0) {
+      chips.push(`<span class="ledger-swatch-dot" style="background:#FFD166" title="Utilitas (${utils}/4)">⚡${utils}</span>`);
+    }
+    return chips.length > 0 ? `<div class="ledger-deed-swatches">${chips.join('')}</div>` : '';
+  }
+
   private hasBuildableProperty(state: GameState, player: Player): boolean {
     if (player.bankrupt) return false;
     for (const [tileStr, ps] of Object.entries(state.properties)) {
@@ -1876,6 +1925,13 @@ export class DoodleAppShell {
     return false;
   }
 
+  private cyclePacePreset(): void {
+    this.pacePreset = this.pacePreset === 'normal' ? 'santai' : this.pacePreset === 'santai' ? 'cepat' : 'normal';
+    const scale = this.pacePreset === 'santai' ? 0.75 : this.pacePreset === 'cepat' ? 2 : 1;
+    this.speed2x = this.pacePreset === 'cepat';
+    this.scene.setPaceScale(scale);
+  }
+
   private renderRaceProgressBarHtml(state: GameState): string {
     const en = this.lang === 'en';
     const activeId = state.turnOrder[state.currentTurnIndex];
@@ -1885,8 +1941,8 @@ export class DoodleAppShell {
     const curProp = getPropertyAt(curPos);
     const curTile = TILES[curPos - 1];
     const standingLabel = curProp
-      ? `${this.t('tileShort')}${curPos} • ${curProp.name}`
-      : `${this.t('tileShort')}${curPos} • ${curTile ? curTile.kind.toUpperCase() : ''}`;
+      ? `#${curPos} ${curProp.name}`
+      : `#${curPos} ${curTile ? curTile.kind.toUpperCase() : ''}`;
 
     const marketId = getActiveMarketEventId(state);
     const marketMeta = MARKET_EVENT_META[marketId];
@@ -1894,42 +1950,25 @@ export class DoodleAppShell {
     const marketBadge =
       marketId !== 'normal' && marketTurns > 0
         ? `<div class="monopoly-market-pill tabular-num" style="background:${marketMeta.color}" title="${escapeHtml(en ? marketMeta.descEn : marketMeta.descId)}">
-             <span>📰 ${escapeHtml(en ? marketMeta.nameEn : marketMeta.nameId)} (${marketTurns}x)</span>
+             ${renderUiIconSvg('spark', 13)} <span>${escapeHtml(en ? marketMeta.nameEn : marketMeta.nameId)} (${marketTurns}x)</span>
            </div>`
         : '';
 
-    const groupDots = Object.values(PROPERTY_GROUPS)
-      .map((g) => {
-        const members = getPropertiesInGroup(g.id);
-        const ownerCounts = new Map<string, number>();
-        for (const m of members) {
-          const ps = state.properties[m.tileId];
-          if (ps) ownerCounts.set(ps.ownerId, (ownerCounts.get(ps.ownerId) ?? 0) + 1);
-        }
-        const topOwnerEntry = Array.from(ownerCounts.entries()).sort((a, b) => b[1] - a[1])[0];
-        const topOwner = topOwnerEntry ? state.players.find((p) => p.id === topOwnerEntry[0]) : null;
-        const ownedTotal = Array.from(ownerCounts.values()).reduce((a, b) => a + b, 0);
-        const isMonopoly = Boolean(topOwnerEntry && topOwnerEntry[1] === members.length && ownsFullGroup(state, topOwnerEntry[0], g.id));
-        const tip = `${g.name}: ${ownedTotal}/${members.length}${topOwner ? ` (${topOwner.name})` : ''}`;
-        return `<button type="button" class="radar-group-dot ${isMonopoly ? 'is-monopoly' : ''}" data-open-portfolio="1" style="--grp:${g.hex};${topOwner ? `border-color:${PLAYER_COLORS[topOwner.color].hex}` : ''}" title="${escapeHtml(tip)}">${ownedTotal}</button>`;
-      })
-      .join('');
-
     return `
-      <div class="hud-race-bar monopoly-radar-bar" aria-label="${en ? 'Board Status & Color Groups' : 'Status Papan & Grup Warna'}">
+      <div class="hud-race-bar monopoly-radar-bar" aria-label="${en ? 'Match Status Ribbon' : 'Status Permainan'}">
         <div class="monopoly-turn-pill tabular-num" title="${en ? 'Turn Progress' : 'Giliran Berjalan'}">
-          <span>${en ? 'Turn' : 'Giliran'} <b>${state.turnNumber}/${state.turnLimit}</b></span>
+          ${renderUiIconSvg('timer', 13)} <span>${en ? 'Turn' : 'Giliran'} <b>${state.turnNumber}/${state.turnLimit}</b></span>
         </div>
         <button type="button" class="monopoly-pot-pill tabular-num ${state.parkingPot > 0 ? 'has-pot' : ''}" data-inspect-tile="51" title="${en ? 'Free Parking Pot (Tile 51)' : 'Pot Parkir Bebas (Petak 51)'}">
-          <span>🅿️ ${formatMoneyShort(state.parkingPot)}</span>
+          <span>PARK ${formatMoneyShort(state.parkingPot)}</span>
         </button>
         ${marketBadge}
         <button type="button" class="monopoly-tile-pill" data-inspect-tile="${curPos}" title="${en ? 'Inspect current tile deed' : 'Lihat detail petak ini'}">
-          <span>📍 ${escapeHtml(standingLabel)}</span>
+          ${renderUiIconSvg('home', 13)} <span>${escapeHtml(standingLabel)}</span>
         </button>
-        <div class="monopoly-radar-groups">
-          ${groupDots}
-        </div>
+        <button type="button" class="monopoly-tile-pill is-map-btn" data-open-board-tab="1" title="${en ? 'Open Board Map & Tycoon Ranking' : 'Buka Peta & Peringkat Taipan'}">
+          ${renderUiIconSvg('trophy', 13)} <span>${en ? 'Tycoons' : 'Taipan'}</span>
+        </button>
       </div>
     `;
   }
@@ -1987,16 +2026,22 @@ export class DoodleAppShell {
                   ? `Last challenge (${lastArchName} @ Tile ${lastOut.tileId}): ${lastOut.success ? 'Succeeded' : 'Failed'}`
                   : `Tantangan terakhir (${lastArchName} @ Pt.${lastOut.tileId}): ${lastOut.success ? 'Berhasil' : 'Gagal'}`
                 : '';
+              const cashDelta = this.recentCashDeltas.get(p.id) ?? 0;
+              const deltaChip =
+                cashDelta !== 0
+                  ? `<span class="ledger-cash-delta tabular-num ${cashDelta > 0 ? 'is-gain' : 'is-loss'}">${cashDelta > 0 ? '+' : '-'}${formatMoneyShort(Math.abs(cashDelta))}</span>`
+                  : '';
               return `
                 <div class="player-pill player-pill-clickable ${isAct ? 'active' : ''} ${!p.connected ? 'disconnected' : ''} ${p.bankrupt ? 'is-bankrupt' : ''}" data-focus-player="${p.id}" style="border-left: 8px solid ${PLAYER_COLORS[p.color].hex}" title="${escapeHtml(meta.name)} (${escapeHtml(meta.perkTitle)}: ${escapeHtml(meta.perkDesc)}) • Net: ${formatMoney(netWorth)}">
+                  ${deltaChip}
                   ${this.settings.colorblindMode ? `<span class="cb-shape" title="${escapeHtml(cname)}">${this.colorShapes[p.color]}</span>` : ''}
                   <span>${pawnSvg(p.pawn, p.color, 26, p.accessory ?? 'none')}</span>
                   <div>
                     <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">
                       <b>${escapeHtml(p.name)}</b>
                       ${p.bankrupt ? `<span class="bankrupt-pill">${en ? 'BANKRUPT' : 'BANGKRUT'}</span>` : ''}
-                      ${p.jailTurns > 0 ? `<span class="jail-pill" title="${en ? 'In Jail' : 'Di Penjara'}">⛓️${p.jailTurns}</span>` : ''}
-                      ${p.jailFreeCards > 0 ? `<span class="key-pill" title="${en ? 'Jail Free Card' : 'Kartu Bebas Penjara'}">🔑${p.jailFreeCards}</span>` : ''}
+                      ${p.jailTurns > 0 ? `<span class="jail-pill" title="${en ? 'In Jail' : 'Di Penjara'}">${en ? 'JAIL' : 'PENJARA'} ${p.jailTurns}</span>` : ''}
+                      ${p.jailFreeCards > 0 ? `<span class="key-pill" title="${en ? 'Jail Free Card' : 'Kartu Bebas Penjara'}">${en ? 'FREE' : 'BEBAS'}×${p.jailFreeCards}</span>` : ''}
                       ${p.shields > 0 ? renderItemSvg('shield', 15) : ''}
                       ${streak >= 2 ? `<span class="streak-badge" title="${en ? 'Challenge Streak!' : 'Kombo Tantangan!'}">${renderUiIconSvg('flame', 13)}x${streak}</span>` : ''}
                       ${
@@ -2005,10 +2050,11 @@ export class DoodleAppShell {
                           : ''
                       }
                     </div>
-                    <div class="tabular-num" style="font-size:0.78rem;display:flex;align-items:center;gap:5px">
-                      <b data-money-pid="${p.id}">${formatMoney(this.getDisplayedMoney(p.id, p.money))}</b>
-                      <span style="opacity:0.75">• 🏠${ownedCount} • ${this.t('tileShort')}${p.position}</span>
+                    <div class="tabular-num ledger-meta-line">
+                      <span class="ledger-cash-pill" data-money-pid="${p.id}">${formatMoney(this.getDisplayedMoney(p.id, p.money))}</span>
+                      <span style="opacity:0.78">${ownedCount} ${en ? 'deeds' : 'akta'} • ${this.t('tileShort')}${p.position}</span>
                     </div>
+                    ${this.renderPlayerDeedSwatches(state, p.id)}
                   </div>
                 </div>
               `;
@@ -2017,6 +2063,7 @@ export class DoodleAppShell {
         </div>
         <div class="hud-actions-top">
           <div class="player-pill tabular-num" id="hud-turn-timer" style="display:none;font-weight:700"></div>
+          <button class="doodle-btn hud-pace-pill tabular-num ${this.pacePreset === 'santai' ? 'doodle-btn-mint' : this.pacePreset === 'cepat' ? 'doodle-btn-yellow' : ''}" id="btn-hud-pace" title="${en ? 'Change Game Animation Pace (0.75x / 1x / 2x)' : 'Atur Kecepatan Animasi (0.75x / 1x / 2x)'}">${this.pacePreset === 'santai' ? '0.75x' : this.pacePreset === 'cepat' ? '2x' : '1x'}</button>
           <button class="doodle-btn hud-icon-btn" id="btn-hud-cam" title="${camOverview ? (en ? 'Follow Pawn' : 'Mode Ikuti Pion') : (en ? 'Overview Camera' : 'Mode Lihat Penuh')}">${renderUiIconSvg('camera', 16)}</button>
           <button class="doodle-btn hud-icon-btn" id="btn-hud-reset-cam" title="${en ? 'Reset Camera' : 'Kembalikan Sudut Kamera'}">${renderUiIconSvg('reset', 16)}</button>
           <button class="doodle-btn hud-icon-btn ${this.hudCompact ? 'doodle-btn-blue' : ''}" id="btn-hud-peek" title="${this.hudCompact ? (en ? 'Show HUD Overlay' : 'Tampilkan Overlay HUD') : (en ? 'Peek Board' : 'Intip Papan Penuh')}">${renderUiIconSvg('eye', 16)}</button>
@@ -2070,41 +2117,33 @@ export class DoodleAppShell {
       <div class="hud-bottom">
         ${!this.hudCompact ? this.renderRaceProgressBarHtml(state) : ''}
         ${
-          !this.hudCompact && isMyTurn && state.phase === 'TURN_BEGIN' && me
-            ? `<div class="hud-turn-helper tabular-num">
-                 <span><b>${this.t('turnYou')}</b> ${this.t('tileShort')}${me.position}</span>
-                 <span class="helper-dot-row"><span class="preview-dot is-ladder"></span>${en ? 'Safe / Buy' : 'Aman / Beli'}</span>
-                 <span class="helper-dot-row"><span class="preview-dot is-snake"></span>${en ? 'Rent / Jail' : 'Sewa / Penjara'}</span>
-                 <span class="helper-key-hint">${en ? 'Click tile to inspect • [Space]' : 'Klik petak papan • [Spasi]'}</span>
-               </div>`
-            : ''
-        }
-        ${
           !this.hudCompact && isMyTurn && state.phase === 'TURN_BEGIN' && me && me.jailTurns > 0
             ? `<div class="hud-jail-bar">
-                 <span>⛓️ ${en ? `In Jail (${me.jailTurns} tries)` : `Di Penjara (sisa ${me.jailTurns}x)`}</span>
-                 ${me.jailFreeCards > 0 ? `<button class="doodle-btn doodle-btn-mint" id="btn-jail-card">🔑 ${en ? 'Use Free Card' : 'Pakai Kartu Bebas'}</button>` : ''}
-                 <button class="doodle-btn doodle-btn-yellow" id="btn-jail-pay" ${me.money < JAIL_FINE ? 'disabled' : ''}>💰 ${en ? `Pay ${formatMoneyShort(JAIL_FINE)}` : `Bayar ${formatMoneyShort(JAIL_FINE)}`}</button>
+                 <span>${en ? `In Jail (${me.jailTurns} tries)` : `Di Penjara (sisa ${me.jailTurns}x)`}</span>
+                 ${me.jailFreeCards > 0 ? `<button class="doodle-btn doodle-btn-mint" id="btn-jail-card">${en ? 'Use Free Card' : 'Pakai Kartu Bebas'}</button>` : ''}
+                 <button class="doodle-btn doodle-btn-yellow" id="btn-jail-pay" ${me.money < JAIL_FINE ? 'disabled' : ''}>${en ? `Pay ${formatMoneyShort(JAIL_FINE)}` : `Bayar ${formatMoneyShort(JAIL_FINE)}`}</button>
                </div>`
             : ''
         }
-        ${!this.hudCompact && activeBuffs.length > 0 ? `<div class="hud-buffs-pill">${en ? 'Active' : 'Aktif'}: ${activeBuffs.join(' • ')}</div>` : ''}
         ${
-          !this.hudCompact && me?.mission
-            ? `<div class="hud-mission-pill ${me.mission.completed ? 'is-done' : ''}">${renderUiIconSvg('mission', 13)}<span>${this.t('missionLabel')}: ${escapeHtml(formatMissionText(me.mission, this.lang))}</span></div>`
+          !this.hudCompact && (activeBuffs.length > 0 || me?.mission)
+            ? `<div class="hud-meta-chips">
+                 ${activeBuffs.length > 0 ? `<div class="hud-buffs-pill">${renderUiIconSvg('spark', 12)}<span>${activeBuffs.join(' • ')}</span></div>` : ''}
+                 ${me?.mission ? `<div class="hud-mission-pill ${me.mission.completed ? 'is-done' : ''}">${renderUiIconSvg('mission', 13)}<span>${this.t('missionLabel')}: ${escapeHtml(formatMissionText(me.mission, this.lang))}</span></div>` : ''}
+               </div>`
             : ''
         }
         <div class="hud-bottom-bar">
           <div class="item-slots">
             <button class="doodle-btn doodle-btn-blue portfolio-open-btn" id="btn-open-portfolio" title="${en ? 'Manage Properties, Houses & Mortgage' : 'Kelola Properti, Rumah & Hipotek'}">
-              <span>🏠</span>
+              ${renderUiIconSvg('home', 16)}
               <span>${this.t('propertiesBtn')}${me ? ` (${this.countOwnedProps(state, me.id)})` : ''}</span>
               ${me && isMyTurn && state.phase === 'TURN_BEGIN' && this.hasBuildableProperty(state, me) ? `<span class="hud-build-badge">${this.t('buildableHint')}</span>` : ''}
             </button>
             ${
               hasTradableRivals
                 ? `<button class="doodle-btn doodle-btn-yellow portfolio-open-btn" id="btn-open-trade" title="${en ? 'Propose Trade Deal' : 'Ajukan Trade'}">
-                     <span>🤝</span>
+                     ${renderUiIconSvg('users', 16)}
                      <span>${this.t('tradeBtn')}</span>
                    </button>`
                 : ''
@@ -2165,7 +2204,7 @@ export class DoodleAppShell {
                   const localPlayer = state.players.find((p) => p.id === localId) ?? null;
                   const forecastHint =
                     canRollNow && localPlayer ? this.computeTurnForecastHint(state, localPlayer) : null;
-                  return `<button class="doodle-btn roll-btn ${canRollNow ? 'is-your-turn' : ''}" id="btn-roll-dice" ${!canRollNow ? 'disabled' : ''}>
+                  return `<button class="doodle-btn roll-btn roll-btn-classic ${canRollNow ? 'is-your-turn' : ''}" id="btn-roll-dice" ${!canRollNow ? 'disabled' : ''}>
                   ${
                     this.controller?.isSpectator()
                       ? this.t('spectatorMode')
@@ -3155,12 +3194,26 @@ export class DoodleAppShell {
     });
     const openPortfolio = () => {
       this.sound.playUiClick();
+      this.portfolioTab = 'mine';
       this.showPortfolio = true;
       this.renderModalsLayer();
     };
     q('#btn-open-portfolio')?.addEventListener('click', openPortfolio);
     this.mainLayer.querySelectorAll<HTMLElement>('[data-open-portfolio]').forEach((el) => {
       el.onclick = openPortfolio;
+    });
+    this.mainLayer.querySelectorAll<HTMLElement>('[data-open-board-tab]').forEach((el) => {
+      el.onclick = () => {
+        this.sound.playUiClick();
+        this.portfolioTab = 'board';
+        this.showPortfolio = true;
+        this.renderModalsLayer();
+      };
+    });
+    q('#btn-hud-pace')?.addEventListener('click', () => {
+      this.sound.playUiClick();
+      this.cyclePacePreset();
+      this.renderMainLayer();
     });
     this.mainLayer.querySelectorAll<HTMLElement>('[data-inspect-tile]').forEach((el) => {
       el.onclick = () => {
@@ -3501,6 +3554,32 @@ export class DoodleAppShell {
       this.showPortfolio = false;
       this.renderModalsLayer();
     });
+    q('#portfolio-backdrop')?.addEventListener('click', (e) => {
+      if (e.target === e.currentTarget) {
+        this.sound.playUiClick();
+        this.showPortfolio = false;
+        this.renderModalsLayer();
+      }
+    });
+    this.modalLayer.querySelectorAll<HTMLElement>('[data-portfolio-tab]').forEach((el) => {
+      el.onclick = () => {
+        const nextTab = el.dataset.portfolioTab === 'board' ? 'board' : 'mine';
+        if (this.portfolioTab !== nextTab) {
+          this.sound.playUiClick();
+          this.portfolioTab = nextTab;
+          this.renderModalsLayer();
+        }
+      };
+    });
+    this.modalLayer.querySelectorAll<HTMLElement>('[data-group-build]').forEach((el) => {
+      el.onclick = () => {
+        const gid = el.dataset.groupBuild;
+        if (gid) {
+          this.sound.playBuildHouse();
+          this.controller?.buildGroup(gid);
+        }
+      };
+    });
     this.modalLayer.querySelectorAll<HTMLElement>('[data-prop-build]').forEach((el) => {
       el.onclick = () => {
         this.sound.playBuildHouse();
@@ -3634,8 +3713,10 @@ export class DoodleAppShell {
   private bindTransientEvents(): void {
     this.overlayLayer.querySelector('#btn-speed-2x')?.addEventListener('click', () => {
       this.speed2x = !this.scene.isSpeedUp();
+      this.pacePreset = this.speed2x ? 'cepat' : 'normal';
       this.scene.toggleSpeedUp(this.speed2x);
       this.sound.playUiClick();
+      this.renderMainLayer();
       this.renderOverlaysOnly();
     });
     this.overlayLayer.querySelector('#btn-skip-anim')?.addEventListener('click', () => {

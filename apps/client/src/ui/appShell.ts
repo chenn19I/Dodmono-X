@@ -1892,7 +1892,7 @@ export class DoodleAppShell {
       if (count <= 0) continue;
       const isMono = ownsFullGroup(state, playerId, g.id);
       chips.push(
-        `<span class="ledger-swatch-dot ${isMono ? 'is-monopoly' : ''}" style="background:${g.hex}" title="${escapeHtml(g.name)} (${count}/${members.length})">${count}</span>`,
+        `<span class="ledger-swatch-dot ${isMono ? 'is-monopoly' : ''}" style="background:${g.hex}" title="${escapeHtml(g.name)} (${count}/${members.length})"></span>`,
       );
     }
     let rails = 0;
@@ -1904,10 +1904,10 @@ export class DoodleAppShell {
       else if (prop?.kind === 'utility') utils += 1;
     }
     if (rails > 0) {
-      chips.push(`<span class="ledger-swatch-dot" style="background:#7CC6FE" title="Stasiun (${rails}/4)">⇥${rails}</span>`);
+      chips.push(`<span class="ledger-swatch-dot" style="background:#7CC6FE" title="Stasiun (${rails}/4)"></span>`);
     }
     if (utils > 0) {
-      chips.push(`<span class="ledger-swatch-dot" style="background:#FFD166" title="Utilitas (${utils}/4)">⚡${utils}</span>`);
+      chips.push(`<span class="ledger-swatch-dot" style="background:#FFD166" title="Utilitas (${utils}/4)"></span>`);
     }
     return chips.length > 0 ? `<div class="ledger-deed-swatches">${chips.join('')}</div>` : '';
   }
@@ -1932,11 +1932,11 @@ export class DoodleAppShell {
     this.scene.setPaceScale(scale);
   }
 
-  private renderRaceProgressBarHtml(state: GameState): string {
+  private renderRaceProgressBarHtml(state: GameState, activeBuffs: string[] = [], mePlayer: Player | null = null): string {
     const en = this.lang === 'en';
     const activeId = state.turnOrder[state.currentTurnIndex];
     const localId = this.controller?.getLocalPlayerId();
-    const me = state.players.find((p) => p.id === (localId ?? activeId));
+    const me = mePlayer ?? state.players.find((p) => p.id === (localId ?? activeId));
     const curPos = me?.position ?? 1;
     const curProp = getPropertyAt(curPos);
     const curTile = TILES[curPos - 1];
@@ -1947,28 +1947,39 @@ export class DoodleAppShell {
     const marketId = getActiveMarketEventId(state);
     const marketMeta = MARKET_EVENT_META[marketId];
     const marketTurns = state.marketEvent?.turnsRemaining ?? 0;
-    const marketBadge =
+    const marketSeg =
       marketId !== 'normal' && marketTurns > 0
-        ? `<div class="monopoly-market-pill tabular-num" style="background:${marketMeta.color}" title="${escapeHtml(en ? marketMeta.descEn : marketMeta.descId)}">
-             ${renderUiIconSvg('spark', 13)} <span>${escapeHtml(en ? marketMeta.nameEn : marketMeta.nameId)} (${marketTurns}x)</span>
-           </div>`
+        ? `<span class="ribbon-seg is-market" style="--mkt:${marketMeta.color}" title="${escapeHtml(en ? marketMeta.descEn : marketMeta.descId)}">
+             ${renderUiIconSvg('spark', 13)} <b>${escapeHtml(en ? marketMeta.nameEn : marketMeta.nameId)} (${marketTurns}x)</b>
+           </span>`
+        : '';
+    const missionSeg = me?.mission
+      ? `<span class="ribbon-seg is-mission ${me.mission.completed ? 'is-done' : ''}" title="${escapeHtml(formatMissionText(me.mission, this.lang))}">
+           ${renderUiIconSvg('mission', 13)} <span>${escapeHtml(formatMissionText(me.mission, this.lang))}</span>
+         </span>`
+      : '';
+    const buffSeg =
+      activeBuffs.length > 0
+        ? `<span class="ribbon-seg is-buff">${renderUiIconSvg('spark', 12)} <span>${escapeHtml(activeBuffs.join(' • '))}</span></span>`
         : '';
 
     return `
-      <div class="hud-race-bar monopoly-radar-bar" aria-label="${en ? 'Match Status Ribbon' : 'Status Permainan'}">
-        <div class="monopoly-turn-pill tabular-num" title="${en ? 'Turn Progress' : 'Giliran Berjalan'}">
+      <div class="hud-unified-ribbon tabular-num" aria-label="${en ? 'Match Status Ribbon' : 'Status Permainan'}">
+        <span class="ribbon-seg" title="${en ? 'Turn Progress' : 'Giliran Berjalan'}">
           ${renderUiIconSvg('timer', 13)} <span>${en ? 'Turn' : 'Giliran'} <b>${state.turnNumber}/${state.turnLimit}</b></span>
-        </div>
-        <button type="button" class="monopoly-pot-pill tabular-num ${state.parkingPot > 0 ? 'has-pot' : ''}" data-inspect-tile="51" title="${en ? 'Free Parking Pot (Tile 51)' : 'Pot Parkir Bebas (Petak 51)'}">
-          <span>PARK ${formatMoneyShort(state.parkingPot)}</span>
+        </span>
+        <button type="button" class="ribbon-seg ribbon-btn ${state.parkingPot > 0 ? 'has-pot' : ''}" data-inspect-tile="51" title="${en ? 'Free Parking Pot (Tile 51)' : 'Pot Parkir Bebas (Petak 51)'}">
+          <span>Parkir <b>${formatMoneyShort(state.parkingPot)}</b></span>
         </button>
-        ${marketBadge}
-        <button type="button" class="monopoly-tile-pill" data-inspect-tile="${curPos}" title="${en ? 'Inspect current tile deed' : 'Lihat detail petak ini'}">
+        <button type="button" class="ribbon-seg ribbon-btn monopoly-tile-pill" data-inspect-tile="${curPos}" title="${en ? 'Inspect current tile deed' : 'Lihat detail petak ini'}">
           ${renderUiIconSvg('home', 13)} <span>${escapeHtml(standingLabel)}</span>
         </button>
-        <button type="button" class="monopoly-tile-pill is-map-btn" data-open-board-tab="1" title="${en ? 'Open Board Map & Tycoon Ranking' : 'Buka Peta & Peringkat Taipan'}">
+        <button type="button" class="ribbon-seg ribbon-btn is-map-btn" data-open-board-tab="1" title="${en ? 'Open Board Map & Tycoon Ranking' : 'Buka Peta & Peringkat Taipan'}">
           ${renderUiIconSvg('trophy', 13)} <span>${en ? 'Tycoons' : 'Taipan'}</span>
         </button>
+        ${marketSeg}
+        ${buffSeg}
+        ${missionSeg}
       </div>
     `;
   }
@@ -2032,18 +2043,18 @@ export class DoodleAppShell {
                   ? `<span class="ledger-cash-delta tabular-num ${cashDelta > 0 ? 'is-gain' : 'is-loss'}">${cashDelta > 0 ? '+' : '-'}${formatMoneyShort(Math.abs(cashDelta))}</span>`
                   : '';
               return `
-                <div class="player-pill player-pill-clickable ${isAct ? 'active' : ''} ${!p.connected ? 'disconnected' : ''} ${p.bankrupt ? 'is-bankrupt' : ''}" data-focus-player="${p.id}" style="border-left: 8px solid ${PLAYER_COLORS[p.color].hex}" title="${escapeHtml(meta.name)} (${escapeHtml(meta.perkTitle)}: ${escapeHtml(meta.perkDesc)}) • Net: ${formatMoney(netWorth)}">
-                  ${deltaChip}
+                <div class="player-pill player-pill-clickable ${isAct ? 'active' : ''} ${!p.connected ? 'disconnected' : ''} ${p.bankrupt ? 'is-bankrupt' : ''}" data-focus-player="${p.id}" style="--pcol:${PLAYER_COLORS[p.color].hex}" title="${escapeHtml(meta.name)} (${escapeHtml(meta.perkTitle)}: ${escapeHtml(meta.perkDesc)}) • Net: ${formatMoney(netWorth)}">
                   ${this.settings.colorblindMode ? `<span class="cb-shape" title="${escapeHtml(cname)}">${this.colorShapes[p.color]}</span>` : ''}
                   <span>${pawnSvg(p.pawn, p.color, 26, p.accessory ?? 'none')}</span>
-                  <div>
-                    <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">
+                  <div class="ledger-card-body">
+                    <div class="ledger-name-row">
                       <b>${escapeHtml(p.name)}</b>
+                      ${deltaChip}
                       ${p.bankrupt ? `<span class="bankrupt-pill">${en ? 'BANKRUPT' : 'BANGKRUT'}</span>` : ''}
                       ${p.jailTurns > 0 ? `<span class="jail-pill" title="${en ? 'In Jail' : 'Di Penjara'}">${en ? 'JAIL' : 'PENJARA'} ${p.jailTurns}</span>` : ''}
                       ${p.jailFreeCards > 0 ? `<span class="key-pill" title="${en ? 'Jail Free Card' : 'Kartu Bebas Penjara'}">${en ? 'FREE' : 'BEBAS'}×${p.jailFreeCards}</span>` : ''}
-                      ${p.shields > 0 ? renderItemSvg('shield', 15) : ''}
-                      ${streak >= 2 ? `<span class="streak-badge" title="${en ? 'Challenge Streak!' : 'Kombo Tantangan!'}">${renderUiIconSvg('flame', 13)}x${streak}</span>` : ''}
+                      ${p.shields > 0 ? renderItemSvg('shield', 14) : ''}
+                      ${streak >= 2 ? `<span class="streak-badge" title="${en ? 'Challenge Streak!' : 'Kombo Tantangan!'}">${renderUiIconSvg('flame', 12)}x${streak}</span>` : ''}
                       ${
                         lastOut && !p.bankrupt
                           ? `<span class="challenge-status-chip ${lastOut.success ? 'is-win' : 'is-fail'}" title="${escapeHtml(lastBadgeTitle)}">${lastOut.success ? '✓' : '✗'}</span>`
@@ -2051,8 +2062,8 @@ export class DoodleAppShell {
                       }
                     </div>
                     <div class="tabular-num ledger-meta-line">
-                      <span class="ledger-cash-pill" data-money-pid="${p.id}">${formatMoney(this.getDisplayedMoney(p.id, p.money))}</span>
-                      <span style="opacity:0.78">${ownedCount} ${en ? 'deeds' : 'akta'} • ${this.t('tileShort')}${p.position}</span>
+                      <span class="ledger-cash-text" data-money-pid="${p.id}">${formatMoney(this.getDisplayedMoney(p.id, p.money))}</span>
+                      <span class="ledger-tile-sub">${ownedCount} ${en ? 'deeds' : 'akta'} · ${this.t('tileShort')}${p.position}</span>
                     </div>
                     ${this.renderPlayerDeedSwatches(state, p.id)}
                   </div>
@@ -2063,14 +2074,16 @@ export class DoodleAppShell {
         </div>
         <div class="hud-actions-top">
           <div class="player-pill tabular-num" id="hud-turn-timer" style="display:none;font-weight:700"></div>
-          <button class="doodle-btn hud-pace-pill tabular-num ${this.pacePreset === 'santai' ? 'doodle-btn-mint' : this.pacePreset === 'cepat' ? 'doodle-btn-yellow' : ''}" id="btn-hud-pace" title="${en ? 'Change Game Animation Pace (0.75x / 1x / 2x)' : 'Atur Kecepatan Animasi (0.75x / 1x / 2x)'}">${this.pacePreset === 'santai' ? '0.75x' : this.pacePreset === 'cepat' ? '2x' : '1x'}</button>
-          <button class="doodle-btn hud-icon-btn" id="btn-hud-cam" title="${camOverview ? (en ? 'Follow Pawn' : 'Mode Ikuti Pion') : (en ? 'Overview Camera' : 'Mode Lihat Penuh')}">${renderUiIconSvg('camera', 16)}</button>
-          <button class="doodle-btn hud-icon-btn" id="btn-hud-reset-cam" title="${en ? 'Reset Camera' : 'Kembalikan Sudut Kamera'}">${renderUiIconSvg('reset', 16)}</button>
-          <button class="doodle-btn hud-icon-btn ${this.hudCompact ? 'doodle-btn-blue' : ''}" id="btn-hud-peek" title="${this.hudCompact ? (en ? 'Show HUD Overlay' : 'Tampilkan Overlay HUD') : (en ? 'Peek Board' : 'Intip Papan Penuh')}">${renderUiIconSvg('eye', 16)}</button>
-          <button class="doodle-btn hud-icon-btn ${!this.settings.musicEnabled ? 'hud-btn-off' : ''}" id="btn-hud-music" title="${this.t('musicLabel')}">${renderUiIconSvg('music', 16)}</button>
-          <button class="doodle-btn hud-icon-btn ${this.settings.muted ? 'hud-btn-off' : ''}" id="btn-hud-mute" title="${this.t('muteLabel')}">${renderUiIconSvg(this.settings.muted ? 'muted' : 'sound', 16)}</button>
-          <button class="doodle-btn hud-icon-btn ${this.showLegendPopover ? 'doodle-btn-mint' : ''}" id="btn-hud-legend" title="${en ? 'Board Guide & Rules' : 'Panduan Papan & Aturan'}">${renderUiIconSvg('book', 16)}</button>
-          <button class="doodle-btn hud-icon-btn" id="btn-hud-settings" title="${this.t('settingsTitle')}">${renderUiIconSvg('settings', 16)}</button>
+          <div class="hud-utility-dock">
+            <button class="doodle-btn hud-pace-pill tabular-num ${this.pacePreset === 'santai' ? 'is-on' : this.pacePreset === 'cepat' ? 'is-fast' : ''}" id="btn-hud-pace" title="${en ? 'Change Game Animation Pace (0.75x / 1x / 2x)' : 'Atur Kecepatan Animasi (0.75x / 1x / 2x)'}">${this.pacePreset === 'santai' ? '0.75x' : this.pacePreset === 'cepat' ? '2x' : '1x'}</button>
+            <button class="doodle-btn hud-icon-btn" id="btn-hud-cam" title="${camOverview ? (en ? 'Follow Pawn' : 'Mode Ikuti Pion') : (en ? 'Overview Camera' : 'Mode Lihat Penuh')}">${renderUiIconSvg('camera', 16)}</button>
+            <button class="doodle-btn hud-icon-btn" id="btn-hud-reset-cam" title="${en ? 'Reset Camera' : 'Kembalikan Sudut Kamera'}">${renderUiIconSvg('reset', 16)}</button>
+            <button class="doodle-btn hud-icon-btn ${this.hudCompact ? 'is-on' : ''}" id="btn-hud-peek" title="${this.hudCompact ? (en ? 'Show HUD Overlay' : 'Tampilkan Overlay HUD') : (en ? 'Peek Board' : 'Intip Papan Penuh')}">${renderUiIconSvg('eye', 16)}</button>
+            <button class="doodle-btn hud-icon-btn ${!this.settings.musicEnabled ? 'hud-btn-off' : ''}" id="btn-hud-music" title="${this.t('musicLabel')}">${renderUiIconSvg('music', 16)}</button>
+            <button class="doodle-btn hud-icon-btn ${this.settings.muted ? 'hud-btn-off' : ''}" id="btn-hud-mute" title="${this.t('muteLabel')}">${renderUiIconSvg(this.settings.muted ? 'muted' : 'sound', 16)}</button>
+            <button class="doodle-btn hud-icon-btn ${this.showLegendPopover ? 'is-on' : ''}" id="btn-hud-legend" title="${en ? 'Board Guide & Rules' : 'Panduan Papan & Aturan'}">${renderUiIconSvg('book', 16)}</button>
+            <button class="doodle-btn hud-icon-btn" id="btn-hud-settings" title="${this.t('settingsTitle')}">${renderUiIconSvg('settings', 16)}</button>
+          </div>
           <button class="doodle-btn doodle-btn-pink hud-leave-btn" id="btn-hud-leave" title="${this.t('leaveRoom')}">${renderUiIconSvg('leave', 15)}<span class="hud-btn-label">${en ? 'Leave' : 'Keluar'}</span></button>
         </div>
         ${this.showLegendPopover ? this.renderLegendPopoverHtml(state) : ''}
@@ -2115,21 +2128,13 @@ export class DoodleAppShell {
       }
 
       <div class="hud-bottom">
-        ${!this.hudCompact ? this.renderRaceProgressBarHtml(state) : ''}
+        ${!this.hudCompact ? this.renderRaceProgressBarHtml(state, activeBuffs, me ?? null) : ''}
         ${
           !this.hudCompact && isMyTurn && state.phase === 'TURN_BEGIN' && me && me.jailTurns > 0
             ? `<div class="hud-jail-bar">
                  <span>${en ? `In Jail (${me.jailTurns} tries)` : `Di Penjara (sisa ${me.jailTurns}x)`}</span>
                  ${me.jailFreeCards > 0 ? `<button class="doodle-btn doodle-btn-mint" id="btn-jail-card">${en ? 'Use Free Card' : 'Pakai Kartu Bebas'}</button>` : ''}
                  <button class="doodle-btn doodle-btn-yellow" id="btn-jail-pay" ${me.money < JAIL_FINE ? 'disabled' : ''}>${en ? `Pay ${formatMoneyShort(JAIL_FINE)}` : `Bayar ${formatMoneyShort(JAIL_FINE)}`}</button>
-               </div>`
-            : ''
-        }
-        ${
-          !this.hudCompact && (activeBuffs.length > 0 || me?.mission)
-            ? `<div class="hud-meta-chips">
-                 ${activeBuffs.length > 0 ? `<div class="hud-buffs-pill">${renderUiIconSvg('spark', 12)}<span>${activeBuffs.join(' • ')}</span></div>` : ''}
-                 ${me?.mission ? `<div class="hud-mission-pill ${me.mission.completed ? 'is-done' : ''}">${renderUiIconSvg('mission', 13)}<span>${this.t('missionLabel')}: ${escapeHtml(formatMissionText(me.mission, this.lang))}</span></div>` : ''}
                </div>`
             : ''
         }
@@ -2207,12 +2212,12 @@ export class DoodleAppShell {
                   return `<button class="doodle-btn roll-btn roll-btn-classic ${canRollNow ? 'is-your-turn' : ''}" id="btn-roll-dice" ${!canRollNow ? 'disabled' : ''}>
                   ${
                     this.controller?.isSpectator()
-                      ? this.t('spectatorMode')
+                      ? `<span class="roll-main-row">${this.t('spectatorMode')}</span>`
                       : canRollNow
-                        ? `${renderUiIconSvg('dice', 24)} ${this.t('rollDice')}!${forecastHint ? ` <span class="roll-sub-hint">${escapeHtml(forecastHint)}</span>` : ''}`
+                        ? `<span class="roll-main-row">${renderUiIconSvg('dice', 22)} <span>${this.t('rollDice')}!</span></span>${forecastHint ? `<span class="roll-sub-hint">${escapeHtml(forecastHint)}</span>` : ''}`
                         : this.rollRequestPending
-                          ? `${en ? 'Rolling...' : 'Melempar...'}`
-                          : `${this.t('turnOther')} ${escapeHtml(state.players.find((p) => p.id === activeId)?.name ?? '')}`
+                          ? `<span class="roll-main-row">${en ? 'Rolling...' : 'Melempar...'}</span>`
+                          : `<span class="roll-main-row">${this.t('turnOther')} ${escapeHtml(state.players.find((p) => p.id === activeId)?.name ?? '')}</span>`
                   }
                  </button>`;
                 })()

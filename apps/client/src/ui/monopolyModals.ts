@@ -70,15 +70,16 @@ function renderDeedRentTable(prop: PropertyDef, en: boolean, activeTier = -1): s
 
   if (prop.kind === 'street') {
     const t = prop.rentTable ?? [0, 0, 0, 0, 0, 0];
+    const pips = (n: number) => Array.from({ length: n }, () => '<span class="house-pip"></span>').join('');
     return `
       <div class="deed-rent-table classic-deed-frame tabular-num">
         <div class="${tierCls(0)}"><span>${en ? 'Base Rent' : 'Sewa Dasar'}</span><b>${formatMoney(t[0])}</b></div>
         <div class="${tierCls(1)}"><span>${en ? 'Full Color Set (2x)' : '1 Grup Penuh (2x)'}</span><b>${formatMoney(t[0] * 2)}</b></div>
-        <div class="${tierCls(2)}"><span>🏠 ${en ? '1 House' : '1 Rumah'}</span><b>${formatMoney(t[1])}</b></div>
-        <div class="${tierCls(3)}"><span>🏠🏠 ${en ? '2 Houses' : '2 Rumah'}</span><b>${formatMoney(t[2])}</b></div>
-        <div class="${tierCls(4)}"><span>🏠🏠🏠 ${en ? '3 Houses' : '3 Rumah'}</span><b>${formatMoney(t[3])}</b></div>
-        <div class="${tierCls(5)}"><span>🏠×4 ${en ? '4 Houses' : '4 Rumah'}</span><b>${formatMoney(t[4])}</b></div>
-        <div class="${tierCls(6, 'is-hotel')}"><span>🏨 ${en ? 'Hotel' : 'Hotel'}</span><b>${formatMoney(t[5])}</b></div>
+        <div class="${tierCls(2)}"><span class="ui-ico-row">${pips(1)} <span>${en ? '1 House' : '1 Rumah'}</span></span><b>${formatMoney(t[1])}</b></div>
+        <div class="${tierCls(3)}"><span class="ui-ico-row">${pips(2)} <span>${en ? '2 Houses' : '2 Rumah'}</span></span><b>${formatMoney(t[2])}</b></div>
+        <div class="${tierCls(4)}"><span class="ui-ico-row">${pips(3)} <span>${en ? '3 Houses' : '3 Rumah'}</span></span><b>${formatMoney(t[3])}</b></div>
+        <div class="${tierCls(5)}"><span class="ui-ico-row">${pips(4)} <span>${en ? '4 Houses' : '4 Rumah'}</span></span><b>${formatMoney(t[4])}</b></div>
+        <div class="${tierCls(6, 'is-hotel')}"><span class="ui-ico-row"><span class="deed-level-pill is-hotel">HOTEL</span> <span>${en ? 'Hotel' : 'Hotel'}</span></span><b>${formatMoney(t[5])}</b></div>
         <div class="deed-rent-meta">
           <span>${en ? 'Build Cost' : 'Biaya Rumah'}: <b>${formatMoney(prop.houseCost ?? 0)}</b></span>
           <span>${en ? 'Mortgage' : 'Hipotek'}: <b>${formatMoney(Math.floor(prop.price / 2))}</b></span>

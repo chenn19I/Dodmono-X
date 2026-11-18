@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#FFF7E8" />
+    <meta name="description" content="DodMono: Game Monopoli Sketchbook 3D dengan 100 petak properti, rumah & hotel, lelang, negosiasi trade, 24+ mini-game, Studio Karakter 3D, Mode Lokal, Bot Cerdas, dan Multiplayer Online." />
+    <meta property="og:title" content="DodMono" />
+    <meta property="og:site_name" content="DodMono" />
+    <meta property="og:type" content="website" />
+    <meta property="og:description" content="Mainkan DodMono Monopoly bersama teman atau bot cerdas di atas papan sketchbook 3D penuh properti, lelang, dan tantangan!" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='6' y='6' width='52' height='52' rx='16' fill='%23FFC94A' stroke='%232B2838' stroke-width='5'/%3E%3Ccircle cx='22' cy='22' r='5' fill='%232B2838'/%3E%3Ccircle cx='42' cy='22' r='5' fill='%232B2838'/%3E%3Ccircle cx='22' cy='42' r='5' fill='%232B2838'/%3E%3Ccircle cx='42' cy='42' r='5' fill='%232B2838'/%3E%3Ccircle cx='32' cy='32' r='5.5' fill='%23FF7FA7' stroke='%232B2838' stroke-width='2.5'/%3E%3C/svg%3E"
+    />
+    <title>DodMono — Monopoly Doodle 3D</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Patrick+Hand&display=swap"
+      rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
+    />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Patrick+Hand&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
+    <style>
+      html, body, #app {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        background: #FFF6E5;
+        color: #24222D;
+        font-family: 'Patrick Hand', 'Comic Sans MS', cursive, sans-serif;
+      }
+      .boot-fallback {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+      .boot-fallback-card {
+        max-width: 360px;
+        width: 100%;
+        background: #FFF6E5;
+        border: 3.5px solid #24222D;
+        border-radius: 22px;
+        box-shadow: 0 6px 0 #24222D;
+        padding: 20px;
+        text-align: center;
+      }
+      .boot-fallback-title {
+        font-size: 1.65rem;
+        font-weight: 700;
+        margin: 0 0 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas"></canvas>
+      <div id="paper-vignette"></div>
+      <div id="ui-root">
+        <div class="boot-fallback">
+          <div class="boot-fallback-card">
+            <div class="boot-fallback-title">DodMono</div>
+            <div>Menyiapkan papan Monopoli 3D...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

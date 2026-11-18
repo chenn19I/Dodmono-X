@@ -164,6 +164,10 @@ export const BuildHouseSchema = z.object({
   tileId: z.number().int().min(1).max(100),
 });
 
+export const BuildGroupSchema = z.object({
+  groupId: z.string().min(2).max(12),
+});
+
 export const SellHouseSchema = z.object({
   tileId: z.number().int().min(1).max(100),
 });
@@ -214,6 +218,7 @@ export type ItemBuyPayload = z.infer<typeof ItemBuySchema>;
 export type BuyPropertyPayload = z.infer<typeof BuyPropertySchema>;
 export type AuctionBidPayload = z.infer<typeof AuctionBidSchema>;
 export type BuildHousePayload = z.infer<typeof BuildHouseSchema>;
+export type BuildGroupPayload = z.infer<typeof BuildGroupSchema>;
 export type SellHousePayload = z.infer<typeof SellHouseSchema>;
 export type MortgagePayload = z.infer<typeof MortgageSchema>;
 export type UnmortgagePayload = z.infer<typeof UnmortgageSchema>;

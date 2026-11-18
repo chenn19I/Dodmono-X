@@ -36,6 +36,7 @@ export interface GameSessionController {
   auctionBid: (amount: number) => void;
   auctionPass: () => void;
   buildHouse: (tileId: number) => void;
+  buildGroup: (groupId: string) => void;
   sellHouse: (tileId: number) => void;
   mortgageProperty: (tileId: number) => void;
   unmortgageProperty: (tileId: number) => void;

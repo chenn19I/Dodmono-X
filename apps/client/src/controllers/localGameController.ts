@@ -8,6 +8,7 @@ import {
   applyItem,
   auctionBid as engineAuctionBid,
   auctionPass as engineAuctionPass,
+  buildGroupHouse as engineBuildGroupHouse,
   buildHouse as engineBuildHouse,
   buyStarItem as engineBuyStarItem,
   chooseBotGoldenDiceIndex,
@@ -170,21 +171,21 @@ export class LocalGameController implements GameSessionController {
 
     const activeId = this.state.turnOrder[this.state.currentTurnIndex];
     const active = this.state.players.find((p) => p.id === activeId)!;
-    this.state.turnDeadlineAt = active.isBot ? null : Date.now() + 30_000;
+    this.state.turnDeadlineAt = active.isBot ? null : Date.now() + 45_000;
     this.callbacks.onTurnBanner(active.name);
     this.callbacks.onStateChange(this.state);
 
     if (active.isBot) {
       this.turnTimerId = this.scheduleTimeout(() => {
         this.performBotTurn(active.id);
-      }, 950);
+      }, 1450);
     } else {
-      // 30s turn timeout auto-roll
+      // 45s comfortable tabletop turn timeout auto-roll
       this.turnTimerId = this.scheduleTimeout(() => {
         if (this.state.phase === 'TURN_BEGIN' && !this.busy) {
           this.rollDice();
         }
-      }, 30_000);
+      }, 45_000);
     }
   }
 
@@ -306,6 +307,19 @@ export class LocalGameController implements GameSessionController {
       void this.callbacks.onEvents(res.events, this.state);
     } catch (e) {
       this.callbacks.onError(e instanceof Error ? e.message : 'Gagal membangun rumah.');
+    }
+  }
+
+  public buildGroup(groupId: string): void {
+    if (this.disposed || this.busy || this.state.phase !== 'TURN_BEGIN') return;
+    const activeId = this.state.turnOrder[this.state.currentTurnIndex];
+    try {
+      const res = engineBuildGroupHouse(this.state, activeId, groupId);
+      this.state = res.state;
+      this.callbacks.onStateChange(this.state);
+      void this.callbacks.onEvents(res.events, this.state);
+    } catch (e) {
+      this.callbacks.onError(e instanceof Error ? e.message : 'Gagal membangun 1 grup.');
     }
   }
 
@@ -453,11 +467,11 @@ export class LocalGameController implements GameSessionController {
           this.state = res.state;
           this.callbacks.onStateChange(this.state);
           void this.callbacks.onEvents(res.events, this.state);
-        }, 700);
+        }, 1250);
       } else {
         this.turnTimerId = this.scheduleTimeout(() => {
           if (this.state.phase === 'TRADE_OFFER') this.respondTrade(false);
-        }, 22_000);
+        }, 28_000);
       }
       return;
     }
@@ -471,11 +485,11 @@ export class LocalGameController implements GameSessionController {
           const rng = new SeededRng(hashSeed(this.state.matchSeed, this.state.eventSeq + 1, 'loc_buy'));
           const want = decideBotBuyProperty(this.state, active, active.position, rng);
           this.respondBuy(active.position, want);
-        }, 680);
+        }, 1150);
       } else {
         this.turnTimerId = this.scheduleTimeout(() => {
           if (this.state.phase === 'BUY_DECISION') this.respondBuy(active.position, false);
-        }, 20_000);
+        }, 28_000);
       }
       return;
     }
@@ -490,11 +504,11 @@ export class LocalGameController implements GameSessionController {
           const bid = decideBotAuctionBid(this.state, actor, this.state.activeAuction, rng);
           if (bid !== null) this.auctionBid(bid);
           else this.auctionPass();
-        }, 520);
+        }, 900);
       } else {
         this.turnTimerId = this.scheduleTimeout(() => {
           if (this.state.phase === 'AUCTION') this.auctionPass();
-        }, 15_000);
+        }, 20_000);
       }
     }
   }
@@ -525,13 +539,13 @@ export class LocalGameController implements GameSessionController {
             const choiceIdx = chooseBotGoldenDiceIndex(this.state, active, vals);
             this.scheduleTimeout(() => {
               this.selectDice(choiceIdx);
-            }, 650);
+            }, 1050);
           } else {
             this.turnTimerId = this.scheduleTimeout(() => {
               if (this.state.phase === 'ROLL') {
                 this.selectDice(0);
               }
-            }, 12_000);
+            }, 18_000);
           }
           return;
         }
@@ -748,7 +762,9 @@ export class LocalGameController implements GameSessionController {
 
   private async advanceToNextTurn(): Promise<void> {
     if (this.disposed) return;
-    const nxt = nextTurn(this.state, Date.now() + 30_000);
+    await this.waitDelay(550);
+    if (this.disposed) return;
+    const nxt = nextTurn(this.state, Date.now() + 45_000);
     this.state = nxt.state;
     this.callbacks.onStateChange(this.state);
     await this.callbacks.onEvents(nxt.events, this.state);

@@ -17,6 +17,7 @@ import {
   applyItem,
   auctionBid,
   auctionPass,
+  buildGroupHouse,
   buildHouse,
   buyShopItem,
   chooseBotGoldenDiceIndex,
@@ -34,7 +35,9 @@ import {
   getEffectiveTaxAmount,
   getItemDirectCost,
   getPlayerShopCost,
+  getPropertyAt,
   getTileGridCoord,
+  isEliteGroup,
   mortgageProperty,
   nextTurn,
   payJailFine,
@@ -219,12 +222,15 @@ describe('Board & tiles invariants', () => {
     expect(BOARD_LAYOUT.snakes).toHaveLength(0);
   });
 
-  it('computes serpentine grid coordinates correctly', () => {
-    expect(getTileGridCoord(1)).toMatchObject({ row: 0, col: 0 });
-    expect(getTileGridCoord(10)).toMatchObject({ row: 0, col: 9 });
-    expect(getTileGridCoord(11)).toMatchObject({ row: 1, col: 9 });
-    expect(getTileGridCoord(20)).toMatchObject({ row: 1, col: 0 });
-    expect(getTileGridCoord(100)).toMatchObject({ row: 9, col: 0 });
+  it('computes classic Monopoly perimeter coordinates correctly across all 4 sides and corners', () => {
+    expect(getTileGridCoord(1)).toMatchObject({ row: 0, col: 25, side: 'corner', isCorner: true });
+    expect(getTileGridCoord(2)).toMatchObject({ row: 0, col: 24, side: 'bottom', isCorner: false });
+    expect(getTileGridCoord(26)).toMatchObject({ row: 0, col: 0, side: 'corner', isCorner: true });
+    expect(getTileGridCoord(27)).toMatchObject({ row: 1, col: 0, side: 'left', isCorner: false });
+    expect(getTileGridCoord(51)).toMatchObject({ row: 25, col: 0, side: 'corner', isCorner: true });
+    expect(getTileGridCoord(52)).toMatchObject({ row: 25, col: 1, side: 'top', isCorner: false });
+    expect(getTileGridCoord(76)).toMatchObject({ row: 25, col: 25, side: 'corner', isCorner: true });
+    expect(getTileGridCoord(100)).toMatchObject({ row: 1, col: 25, side: 'right', isCorner: false });
   });
 
   it('has 100 tiles with a complete Monopoly kind layout', () => {
@@ -1158,5 +1164,49 @@ describe('Monopoly extensions & bugfixes', () => {
     expect(
       accepted.events.some((e) => e.type === 'GroupMonopolyCompleted' && e.playerId === p1 && e.groupId === 'g2'),
     ).toBe(true);
+  });
+
+  it('supports 1-click buildGroupHouse upgrades and activates +15% Elite District rent when all hotels complete', () => {
+    let state = startedState(2);
+    const p1 = state.players[0].id;
+    const p2 = state.players[1].id;
+    state.players[0].money = 50_000;
+
+    // Group g1 consists of tiles [2, 4, 6, 8]
+    state.properties[2] = { ownerId: p1, houses: 1, mortgaged: false };
+    state.properties[4] = { ownerId: p1, houses: 0, mortgaged: false };
+    state.properties[6] = { ownerId: p1, houses: 1, mortgaged: false };
+    state.properties[8] = { ownerId: p1, houses: 0, mortgaged: false };
+
+    const g1UnitCost = getPropertyAt(2)!.houseCost!;
+    expect(isEliteGroup(state, p1, 'g1')).toBe(false);
+
+    // Upgrades only the 2 lagging tiles (4 and 8) evenly to house 1
+    const step1 = buildGroupHouse(state, p1, 'g1');
+    state = step1.state;
+    expect(state.properties[4].houses).toBe(1);
+    expect(state.properties[8].houses).toBe(1);
+    expect(state.properties[2].houses).toBe(1);
+    expect(state.properties[6].houses).toBe(1);
+    expect(state.players[0].money).toBe(50_000 - g1UnitCost * 2);
+
+    // Upgrade evenly to level 5 (Hotels) across all 4 streets
+    for (let lvl = 2; lvl <= 5; lvl++) {
+      state = buildGroupHouse(state, p1, 'g1').state;
+    }
+    expect([2, 4, 6, 8].every((t) => state.properties[t].houses === 5)).toBe(true);
+    expect(isEliteGroup(state, p1, 'g1')).toBe(true);
+
+    // Verify p2 paying rent on tile 2 gets the +15% Elite District multiplier
+    state.currentTurnIndex = state.turnOrder.indexOf(p2);
+    const baseHotelRent = getPropertyAt(2)!.rentTable![5];
+    const rent = computeRent({ ...state, marketEvent: { id: 'normal', turnsRemaining: 0 } }, 2, 7);
+    expect(rent?.owner.id).toBe(p1);
+    expect(rent?.amount).toBe(Math.round((baseHotelRent * 1.15) / 50) * 50);
+
+    // Rejects group build on partially owned group
+    const partial = startedState(2);
+    partial.properties[12] = { ownerId: p1, houses: 0, mortgaged: false };
+    expect(() => buildGroupHouse(partial, p1, 'g2')).toThrow();
   });
 });

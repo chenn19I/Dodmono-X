@@ -1137,6 +1137,10 @@ export class OnlineGameController implements GameSessionController {
     this.dispatchAction('property:build_house', { tileId });
   }
 
+  public buildGroup(groupId: string): void {
+    this.dispatchAction('property:build_group', { groupId });
+  }
+
   public sellHouse(tileId: number): void {
     this.dispatchAction('property:sell_house', { tileId });
   }

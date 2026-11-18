@@ -32,32 +32,106 @@ export function getZoneDef(board: BoardLayout, tileId: number): ZoneDef {
   return board.zones.find((z) => tileId >= z.startTile && tileId <= z.endTile) ?? board.zones[0];
 }
 
+export type BoardSide = 'corner' | 'bottom' | 'left' | 'top' | 'right';
+
 export interface TileGridCoord {
   tileId: number;
-  row: number; // 0 (bottom) to 9 (top)
-  col: number; // 0 (left) to 9 (right)
+  row: number; // 0 (bottom) to 25 (top)
+  col: number; // 0 (left) to 25 (right)
   x: number;   // world space centered around 0
   z: number;   // world space centered around 0
+  side: BoardSide;
+  angleY: number; // rotation around Y so local -Z points inward to board center
+  isCorner: boolean;
 }
 
 export const TILE_SPACING = 1.8;
+export const MONOPOLY_CORNER_SIZE = 1.56;
+export const MONOPOLY_EDGE_WIDTH = 0.78;
+export const MONOPOLY_EDGE_DEPTH = 1.56;
+export const MONOPOLY_EDGE_PITCH = 0.82;
+export const MONOPOLY_INNER_HALF = 12 * MONOPOLY_EDGE_PITCH; // 9.84
+export const MONOPOLY_TRACK_RADIUS = 10.64; // center of 1.56-deep perimeter ring
 
 /**
- * Computes boustrophedon (zigzag) 10x10 coordinates for tile 1..100.
- * The pawn travels this serpentine path in a loop: after 100 it wraps to 1.
+ * Computes Classic Monopoly square perimeter coordinates for tiles 1..100:
+ * - Corner 1 (START): bottom-right (row=0, col=25)
+ * - Bottom edge 2..25: right-to-left along bottom edge
+ * - Corner 26 (JAIL): bottom-left (row=0, col=0)
+ * - Left edge 27..50: bottom-to-top along left edge
+ * - Corner 51 (FREE PARKING): top-left (row=25, col=0)
+ * - Top edge 52..75: left-to-right along top edge
+ * - Corner 76 (GO TO JAIL): top-right (row=25, col=25)
+ * - Right edge 77..100: top-to-bottom returning to START (1)
  */
-export function getTileGridCoord(tileId: number, spacing = TILE_SPACING): TileGridCoord {
+export function getTileGridCoord(tileId: number, _spacing = TILE_SPACING): TileGridCoord {
   const clamped = ((Math.max(1, Math.min(100, tileId)) - 1) % 100) + 1;
-  const zeroBased = clamped - 1;
-  const row = Math.floor(zeroBased / 10);
-  const offsetInRow = zeroBased % 10;
-  const col = row % 2 === 0 ? offsetInRow : 9 - offsetInRow;
+  const R = MONOPOLY_TRACK_RADIUS;
+  const H = MONOPOLY_INNER_HALF;
+  const P = MONOPOLY_EDGE_PITCH;
 
-  const halfBoard = 4.5 * spacing;
-  const x = col * spacing - halfBoard;
-  const z = (9 - row) * spacing - halfBoard;
-
-  return { tileId: clamped, row, col, x, z };
+  if (clamped === 1) {
+    return { tileId: 1, row: 0, col: 25, x: R, z: R, side: 'corner', angleY: 0, isCorner: true };
+  }
+  if (clamped <= 25) {
+    const k = clamped - 2; // 0..23
+    return {
+      tileId: clamped,
+      row: 0,
+      col: 24 - k,
+      x: H - (k + 0.5) * P,
+      z: R,
+      side: 'bottom',
+      angleY: 0,
+      isCorner: false,
+    };
+  }
+  if (clamped === 26) {
+    return { tileId: 26, row: 0, col: 0, x: -R, z: R, side: 'corner', angleY: 0, isCorner: true };
+  }
+  if (clamped <= 50) {
+    const k = clamped - 27; // 0..23
+    return {
+      tileId: clamped,
+      row: 1 + k,
+      col: 0,
+      x: -R,
+      z: H - (k + 0.5) * P,
+      side: 'left',
+      angleY: -Math.PI / 2,
+      isCorner: false,
+    };
+  }
+  if (clamped === 51) {
+    return { tileId: 51, row: 25, col: 0, x: -R, z: -R, side: 'corner', angleY: 0, isCorner: true };
+  }
+  if (clamped <= 75) {
+    const k = clamped - 52; // 0..23
+    return {
+      tileId: clamped,
+      row: 25,
+      col: 1 + k,
+      x: -H + (k + 0.5) * P,
+      z: -R,
+      side: 'top',
+      angleY: Math.PI,
+      isCorner: false,
+    };
+  }
+  if (clamped === 76) {
+    return { tileId: 76, row: 25, col: 25, x: R, z: -R, side: 'corner', angleY: 0, isCorner: true };
+  }
+  const k = clamped - 77; // 0..23
+  return {
+    tileId: clamped,
+    row: 24 - k,
+    col: 25,
+    x: R,
+    z: -H + (k + 0.5) * P,
+    side: 'right',
+    angleY: Math.PI / 2,
+    isCorner: false,
+  };
 }
 
 export interface MoveComputation {
@@ -197,6 +271,13 @@ export function ownsFullGroup(state: GameState, ownerId: string, groupId: string
   return group.every((p) => state.properties[p.tileId]?.ownerId === ownerId && !state.properties[p.tileId]?.mortgaged);
 }
 
+/** True when owner holds an unmortgaged full color group with Hotels (level 5) on every street. */
+export function isEliteGroup(state: GameState, ownerId: string, groupId: string): boolean {
+  if (!ownsFullGroup(state, ownerId, groupId)) return false;
+  const group = getPropertiesInGroup(groupId);
+  return group.every((p) => (state.properties[p.tileId]?.houses ?? 0) >= 5);
+}
+
 export function countGroupOwned(state: GameState, ownerId: string, groupId: string): number {
   return getPropertiesInGroup(groupId).filter((p) => state.properties[p.tileId]?.ownerId === ownerId).length;
 }
@@ -251,6 +332,9 @@ export function computeRent(state: GameState, tileId: number, diceTotal: number)
         ? table[0] * 2
         : table[0]
       : table[Math.min(houses, 5)];
+    if (prop.groupId && isEliteGroup(state, owner.id, prop.groupId)) {
+      amount = Math.round((amount * 1.15) / 50) * 50;
+    }
     if (market === 'festival') {
       amount = Math.round((amount * 1.25) / 50) * 50;
     }

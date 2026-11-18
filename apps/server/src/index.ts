@@ -9,6 +9,7 @@ import { ZodError } from 'zod';
 import {
   AuctionBidSchema,
   AuctionPassSchema,
+  BuildGroupSchema,
   BuildHouseSchema,
   BuyPropertySchema,
   ChallengeChooseOpponentSchema,
@@ -280,6 +281,13 @@ io.on('connection', (socket) => {
     withGuard(socket, () => {
       const parsed = BuildHouseSchema.parse(raw);
       roomManager.buildHouse(socket.id, parsed.tileId);
+    });
+  });
+
+  socket.on('property:build_group', (raw) => {
+    withGuard(socket, () => {
+      const parsed = BuildGroupSchema.parse(raw);
+      roomManager.buildGroup(socket.id, parsed.groupId);
     });
   });
 

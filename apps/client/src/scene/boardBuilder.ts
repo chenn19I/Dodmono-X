@@ -20,10 +20,10 @@ import { DOODLE_PALETTE } from './palette.js';
 import {
   addOutlineMesh,
   applyVertexWobble,
+  createCardDeckTopTexture,
   createDeskSurfaceTexture,
   createDoodleToonMaterial,
   createPaperTableTexture,
-  getToonGradientMap,
   type DoodleOutlineController,
 } from './doodleMaterials.js';
 
@@ -164,15 +164,35 @@ function archetypeBadgeSymbol(tile: Tile): string {
   }
 }
 
-function wrapCardTitle(text: string): [string, string?] {
-  const cleaned = text.trim();
-  if (cleaned.length <= 10) return [cleaned];
-  const parts = cleaned.split(/\s+/);
-  if (parts.length >= 2) {
-    const mid = Math.ceil(parts.length / 2);
-    return [parts.slice(0, mid).join(' '), parts.slice(mid).join(' ')];
+function drawFittedText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  maxWidth: number,
+  fontPx: number,
+  fontFamily = '"Patrick Hand", "Comic Sans MS", sans-serif',
+): void {
+  let size = fontPx;
+  ctx.font = `bold ${size}px ${fontFamily}`;
+  while (size > 16 && ctx.measureText(text).width > maxWidth) {
+    size -= 2;
+    ctx.font = `bold ${size}px ${fontFamily}`;
   }
-  return [cleaned.slice(0, 9), cleaned.slice(9)];
+  ctx.fillText(text, x, y, maxWidth);
+}
+
+function wrapCardTitle(text: string): string[] {
+  const cleaned = text.trim();
+  const words = cleaned.split(/\s+/);
+  if (words.length === 1) {
+    return cleaned.length > 9 ? [cleaned.slice(0, 8) + '…'] : [cleaned];
+  }
+  if (words.length === 2) {
+    return words;
+  }
+  const mid = Math.ceil(words.length / 2);
+  return [words.slice(0, mid).join(' '), words.slice(mid).join(' ')];
 }
 
 function createTileAtlasTexture(): THREE.CanvasTexture {
@@ -188,6 +208,7 @@ function createTileAtlasTexture(): THREE.CanvasTexture {
   // Edge top cap world dimensions: 0.74 x 1.44 -> draw unstretched in virtual card 204.8 x ~398.5
   const CARD_W = cell;
   const CARD_H = cell * (1.44 / 0.74);
+  const SAFE_W = CARD_W - 32;
 
   for (let i = 0; i < 100; i++) {
     const tile = TILES[i];
@@ -201,7 +222,7 @@ function createTileAtlasTexture(): THREE.CanvasTexture {
     if (cornerTiles.has(tile.id)) {
       ctx.translate(x, y);
       const S = cell;
-      ctx.strokeStyle = 'rgba(43, 40, 56, 0.72)';
+      ctx.strokeStyle = 'rgba(43, 40, 56, 0.78)';
       ctx.lineWidth = 5;
       ctx.beginPath();
       ctx.roundRect(8, 8, S - 16, S - 16, 18);
@@ -209,66 +230,80 @@ function createTileAtlasTexture(): THREE.CanvasTexture {
 
       if (tile.kind === 'start') {
         ctx.fillStyle = '#0B8F5F';
-        ctx.font = 'bold 46px "Gaegu", "Patrick Hand", sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('← MULAI', S / 2, S * 0.42);
-        ctx.fillStyle = '#E63946';
-        ctx.font = 'bold 28px "Patrick Hand", sans-serif';
-        ctx.fillText('GAJI +Rp2K', S / 2, S * 0.72);
+        drawFittedText(ctx, '← MULAI', S / 2, S * 0.4, S - 36, 40, '"Gaegu", "Patrick Hand", sans-serif');
+        ctx.fillStyle = '#D62839';
+        drawFittedText(ctx, 'GAJI +2rb', S / 2, S * 0.72, S - 36, 25);
       } else if (tile.kind === 'jail') {
-        // Classic orange inset jail cell square
+        // Upper-right inset jail cell with bars strictly inside box & clean bottom lane label
         ctx.fillStyle = '#FF9F5A';
         ctx.strokeStyle = DOODLE_PALETTE.ink;
-        ctx.lineWidth = 5;
+        ctx.lineWidth = 4;
         ctx.beginPath();
-        ctx.roundRect(S * 0.34, 14, S * 0.60, S * 0.60, 12);
+        ctx.roundRect(S * 0.24, 16, S * 0.62, S * 0.56, 10);
         ctx.fill();
         ctx.stroke();
 
         ctx.strokeStyle = DOODLE_PALETTE.ink;
         ctx.lineWidth = 4;
         for (let b = 0; b < 4; b++) {
-          const bx = S * 0.43 + b * (S * 0.14);
+          const bx = S * 0.34 + b * (S * 0.14);
           ctx.beginPath();
           ctx.moveTo(bx, 22);
-          ctx.lineTo(bx, S * 0.66);
+          ctx.lineTo(bx, S * 0.68);
           ctx.stroke();
         }
+        // Clean label pill inside bars so text never collides with bar lines
+        ctx.fillStyle = '#FFF5E1';
+        ctx.strokeStyle = DOODLE_PALETTE.ink;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(S * 0.28, S * 0.36, S * 0.54, S * 0.18, 6);
+        ctx.fill();
+        ctx.stroke();
         ctx.fillStyle = DOODLE_PALETTE.ink;
-        ctx.font = 'bold 26px "Patrick Hand", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('PENJARA', S * 0.64, S * 0.56);
-        ctx.font = 'bold 20px "Patrick Hand", sans-serif';
-        ctx.fillText('CUMA LEWAT', S * 0.5, S * 0.86);
+        ctx.textBaseline = 'middle';
+        drawFittedText(ctx, 'PENJARA', S * 0.55, S * 0.45, S * 0.48, 22);
+        drawFittedText(ctx, 'CUMA LEWAT', S / 2, S * 0.85, S - 32, 21);
       } else if (tile.kind === 'free_parking') {
-        ctx.fillStyle = '#E63946';
+        ctx.fillStyle = '#D62839';
         ctx.strokeStyle = DOODLE_PALETTE.ink;
         ctx.lineWidth = 5;
         ctx.beginPath();
-        ctx.roundRect(S * 0.25, 24, S * 0.5, S * 0.42, 14);
+        ctx.roundRect(S * 0.26, 22, S * 0.48, S * 0.42, 12);
         ctx.fill();
         ctx.stroke();
         ctx.fillStyle = '#FFFFFF';
-        ctx.font = 'bold 48px "Gaegu", "Patrick Hand", sans-serif';
+        ctx.font = 'bold 46px "Gaegu", "Patrick Hand", sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('P', S / 2, 24 + S * 0.21);
+        ctx.fillText('P', S / 2, 22 + S * 0.21);
         ctx.fillStyle = DOODLE_PALETTE.ink;
-        ctx.font = 'bold 26px "Patrick Hand", sans-serif';
-        ctx.fillText('PARKIR BEBAS', S / 2, S * 0.80);
+        drawFittedText(ctx, 'PARKIR BEBAS', S / 2, S * 0.8, S - 32, 23);
       } else if (tile.kind === 'goto_jail') {
+        // Crisp geometric red siren dome + amber badge instead of emoji glyph
         ctx.fillStyle = '#E63946';
-        ctx.font = 'bold 44px "Gaegu", "Patrick Hand", sans-serif';
+        ctx.strokeStyle = DOODLE_PALETTE.ink;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(S / 2, S * 0.33, 24, Math.PI, 0);
+        ctx.lineTo(S / 2 + 24, S * 0.43);
+        ctx.lineTo(S / 2 - 24, S * 0.43);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#FFD166';
+        ctx.fillRect(S / 2 - 28, S * 0.43, 56, 8);
+        ctx.strokeRect(S / 2 - 28, S * 0.43, 56, 8);
+
+        ctx.fillStyle = DOODLE_PALETTE.ink;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('🚨', S / 2, S * 0.34);
-        ctx.fillStyle = DOODLE_PALETTE.ink;
-        ctx.font = 'bold 27px "Patrick Hand", sans-serif';
-        ctx.fillText('KE PENJARA!', S / 2, S * 0.64);
-        ctx.font = 'bold 22px "Patrick Hand", sans-serif';
+        drawFittedText(ctx, 'KE PENJARA!', S / 2, S * 0.66, S - 32, 24);
         ctx.fillStyle = '#C82333';
-        ctx.fillText('→ SEL #26', S / 2, S * 0.82);
+        drawFittedText(ctx, '→ SEL #26', S / 2, S * 0.83, S - 36, 20);
       }
       ctx.restore();
       continue;
@@ -290,37 +325,36 @@ function createTileAtlasTexture(): THREE.CanvasTexture {
       const bandColor = group?.hex ?? DOODLE_PALETTE.purple;
       ctx.fillStyle = bandColor;
       ctx.beginPath();
-      ctx.roundRect(8, 8, CARD_W - 16, 78, [12, 12, 0, 0]);
+      ctx.roundRect(8, 8, CARD_W - 16, 76, [12, 12, 0, 0]);
       ctx.fill();
       ctx.strokeStyle = DOODLE_PALETTE.ink;
       ctx.lineWidth = 5;
       ctx.beginPath();
-      ctx.moveTo(8, 86);
-      ctx.lineTo(CARD_W - 8, 86);
+      ctx.moveTo(8, 84);
+      ctx.lineTo(CARD_W - 8, 84);
       ctx.stroke();
 
-      const [line1, line2] = wrapCardTitle(prop.name);
+      const lines = wrapCardTitle(prop.name);
       ctx.fillStyle = DOODLE_PALETTE.ink;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = 'bold 29px "Patrick Hand", "Comic Sans MS", sans-serif';
-      ctx.fillText(line1, CARD_W / 2, line2 ? 148 : 168);
-      if (line2) {
-        ctx.fillText(line2, CARD_W / 2, 184);
+      if (lines.length === 1) {
+        drawFittedText(ctx, lines[0], CARD_W / 2, 166, SAFE_W, 27);
+      } else {
+        drawFittedText(ctx, lines[0], CARD_W / 2, 146, SAFE_W, 25);
+        drawFittedText(ctx, lines[1], CARD_W / 2, 182, SAFE_W, 25);
       }
 
-      ctx.fillStyle = 'rgba(36, 34, 45, 0.45)';
-      ctx.font = 'bold 24px "Patrick Hand", sans-serif';
-      ctx.fillText(`#${tile.id}`, CARD_W / 2, 272);
+      ctx.fillStyle = 'rgba(36, 34, 45, 0.48)';
+      drawFittedText(ctx, `#${tile.id}`, CARD_W / 2, 268, SAFE_W, 22);
 
       ctx.fillStyle = '#0D6E4E';
-      ctx.font = 'bold 34px "Gaegu", "Patrick Hand", sans-serif';
-      ctx.fillText(formatMoneyShort(prop.price), CARD_W / 2, CARD_H - 42);
+      drawFittedText(ctx, formatMoneyShort(prop.price), CARD_W / 2, CARD_H - 46, SAFE_W, 31, '"Gaegu", "Patrick Hand", sans-serif');
     } else if (prop && (tile.kind === 'rail' || tile.kind === 'utility')) {
       const isRail = tile.kind === 'rail';
       ctx.fillStyle = isRail ? 'rgba(124, 198, 254, 0.34)' : 'rgba(255, 209, 102, 0.38)';
       ctx.beginPath();
-      ctx.arc(CARD_W / 2, 120, 56, 0, Math.PI * 2);
+      ctx.arc(CARD_W / 2, 118, 52, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = DOODLE_PALETTE.ink;
       ctx.lineWidth = 4;
@@ -329,22 +363,24 @@ function createTileAtlasTexture(): THREE.CanvasTexture {
       ctx.fillStyle = DOODLE_PALETTE.ink;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = 'bold 54px "Gaegu", "Patrick Hand", sans-serif';
-      ctx.fillText(isRail ? '⇥' : '⚡', CARD_W / 2, 122);
+      ctx.font = 'bold 50px "Gaegu", "Patrick Hand", sans-serif';
+      ctx.fillText(isRail ? '⇥' : '⚡', CARD_W / 2, 120);
 
-      const [line1, line2] = wrapCardTitle(prop.name);
-      ctx.font = 'bold 27px "Patrick Hand", sans-serif';
-      ctx.fillText(line1, CARD_W / 2, 224);
-      if (line2) ctx.fillText(line2, CARD_W / 2, 258);
+      const lines = wrapCardTitle(prop.name);
+      if (lines.length === 1) {
+        drawFittedText(ctx, lines[0], CARD_W / 2, 230, SAFE_W, 25);
+      } else {
+        drawFittedText(ctx, lines[0], CARD_W / 2, 214, SAFE_W, 24);
+        drawFittedText(ctx, lines[1], CARD_W / 2, 248, SAFE_W, 24);
+      }
 
       ctx.fillStyle = '#0D6E4E';
-      ctx.font = 'bold 34px "Gaegu", "Patrick Hand", sans-serif';
-      ctx.fillText(formatMoneyShort(prop.price), CARD_W / 2, CARD_H - 42);
+      drawFittedText(ctx, formatMoneyShort(prop.price), CARD_W / 2, CARD_H - 46, SAFE_W, 31, '"Gaegu", "Patrick Hand", sans-serif');
     } else if (tile.kind === 'chance' || tile.kind === 'chest') {
       const isChance = tile.kind === 'chance';
       ctx.fillStyle = isChance ? 'rgba(255, 143, 177, 0.35)' : 'rgba(124, 198, 254, 0.35)';
       ctx.beginPath();
-      ctx.roundRect(18, 36, CARD_W - 36, 172, 20);
+      ctx.roundRect(18, 36, CARD_W - 36, 168, 20);
       ctx.fill();
       ctx.strokeStyle = DOODLE_PALETTE.ink;
       ctx.lineWidth = 4;
@@ -353,15 +389,13 @@ function createTileAtlasTexture(): THREE.CanvasTexture {
       ctx.fillStyle = isChance ? '#D6336C' : '#1D74B8';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = 'bold 88px "Gaegu", "Patrick Hand", sans-serif';
-      ctx.fillText(isChance ? '?' : '▣', CARD_W / 2, 124);
+      ctx.font = 'bold 84px "Gaegu", "Patrick Hand", sans-serif';
+      ctx.fillText(isChance ? '?' : '▣', CARD_W / 2, 122);
 
       ctx.fillStyle = DOODLE_PALETTE.ink;
-      ctx.font = 'bold 26px "Patrick Hand", sans-serif';
-      ctx.fillText(isChance ? 'KESEMPATAN' : 'PETI KAS', CARD_W / 2, 268);
+      drawFittedText(ctx, isChance ? 'KESEMPATAN' : 'PETI KAS', CARD_W / 2, 264, SAFE_W, 24);
       ctx.fillStyle = 'rgba(36, 34, 45, 0.5)';
-      ctx.font = 'bold 24px "Patrick Hand", sans-serif';
-      ctx.fillText(`#${tile.id}`, CARD_W / 2, CARD_H - 42);
+      drawFittedText(ctx, `#${tile.id}`, CARD_W / 2, CARD_H - 46, SAFE_W, 22);
     } else if (tile.kind === 'tax') {
       ctx.fillStyle = 'rgba(230, 57, 70, 0.16)';
       ctx.beginPath();
@@ -370,17 +404,15 @@ function createTileAtlasTexture(): THREE.CanvasTexture {
       ctx.fillStyle = '#C82333';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = 'bold 58px "Gaegu", "Patrick Hand", sans-serif';
+      ctx.font = 'bold 54px "Gaegu", "Patrick Hand", sans-serif';
       ctx.fillText('Rp', CARD_W / 2, 118);
       ctx.fillStyle = DOODLE_PALETTE.ink;
-      ctx.font = 'bold 28px "Patrick Hand", sans-serif';
-      ctx.fillText('PAJAK', CARD_W / 2, 206);
+      drawFittedText(ctx, 'PAJAK', CARD_W / 2, 206, SAFE_W, 26);
       ctx.fillStyle = '#C82333';
-      ctx.font = 'bold 34px "Gaegu", "Patrick Hand", sans-serif';
-      ctx.fillText(`-${formatMoneyShort(getTaxAt(tile.id) ?? 1000)}`, CARD_W / 2, CARD_H - 48);
+      drawFittedText(ctx, `-${formatMoneyShort(getTaxAt(tile.id) ?? 1000)}`, CARD_W / 2, CARD_H - 48, SAFE_W, 30, '"Gaegu", "Patrick Hand", sans-serif');
     } else if (tile.kind === 'challenge') {
       ctx.strokeStyle = '#7C5CFA';
-      ctx.lineWidth = 6;
+      ctx.lineWidth = 5;
       ctx.setLineDash([12, 8]);
       ctx.beginPath();
       ctx.roundRect(16, 20, CARD_W - 32, CARD_H - 40, 18);
@@ -390,30 +422,26 @@ function createTileAtlasTexture(): THREE.CanvasTexture {
       ctx.fillStyle = '#6741D9';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = 'bold 68px "Gaegu", "Patrick Hand", sans-serif';
+      ctx.font = 'bold 64px "Gaegu", "Patrick Hand", sans-serif';
       ctx.fillText(archetypeBadgeSymbol(tile), CARD_W / 2, 126);
 
       ctx.fillStyle = DOODLE_PALETTE.ink;
-      ctx.font = 'bold 28px "Patrick Hand", sans-serif';
-      ctx.fillText(tile.mode === 'duel' ? 'DUEL 1v1!' : 'ARENA!', CARD_W / 2, 236);
+      drawFittedText(ctx, tile.mode === 'duel' ? 'DUEL 1v1!' : 'ARENA!', CARD_W / 2, 236, SAFE_W, 25);
       ctx.fillStyle = 'rgba(36, 34, 45, 0.55)';
-      ctx.font = 'bold 24px "Patrick Hand", sans-serif';
-      ctx.fillText(`#${tile.id}`, CARD_W / 2, CARD_H - 42);
+      drawFittedText(ctx, `#${tile.id}`, CARD_W / 2, CARD_H - 46, SAFE_W, 22);
     } else {
       ctx.fillStyle = 'rgba(110, 231, 183, 0.25)';
       ctx.beginPath();
-      ctx.arc(CARD_W / 2, 126, 52, 0, Math.PI * 2);
+      ctx.arc(CARD_W / 2, 126, 48, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = DOODLE_PALETTE.ink;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = 'bold 48px "Gaegu", sans-serif';
+      ctx.font = 'bold 46px "Gaegu", sans-serif';
       ctx.fillText('☕', CARD_W / 2, 128);
-      ctx.font = 'bold 27px "Patrick Hand", sans-serif';
-      ctx.fillText('SANTAI', CARD_W / 2, 234);
+      drawFittedText(ctx, 'SANTAI', CARD_W / 2, 234, SAFE_W, 25);
       ctx.fillStyle = 'rgba(36, 34, 45, 0.5)';
-      ctx.font = 'bold 24px "Patrick Hand", sans-serif';
-      ctx.fillText(`#${tile.id}`, CARD_W / 2, CARD_H - 42);
+      drawFittedText(ctx, `#${tile.id}`, CARD_W / 2, CARD_H - 46, SAFE_W, 22);
     }
 
     ctx.restore();
@@ -494,22 +522,52 @@ function buildZoneProps(outlineCtrl: DoodleOutlineController): {
   markerGroup.rotation.y = 0.22;
   group.add(markerGroup);
 
-  // Center Court 3D Classic Card Deck Stacks (Community Chest top-left, Chance bottom-right)
-  const buildCardStack = (cx: number, cz: number, topCol: string, bandCol: string, seed: number) => {
+  // Center Court 3D Classic Card Deck Stacks with realistic printed artwork & brass tray
+  const buildCardStack = (cx: number, cz: number, deck: 'chest' | 'chance') => {
     const stack = new THREE.Group();
-    const body = makeProp(new THREE.BoxGeometry(3.2, 0.42, 2.05), '#FFFDF6', seed, true);
-    body.position.y = 0.21;
-    const cap = makeProp(new THREE.BoxGeometry(3.16, 0.08, 2.0), topCol, seed + 1, false);
-    cap.position.y = 0.44;
-    const emblem = makeProp(new THREE.BoxGeometry(1.15, 0.05, 0.8), bandCol, seed + 2, false);
-    emblem.position.y = 0.49;
-    stack.add(body, cap, emblem);
-    stack.position.set(cx, 0.01, cz);
+    const trayGeo = createRoundedSlabGeometry(3.48, 0.09, 2.32, 0.12, 0.03, 0.03);
+    const trayMat = new THREE.MeshStandardMaterial({ color: '#D4A84B', roughness: 0.36, metalness: 0.42 });
+    const tray = new THREE.Mesh(trayGeo, trayMat);
+    tray.position.y = -0.02;
+    tray.castShadow = true;
+    tray.receiveShadow = true;
+    stack.add(tray);
+
+    // Layered cardstock stack slices for realistic thickness
+    for (let layer = 0; layer < 3; layer++) {
+      const slice = new THREE.Mesh(
+        new THREE.BoxGeometry(3.16 - layer * 0.02, 0.11, 2.02 - layer * 0.02),
+        new THREE.MeshStandardMaterial({
+          color: layer % 2 === 0 ? '#FAF5E8' : '#EDE4CE',
+          roughness: 0.85,
+          metalness: 0.02,
+        }),
+      );
+      slice.position.y = 0.08 + layer * 0.11;
+      slice.castShadow = true;
+      slice.receiveShadow = true;
+      stack.add(slice);
+    }
+
+    const topCap = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.12, 1.98),
+      new THREE.MeshStandardMaterial({
+        map: createCardDeckTopTexture(deck),
+        roughness: 0.62,
+        metalness: 0.05,
+      }),
+    );
+    topCap.rotation.x = -Math.PI / 2;
+    topCap.position.y = 0.36;
+    topCap.receiveShadow = true;
+    stack.add(topCap);
+
+    stack.position.set(cx, 0.02, cz);
     stack.rotation.y = Math.PI / 4;
     return stack;
   };
-  group.add(buildCardStack(-4.75, -4.75, '#7CC6FE', '#FFE066', 201));
-  group.add(buildCardStack(4.75, 4.75, '#FF8FB1', '#FFE066', 205));
+  group.add(buildCardStack(-4.75, -4.75, 'chest'));
+  group.add(buildCardStack(4.75, 4.75, 'chance'));
 
   return { group, clouds };
 }
@@ -517,36 +575,43 @@ function buildZoneProps(outlineCtrl: DoodleOutlineController): {
 export function buildBoardVisuals(outlineCtrl: DoodleOutlineController): BoardVisuals {
   const group = new THREE.Group();
 
-  // 1a. Outer birch artist desk surface
-  const deskGeo = new THREE.PlaneGeometry(78, 64);
+  // 1a. Realistic satin oak/walnut tabletop desk surface
+  const deskGeo = new THREE.PlaneGeometry(82, 68);
   deskGeo.rotateX(-Math.PI / 2);
-  const deskMat = new THREE.MeshToonMaterial({
+  const deskMat = new THREE.MeshStandardMaterial({
     map: createDeskSurfaceTexture(),
-    gradientMap: getToonGradientMap(),
+    roughness: 0.72,
+    metalness: 0.04,
   });
   const deskMesh = new THREE.Mesh(deskGeo, deskMat);
-  deskMesh.position.y = -0.36;
+  deskMesh.position.y = -0.39;
   deskMesh.receiveShadow = true;
   group.add(deskMesh);
 
-  // 1b. Kraft spiral notebook cover backing
-  const coverGeo = createRoundedSlabGeometry(25.8, 0.22, 25.8, 0.72, 0.075, 0.075);
-  const coverMat = createDoodleToonMaterial({ color: DOODLE_PALETTE.deskWoodDeep });
+  // 1b. Deluxe beveled board base frame (top face strictly below paper surface y=0.012!)
+  const coverGeo = createRoundedSlabGeometry(25.8, 0.22, 25.8, 0.72, 0.075, 0.065);
+  const coverMat = new THREE.MeshStandardMaterial({
+    color: '#2B3B33',
+    roughness: 0.62,
+    metalness: 0.08,
+  });
   const coverMesh = new THREE.Mesh(coverGeo, coverMat);
-  coverMesh.position.y = -0.24;
+  coverMesh.position.y = -0.34;
+  coverMesh.castShadow = true;
   coverMesh.receiveShadow = true;
   addOutlineMesh(coverMesh, outlineCtrl.material);
   group.add(coverMesh);
 
-  // 1c. Cream bullet-journal paper page + Classic Monopoly Center Court artwork
+  // 1c. Cream cardstock margin + Pale Mint Monopoly Center Court (clearly above cover top!)
   const paperGeo = new THREE.PlaneGeometry(24.4, 24.4);
   paperGeo.rotateX(-Math.PI / 2);
-  const tableMat = new THREE.MeshToonMaterial({
+  const tableMat = new THREE.MeshStandardMaterial({
     map: createPaperTableTexture(),
-    gradientMap: getToonGradientMap(),
+    roughness: 0.9,
+    metalness: 0.02,
   });
   const tableMesh = new THREE.Mesh(paperGeo, tableMat);
-  tableMesh.position.y = 0.01;
+  tableMesh.position.y = 0.012;
   tableMesh.receiveShadow = true;
   group.add(tableMesh);
 
@@ -567,28 +632,6 @@ export function buildBoardVisuals(outlineCtrl: DoodleOutlineController): BoardVi
   spiralMesh.instanceMatrix.needsUpdate = true;
   spiralOutline.instanceMatrix.needsUpdate = true;
   group.add(spiralMesh, spiralOutline);
-
-  // 1e. Washi tape strips pinning the sketchbook corners
-  const tapeConfigs: Array<[number, number, number, string]> = [
-    [-11.85, 11.85, -0.68, DOODLE_PALETTE.mint],
-    [11.85, 11.85, 0.72, DOODLE_PALETTE.pink],
-    [-11.85, -11.85, 0.68, DOODLE_PALETTE.yellow],
-    [11.85, -11.85, -0.7, DOODLE_PALETTE.blue],
-  ];
-  const tapeGeo = new THREE.PlaneGeometry(2.3, 0.6);
-  tapeGeo.rotateX(-Math.PI / 2);
-  tapeConfigs.forEach(([tx, tz, rot, col]) => {
-    const tapeMat = new THREE.MeshBasicMaterial({
-      color: col,
-      transparent: true,
-      opacity: 0.72,
-      depthWrite: false,
-    });
-    const tape = new THREE.Mesh(tapeGeo, tapeMat);
-    tape.position.set(tx, 0.025, tz);
-    tape.rotation.y = rot;
-    group.add(tape);
-  });
 
   // 2. Instanced 100 Classic Monopoly Perimeter Slabs (unit 0.96x0.96 scaled per corner vs edge)
   const slabHeight = 0.34;

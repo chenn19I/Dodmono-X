@@ -225,15 +225,16 @@ function createPawnNameSprite(
   colorblindColorId?: PlayerColorId,
 ): THREE.Sprite {
   const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 68;
+  canvas.width = 512;
+  canvas.height = 136;
   const ctx = canvas.getContext('2d')!;
-  ctx.clearRect(0, 0, 256, 68);
+  ctx.clearRect(0, 0, 512, 136);
+  ctx.scale(2, 2);
 
   // Warm pill badge with ink border & character accent dot
-  ctx.fillStyle = 'rgba(255, 250, 238, 0.94)';
+  ctx.fillStyle = 'rgba(255, 250, 238, 0.96)';
   ctx.strokeStyle = DOODLE_PALETTE.ink;
-  ctx.lineWidth = 6;
+  ctx.lineWidth = 5.5;
   ctx.beginPath();
   ctx.roundRect(12, 10, 232, 48, 24);
   ctx.fill();
@@ -259,6 +260,9 @@ function createPawnNameSprite(
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = 8;
   const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
   const sprite = new THREE.Sprite(mat);
   sprite.scale.set(1.22, 0.33, 1);

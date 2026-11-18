@@ -6,6 +6,7 @@ import {
   PROPERTY_GROUPS,
   TILES,
   computeNetWorth,
+  countOwnedOfKind,
   formatMoney,
   formatMoneyShort,
   getActiveMarketEventId,
@@ -16,6 +17,7 @@ import {
   getPropertyAt,
   getScenicName,
   getTaxAt,
+  isEliteGroup,
   ownsFullGroup,
   type GameState,
   type ItemType,
@@ -62,18 +64,21 @@ function renderDeedHeaderColor(prop: PropertyDef): { bg: string; badge: string }
   return { bg: '#FFD166', badge: 'Perusahaan Utilitas' };
 }
 
-function renderDeedRentTable(prop: PropertyDef, en: boolean): string {
+function renderDeedRentTable(prop: PropertyDef, en: boolean, activeTier = -1): string {
+  const tierCls = (idx: number, extra = '') =>
+    `deed-rent-row${extra ? ` ${extra}` : ''}${activeTier === idx ? ' is-current-tier' : ''}`;
+
   if (prop.kind === 'street') {
     const t = prop.rentTable ?? [0, 0, 0, 0, 0, 0];
     return `
-      <div class="deed-rent-table tabular-num">
-        <div class="deed-rent-row"><span>${en ? 'Base Rent' : 'Sewa Dasar'}</span><b>${formatMoney(t[0])}</b></div>
-        <div class="deed-rent-row"><span>${en ? 'Full Color Set (2x)' : '1 Grup Penuh (2x)'}</span><b>${formatMoney(t[0] * 2)}</b></div>
-        <div class="deed-rent-row"><span>${en ? '1 House' : '1 Rumah'}</span><b>${formatMoney(t[1])}</b></div>
-        <div class="deed-rent-row"><span>${en ? '2 Houses' : '2 Rumah'}</span><b>${formatMoney(t[2])}</b></div>
-        <div class="deed-rent-row"><span>${en ? '3 Houses' : '3 Rumah'}</span><b>${formatMoney(t[3])}</b></div>
-        <div class="deed-rent-row"><span>${en ? '4 Houses' : '4 Rumah'}</span><b>${formatMoney(t[4])}</b></div>
-        <div class="deed-rent-row is-hotel"><span>🏨 ${en ? 'Hotel' : 'Hotel'}</span><b>${formatMoney(t[5])}</b></div>
+      <div class="deed-rent-table classic-deed-frame tabular-num">
+        <div class="${tierCls(0)}"><span>${en ? 'Base Rent' : 'Sewa Dasar'}</span><b>${formatMoney(t[0])}</b></div>
+        <div class="${tierCls(1)}"><span>${en ? 'Full Color Set (2x)' : '1 Grup Penuh (2x)'}</span><b>${formatMoney(t[0] * 2)}</b></div>
+        <div class="${tierCls(2)}"><span>🏠 ${en ? '1 House' : '1 Rumah'}</span><b>${formatMoney(t[1])}</b></div>
+        <div class="${tierCls(3)}"><span>🏠🏠 ${en ? '2 Houses' : '2 Rumah'}</span><b>${formatMoney(t[2])}</b></div>
+        <div class="${tierCls(4)}"><span>🏠🏠🏠 ${en ? '3 Houses' : '3 Rumah'}</span><b>${formatMoney(t[3])}</b></div>
+        <div class="${tierCls(5)}"><span>🏠×4 ${en ? '4 Houses' : '4 Rumah'}</span><b>${formatMoney(t[4])}</b></div>
+        <div class="${tierCls(6, 'is-hotel')}"><span>🏨 ${en ? 'Hotel' : 'Hotel'}</span><b>${formatMoney(t[5])}</b></div>
         <div class="deed-rent-meta">
           <span>${en ? 'Build Cost' : 'Biaya Rumah'}: <b>${formatMoney(prop.houseCost ?? 0)}</b></span>
           <span>${en ? 'Mortgage' : 'Hipotek'}: <b>${formatMoney(Math.floor(prop.price / 2))}</b></span>
@@ -84,21 +89,21 @@ function renderDeedRentTable(prop: PropertyDef, en: boolean): string {
   if (prop.kind === 'rail') {
     const t = prop.rentTable ?? [2500, 5000, 10000, 20000];
     return `
-      <div class="deed-rent-table tabular-num">
-        <div class="deed-rent-row"><span>1 ${en ? 'Station' : 'Stasiun'}</span><b>${formatMoney(t[0])}</b></div>
-        <div class="deed-rent-row"><span>2 ${en ? 'Stations' : 'Stasiun'}</span><b>${formatMoney(t[1])}</b></div>
-        <div class="deed-rent-row"><span>3 ${en ? 'Stations' : 'Stasiun'}</span><b>${formatMoney(t[2])}</b></div>
-        <div class="deed-rent-row is-hotel"><span>4 ${en ? 'Stations' : 'Stasiun'}</span><b>${formatMoney(t[3])}</b></div>
+      <div class="deed-rent-table classic-deed-frame tabular-num">
+        <div class="${tierCls(1)}"><span>⇥ 1 ${en ? 'Station' : 'Stasiun'}</span><b>${formatMoney(t[0])}</b></div>
+        <div class="${tierCls(2)}"><span>⇥ 2 ${en ? 'Stations' : 'Stasiun'}</span><b>${formatMoney(t[1])}</b></div>
+        <div class="${tierCls(3)}"><span>⇥ 3 ${en ? 'Stations' : 'Stasiun'}</span><b>${formatMoney(t[2])}</b></div>
+        <div class="${tierCls(4, 'is-hotel')}"><span>⇥ 4 ${en ? 'Stations' : 'Stasiun'}</span><b>${formatMoney(t[3])}</b></div>
         <div class="deed-rent-meta"><span>${en ? 'Mortgage' : 'Hipotek'}: <b>${formatMoney(Math.floor(prop.price / 2))}</b></span></div>
       </div>
     `;
   }
   return `
-    <div class="deed-rent-table tabular-num">
-      <div class="deed-rent-row"><span>1 ${en ? 'Utility' : 'Perusahaan'}</span><b>40× ${en ? 'Dice' : 'Dadu'}</b></div>
-      <div class="deed-rent-row"><span>2 ${en ? 'Utilities' : 'Perusahaan'}</span><b>100× ${en ? 'Dice' : 'Dadu'}</b></div>
-      <div class="deed-rent-row"><span>3 ${en ? 'Utilities' : 'Perusahaan'}</span><b>160× ${en ? 'Dice' : 'Dadu'}</b></div>
-      <div class="deed-rent-row is-hotel"><span>4 ${en ? 'Utilities' : 'Perusahaan'}</span><b>220× ${en ? 'Dice' : 'Dadu'}</b></div>
+    <div class="deed-rent-table classic-deed-frame tabular-num">
+      <div class="${tierCls(1)}"><span>⚡ 1 ${en ? 'Utility' : 'Perusahaan'}</span><b>40× ${en ? 'Dice' : 'Dadu'}</b></div>
+      <div class="${tierCls(2)}"><span>⚡ 2 ${en ? 'Utilities' : 'Perusahaan'}</span><b>100× ${en ? 'Dice' : 'Dadu'}</b></div>
+      <div class="${tierCls(3)}"><span>⚡ 3 ${en ? 'Utilities' : 'Perusahaan'}</span><b>160× ${en ? 'Dice' : 'Dadu'}</b></div>
+      <div class="${tierCls(4, 'is-hotel')}"><span>⚡ 4 ${en ? 'Utilities' : 'Perusahaan'}</span><b>220× ${en ? 'Dice' : 'Dadu'}</b></div>
       <div class="deed-rent-meta"><span>${en ? 'Mortgage' : 'Hipotek'}: <b>${formatMoney(Math.floor(prop.price / 2))}</b></span></div>
     </div>
   `;
@@ -490,11 +495,26 @@ export function renderTacticalShopModal(
   `;
 }
 
+export function renderHousePipsHtml(houses: number, mortgaged: boolean, en: boolean): string {
+  if (mortgaged) {
+    return `<span class="deed-level-pill is-mortgaged">${en ? 'Mortgaged' : 'Hipotek'}</span>`;
+  }
+  if (houses >= 5) {
+    return `<span class="deed-level-pill is-hotel">HOTEL</span>`;
+  }
+  if (houses > 0) {
+    const pips = Array.from({ length: houses }, () => '<span class="house-pip"></span>').join('');
+    return `<span class="deed-level-pill">${pips} <span>${houses}</span></span>`;
+  }
+  return `<span class="deed-level-pill is-empty">${en ? 'Lot' : 'Tanah'}</span>`;
+}
+
 export function renderPortfolioModal(
   state: GameState,
   localPlayerId: string | null,
   isMyTurnBegin: boolean,
   lang: AppLanguage,
+  activeTab: 'mine' | 'board' = 'mine',
 ): string {
   const en = lang === 'en';
   const myId = localPlayerId ?? state.turnOrder[state.currentTurnIndex];
@@ -524,6 +544,56 @@ export function renderPortfolioModal(
     return ps.houses >= maxH;
   };
 
+  const ownedFullGroups = Object.values(PROPERTY_GROUPS).filter((g) => ownsFullGroup(state, myId, g.id));
+
+  const renderGroupUpgradeStrips = () => {
+    if (ownedFullGroups.length === 0) return '';
+    return `
+      <div class="portfolio-upgrade-strips">
+        <div class="portfolio-sec-label">${en ? 'Full Monopoly Sets — Quick District Build' : 'Grup Monopoli Penuh — Bangun Serentak'}</div>
+        <div class="portfolio-upgrade-grid">
+          ${ownedFullGroups
+            .map((g) => {
+              const members = getPropertiesInGroup(g.id);
+              const elite = isEliteGroup(state, myId, g.id);
+              const minH = Math.min(...members.map((m) => state.properties[m.tileId]?.houses ?? 0));
+              const targets = members.filter((m) => (state.properties[m.tileId]?.houses ?? 0) === minH);
+              const unitCost = getEffectiveHouseCost(state, members[0]?.houseCost ?? 0);
+              const totalCost = unitCost * targets.length;
+              const canUpgradeGroup = isMyTurnBegin && Boolean(me) && minH < 5 && (me?.money ?? 0) >= totalCost;
+              const nextLabel =
+                minH >= 5
+                  ? en
+                    ? 'Elite Hotel +15%'
+                    : 'Distrik Elite +15%'
+                  : minH === 4
+                    ? en
+                      ? `Upgrade Hotel (${targets.length}×)`
+                      : `Naik Hotel (${targets.length}×)`
+                    : en
+                      ? `+1 Level (${targets.length}×)`
+                      : `+1 Level (${targets.length}×)`;
+              return `
+                <div class="group-upgrade-card ${elite ? 'is-elite' : ''}">
+                  <div class="group-upgrade-head">
+                    <span class="trade-color-dot" style="background:${g.hex}"></span>
+                    <b>${escapeHtml(g.name)}</b>
+                    ${elite ? `<span class="elite-district-badge">${renderUiIconSvg('trophy', 12)} ELITE +15%</span>` : `<span class="group-lvl-tag tabular-num">Lv.${minH}/5</span>`}
+                  </div>
+                  ${
+                    elite
+                      ? `<span class="group-elite-note">${en ? 'Max Luxury Rent (+15%)' : 'Sewa Mewah Aktif (+15%)'}</span>`
+                      : `<button class="doodle-btn doodle-btn-mint group-build-btn tabular-num" data-group-build="${g.id}" ${!canUpgradeGroup ? 'disabled' : ''}>${escapeHtml(nextLabel)} • -${formatMoneyShort(totalCost)}</button>`
+                  }
+                </div>
+              `;
+            })
+            .join('')}
+        </div>
+      </div>
+    `;
+  };
+
   const renderMyPropRow = (prop: PropertyDef) => {
     const ps = state.properties[prop.tileId]!;
     const hex = prop.groupId ? PROPERTY_GROUPS[prop.groupId]?.hex ?? '#7CC6FE' : prop.kind === 'rail' ? '#7CC6FE' : '#FFD166';
@@ -532,8 +602,7 @@ export function renderPortfolioModal(
     const hasGrpHouses = groupHasAnyHouses(state, prop);
     const effBuildCost = buildPriceFor(prop);
     const fullGrp = Boolean(prop.kind === 'street' && prop.groupId && ownsFullGroup(state, myId, prop.groupId));
-    const houseBadges =
-      ps.houses >= 5 ? '🏨 Hotel' : ps.houses > 0 ? '🏠'.repeat(ps.houses) : ps.mortgaged ? (en ? 'Mortgaged' : 'Hipotek') : '—';
+    const eliteGrp = Boolean(prop.kind === 'street' && prop.groupId && isEliteGroup(state, myId, prop.groupId));
 
     return `
       <div class="portfolio-row ${ps.mortgaged ? 'is-mortgaged' : ''} ${fullGrp ? 'is-monopoly' : ''}">
@@ -541,18 +610,22 @@ export function renderPortfolioModal(
           <span class="trade-color-dot" style="background:${hex}"></span>
           <div>
             <b>#${prop.tileId} ${escapeHtml(prop.name)}</b>
-            <small class="tabular-num">${houseBadges} • ${formatMoneyShort(prop.price)}${fullGrp ? (en ? ' • MONOPOLY' : ' • MONOPOLI') : ''}</small>
+            <small class="tabular-num portfolio-meta-row">
+              ${renderHousePipsHtml(ps.houses, ps.mortgaged, en)}
+              <span>${formatMoneyShort(prop.price)}</span>
+              ${eliteGrp ? `<span class="elite-district-badge">ELITE +15%</span>` : fullGrp ? `<span class="mono-set-badge">${en ? 'MONOPOLY' : 'MONOPOLI'}</span>` : ''}
+            </small>
           </div>
         </div>
         <div class="portfolio-row-actions tabular-num">
           ${
             fullGrp
-              ? `<button class="doodle-btn doodle-btn-mint" data-prop-build="${prop.tileId}" ${!canBuild(prop) ? 'disabled' : ''} title="${en ? 'Build House/Hotel' : 'Bangun Rumah/Hotel'}">+🏠 ${formatMoneyShort(effBuildCost)}</button>`
+              ? `<button class="doodle-btn doodle-btn-mint" data-prop-build="${prop.tileId}" ${!canBuild(prop) ? 'disabled' : ''} title="${en ? 'Build House/Hotel' : 'Bangun Rumah/Hotel'}">+Lv ${formatMoneyShort(effBuildCost)}</button>`
               : ''
           }
           ${
             ps.houses > 0
-              ? `<button class="doodle-btn doodle-btn-yellow" data-prop-sell="${prop.tileId}" ${!canSellHouse(prop) ? 'disabled' : ''}>-🏠 +${formatMoneyShort(Math.floor((prop.houseCost ?? 0) / 2))}</button>`
+              ? `<button class="doodle-btn doodle-btn-yellow" data-prop-sell="${prop.tileId}" ${!canSellHouse(prop) ? 'disabled' : ''}>-Lv +${formatMoneyShort(Math.floor((prop.houseCost ?? 0) / 2))}</button>`
               : !ps.mortgaged
                 ? `<button class="doodle-btn" data-prop-mortgage="${prop.tileId}" ${!isMyTurnBegin || hasGrpHouses ? 'disabled' : ''}>${en ? 'Mortgage' : 'Gadai'} +${formatMoneyShort(mortgageVal)}</button>`
                 : `<button class="doodle-btn doodle-btn-blue" data-prop-unmortgage="${prop.tileId}" ${!isMyTurnBegin || !me || me.money < unmortgageCost ? 'disabled' : ''}>${en ? 'Redeem' : 'Tebus'} -${formatMoneyShort(unmortgageCost)}</button>`
@@ -562,55 +635,109 @@ export function renderPortfolioModal(
     `;
   };
 
+  const renderTycoonLeaderboard = () => {
+    const ranked = [...state.players].sort((a, b) => {
+      if (a.bankrupt !== b.bankrupt) return a.bankrupt ? 1 : -1;
+      return computeNetWorth(state, b) - computeNetWorth(state, a);
+    });
+    return `
+      <div class="tycoon-leaderboard-table">
+        <div class="portfolio-sec-label">${en ? 'Live Tycoon Wealth Ranking' : 'Peringkat Kekayaan Taipan'}</div>
+        ${ranked
+          .map((pl, idx) => {
+            const propsOwned = Object.values(state.properties).filter((ps) => ps.ownerId === pl.id);
+            const totalHouses = propsOwned.reduce((acc, ps) => acc + ps.houses, 0);
+            const worth = computeNetWorth(state, pl);
+            return `
+              <div class="tycoon-rank-row ${pl.id === myId ? 'is-me' : ''} ${pl.bankrupt ? 'is-bankrupt' : ''}">
+                <div class="tycoon-rank-left">
+                  <span class="tycoon-rank-num tabular-num">#${idx + 1}</span>
+                  ${miniPawn(pl, 22)}
+                  <div>
+                    <b>${escapeHtml(pl.name)}</b>
+                    <small class="tabular-num">${propsOwned.length} ${en ? 'deeds' : 'akta'} • ${totalHouses} ${en ? 'bldg' : 'bgn'}</small>
+                  </div>
+                </div>
+                <div class="tycoon-rank-right tabular-num">
+                  <b>${formatMoneyShort(worth)}</b>
+                  <small>${en ? 'Cash' : 'Tunai'} ${formatMoneyShort(pl.money)}</small>
+                </div>
+              </div>
+            `;
+          })
+          .join('')}
+      </div>
+    `;
+  };
+
   return `
-    <div class="challenge-backdrop">
+    <div class="challenge-backdrop" id="portfolio-backdrop">
       <div class="doodle-card menu-box setup-card-compact stagger-item monopoly-portfolio-modal">
         <div class="studio-header">
           <div>
-            <h2 class="modal-heading" style="margin:0">🏘️ ${en ? 'Property Portfolio' : 'Kelola Properti'}</h2>
+            <h2 class="modal-heading" style="margin:0">${renderUiIconSvg('home', 20)} <span>${en ? 'Property & Tycoon Ledger' : 'Buku Properti & Taipan'}</span></h2>
             ${me ? `<small class="tabular-num">${en ? 'Cash' : 'Tunai'}: <b>${formatMoney(me.money)}</b> • ${en ? 'Net Worth' : 'Kekayaan'}: <b>${formatMoney(computeNetWorth(state, me))}</b></small>` : ''}
           </div>
           <button class="doodle-btn" id="btn-close-portfolio" style="min-height:36px;padding:4px 10px">✕</button>
         </div>
+
+        <div class="portfolio-tabs">
+          <button class="doodle-btn portfolio-tab-btn ${activeTab === 'mine' ? 'doodle-btn-primary' : ''}" data-portfolio-tab="mine">
+            ${renderUiIconSvg('star', 15)} <span>${en ? `My Deeds (${myProps.length})` : `Properti Saya (${myProps.length})`}</span>
+          </button>
+          <button class="doodle-btn portfolio-tab-btn ${activeTab === 'board' ? 'doodle-btn-primary' : ''}" data-portfolio-tab="board">
+            ${renderUiIconSvg('trophy', 15)} <span>${en ? 'Board Map & Tycoons' : 'Peta & Taipan'}</span>
+          </button>
+        </div>
+
         ${
           marketId !== 'normal'
-            ? `<div class="portfolio-market-note" style="background:${marketMeta.color}">📰 <b>${escapeHtml(en ? marketMeta.nameEn : marketMeta.nameId)}:</b> ${escapeHtml(en ? marketMeta.descEn : marketMeta.descId)}</div>`
+            ? `<div class="portfolio-market-note" style="background:${marketMeta.color}"><b>${escapeHtml(en ? marketMeta.nameEn : marketMeta.nameId)}:</b> ${escapeHtml(en ? marketMeta.descEn : marketMeta.descId)}</div>`
             : ''
         }
 
-        <div class="portfolio-list">
-          ${
-            myProps.length > 0
-              ? myProps.map(renderMyPropRow).join('')
-              : `<div class="subtitle" style="padding:14px 0">${en ? 'You do not own any properties yet. Land on tiles or win auctions!' : 'Kamu belum punya properti. Mendaratlah di petak properti atau menangkan lelang!'}</div>`
-          }
-        </div>
-
-        <div class="portfolio-board-map">
-          <div style="font-size:0.82rem;font-weight:700;margin-bottom:4px">${en ? 'Color Groups & Utilities Overview' : 'Peta Kepemilikan Grup Papan'}</div>
-          <div class="portfolio-groups-grid">
-            ${Object.values(PROPERTY_GROUPS)
-              .map((g) => {
-                const members = getPropertiesInGroup(g.id);
-                return `
-                  <div class="group-mini-card">
-                    <span class="group-mini-head" style="background:${g.hex}">${escapeHtml(g.name)}</span>
-                    <div class="group-mini-dots">
-                      ${members
-                        .map((m) => {
-                          const ps = state.properties[m.tileId];
-                          const owner = ps ? state.players.find((pl) => pl.id === ps.ownerId) : null;
-                          const dotCol = owner ? PLAYER_COLORS[owner.color].hex : '#ECE2CD';
-                          return `<button class="group-mini-dot" data-inspect-tile="${m.tileId}" style="background:${dotCol}" title="#${m.tileId} ${escapeHtml(m.name)}${owner ? ` (${escapeHtml(owner.name)})` : ''}">${m.tileId}</button>`;
-                        })
-                        .join('')}
-                    </div>
-                  </div>
-                `;
-              })
-              .join('')}
-          </div>
-        </div>
+        ${
+          activeTab === 'mine'
+            ? `${renderGroupUpgradeStrips()}
+               <div class="portfolio-list">
+                 ${
+                   myProps.length > 0
+                     ? myProps.map(renderMyPropRow).join('')
+                     : `<div class="subtitle" style="padding:16px 0">${en ? 'You do not own any properties yet. Land on tiles or win auctions!' : 'Kamu belum punya properti. Mendaratlah di petak properti atau menangkan lelang!'}</div>`
+                 }
+               </div>`
+            : `<div class="portfolio-board-scroll">
+                 ${renderTycoonLeaderboard()}
+                 <div class="portfolio-board-map">
+                   <div class="portfolio-sec-label">${en ? '10 Classic Color Districts (Click tile to inspect)' : '10 Distrik Warna Klasik (Klik petak)'}</div>
+                   <div class="portfolio-groups-grid">
+                     ${Object.values(PROPERTY_GROUPS)
+                       .map((g) => {
+                         const members = getPropertiesInGroup(g.id);
+                         const eliteOwner = members[0] && state.properties[members[0].tileId]
+                           ? state.players.find((pl) => pl.id === state.properties[members[0].tileId]!.ownerId && isEliteGroup(state, pl.id, g.id))
+                           : null;
+                         return `
+                           <div class="group-mini-card ${eliteOwner ? 'is-elite' : ''}">
+                             <span class="group-mini-head" style="background:${g.hex}">${escapeHtml(g.name)}${eliteOwner ? ' ★' : ''}</span>
+                             <div class="group-mini-dots">
+                               ${members
+                                 .map((m) => {
+                                   const ps = state.properties[m.tileId];
+                                   const owner = ps ? state.players.find((pl) => pl.id === ps.ownerId) : null;
+                                   const dotCol = owner ? PLAYER_COLORS[owner.color].hex : '#ECE2CD';
+                                   return `<button class="group-mini-dot" data-inspect-tile="${m.tileId}" style="background:${dotCol}" title="#${m.tileId} ${escapeHtml(m.name)}${owner ? ` (${escapeHtml(owner.name)})` : ''}">${m.tileId}</button>`;
+                                 })
+                                 .join('')}
+                             </div>
+                           </div>
+                         `;
+                       })
+                       .join('')}
+                   </div>
+                 </div>
+               </div>`
+        }
       </div>
     </div>
   `;
@@ -665,6 +792,21 @@ export function renderTileInspectorModal(
   const canMortgageHere = Boolean(canInteractMine && prop && ps && !ps.mortgaged && ps.houses === 0 && !hasGroupHouses);
   const canUnmortgageHere = Boolean(canInteractMine && prop && ps && ps.mortgaged && (me?.money ?? 0) >= unmortgageCost);
 
+  let activeRentTier = -1;
+  if (prop && ps && owner && !ps.mortgaged) {
+    if (prop.kind === 'street') {
+      if (ps.houses > 0) activeRentTier = 1 + Math.min(5, ps.houses);
+      else if (prop.groupId && ownsFullGroup(state, owner.id, prop.groupId)) activeRentTier = 1;
+      else activeRentTier = 0;
+    } else {
+      activeRentTier = Math.max(1, countOwnedOfKind(state, owner.id, prop.kind));
+    }
+  }
+
+  const eliteActive = Boolean(
+    prop?.kind === 'street' && prop.groupId && owner && isEliteGroup(state, owner.id, prop.groupId),
+  );
+
   return `
     <div class="challenge-backdrop" id="tile-inspector-backdrop">
       <div class="doodle-card menu-box setup-card-compact stagger-item monopoly-deed-modal">
@@ -679,11 +821,16 @@ export function renderTileInspectorModal(
                  <span>${en ? 'Owner' : 'Pemilik'}:</span>
                  ${
                    owner
-                     ? `<span class="ui-ico-row">${miniPawn(owner, 22)}<b>${escapeHtml(owner.name)}</b>${ps?.mortgaged ? (en ? ' (Mortgaged)' : ' (Hipotek)') : ps && ps.houses > 0 ? ` (${ps.houses >= 5 ? '🏨 Hotel' : `🏠×${ps.houses}`})` : ''}</span>`
+                     ? `<span class="ui-ico-row">${miniPawn(owner, 22)}<b>${escapeHtml(owner.name)}</b> ${ps ? renderHousePipsHtml(ps.houses, ps.mortgaged, en) : ''}</span>`
                      : `<b>${en ? 'Bank (For Sale)' : 'Bank (Tersedia)'}</b>`
                  }
                </div>
-               ${renderDeedRentTable(prop, en)}
+               ${
+                 eliteActive
+                   ? `<div class="elite-district-banner">${renderUiIconSvg('trophy', 14)} <span>${en ? 'Elite District Active: +15% Luxury Hotel Rent!' : 'Distrik Elite Aktif: +15% Sewa Mewah Semua Hotel!'}</span></div>`
+                   : ''
+               }
+               ${renderDeedRentTable(prop, en, activeRentTier)}
                <div class="deed-balance-preview tabular-num">
                  <span>${en ? 'Purchase Price' : 'Harga Beli'}: <b>${formatMoney(prop.price)}</b></span>
                  ${ps ? `<span>${en ? 'Status' : 'Status'}: <b>${ps.mortgaged ? (en ? 'Mortgaged' : 'Dihipotek') : (en ? 'Active' : 'Aktif')}</b></span>` : ''}
@@ -710,12 +857,12 @@ export function renderTileInspectorModal(
         <div class="deed-action-row" style="flex-wrap:wrap">
           ${
             canBuildHere
-              ? `<button class="doodle-btn doodle-btn-mint" id="btn-insp-build" data-tile="${tileId}">+🏠 ${formatMoneyShort(effBuildCost)}</button>`
+              ? `<button class="doodle-btn doodle-btn-mint" id="btn-insp-build" data-tile="${tileId}">+Lv ${formatMoneyShort(effBuildCost)}</button>`
               : ''
           }
           ${
             canSellHere
-              ? `<button class="doodle-btn doodle-btn-yellow" data-prop-sell="${tileId}">-🏠 +${formatMoneyShort(Math.floor((prop!.houseCost ?? 0) / 2))}</button>`
+              ? `<button class="doodle-btn doodle-btn-yellow" data-prop-sell="${tileId}">-Lv +${formatMoneyShort(Math.floor((prop!.houseCost ?? 0) / 2))}</button>`
               : ''
           }
           ${
@@ -728,7 +875,7 @@ export function renderTileInspectorModal(
               ? `<button class="doodle-btn doodle-btn-blue" data-prop-unmortgage="${tileId}">${en ? 'Redeem' : 'Tebus'} -${formatMoneyShort(unmortgageCost)}</button>`
               : ''
           }
-          <button class="doodle-btn doodle-btn-blue" id="btn-insp-focus" data-tile="${tileId}">🎯 ${en ? 'Focus' : 'Fokus'}</button>
+          <button class="doodle-btn doodle-btn-blue" id="btn-insp-focus" data-tile="${tileId}">${renderUiIconSvg('eye', 15)} <span>${en ? 'Focus' : 'Fokus'}</span></button>
           <button class="doodle-btn doodle-btn-primary" id="btn-close-inspector" style="flex:1">${en ? 'Close' : 'Tutup'}</button>
         </div>
       </div>

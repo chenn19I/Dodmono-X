@@ -1,0 +1,20 @@
+{
+  "name": "dodmono",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DodMono - Game web multiplayer 3D semi-doodle Monopoly dengan 100 petak, properti, lelang, trade & 24+ mini-game",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "npm run build --workspace=@doodle-dash/shared && npm run build --workspace=@doodle-dash/server && npm run build --workspace=@doodle-dash/client",
+    "test": "npm test --workspace=@doodle-dash/shared && npm test --workspace=@doodle-dash/server",
+    "generate:tiles": "npm run generate:tiles --workspace=@doodle-dash/shared",
+    "sim": "npm run sim --workspace=@doodle-dash/shared"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2"
+  }
+}

@@ -5,10 +5,13 @@
  * Semua nilai uang dalam Rupiah (doodle-scale).
  */
 
+/** Classic Monopoly board: 40 spaces around an 11 x 11 perimeter. */
+export const BOARD_SIZE = 40;
+
 export const START_TILE = 1;
-export const JAIL_TILE = 26;
-export const FREE_PARKING_TILE = 51;
-export const GO_TO_JAIL_TILE = 76;
+export const JAIL_TILE = 11;
+export const FREE_PARKING_TILE = 21;
+export const GO_TO_JAIL_TILE = 31;
 
 export const START_MONEY = 15_000;
 export const SALARY_AMOUNT = 2_000;
@@ -26,16 +29,14 @@ export interface PropertyGroupDef {
 }
 
 export const PROPERTY_GROUPS: Record<string, PropertyGroupDef> = {
-  g1: { id: 'g1', name: 'Gang Melati', hex: '#B08968', houseCost: 500 },
-  g2: { id: 'g2', name: 'Pasar Teratai', hex: '#7CC6FE', houseCost: 500 },
-  g3: { id: 'g3', name: 'Perum Sakura', hex: '#FF8FB1', houseCost: 1000 },
-  g4: { id: 'g4', name: 'Kampung Jeruk', hex: '#FF9F5A', houseCost: 1000 },
-  g5: { id: 'g5', name: 'Warung Rasa', hex: '#E63946', houseCost: 1000 },
-  g6: { id: 'g6', name: 'Blok Pisang', hex: '#FFD166', houseCost: 1500 },
-  g7: { id: 'g7', name: 'Hutan Cemara', hex: '#6EE7B7', houseCost: 1500 },
-  g8: { id: 'g8', name: 'Pantai Karang', hex: '#3A86C8', houseCost: 2000 },
-  g9: { id: 'g9', name: 'Bukit Lavender', hex: '#B69CFF', houseCost: 2000 },
-  g10: { id: 'g10', name: 'Istana Mentari', hex: '#F4C430', houseCost: 2000 },
+  g1: { id: 'g1', name: 'Bali & Lombok', hex: '#B08968', houseCost: 500 },
+  g2: { id: 'g2', name: 'Southeast Asia', hex: '#7CC6FE', houseCost: 500 },
+  g3: { id: 'g3', name: 'Asia Pacific', hex: '#FF8FB1', houseCost: 1000 },
+  g4: { id: 'g4', name: 'Middle East', hex: '#FF9F5A', houseCost: 1000 },
+  g5: { id: 'g5', name: 'Southern Europe', hex: '#E63946', houseCost: 1000 },
+  g6: { id: 'g6', name: 'Northern Europe', hex: '#FFD166', houseCost: 1500 },
+  g7: { id: 'g7', name: 'Americas', hex: '#6EE7B7', houseCost: 1500 },
+  g8: { id: 'g8', name: 'Global Elite', hex: '#3A86C8', houseCost: 2000 },
 };
 
 export type PropertyKind = 'street' | 'rail' | 'utility';
@@ -45,9 +46,11 @@ export interface PropertyDef {
   tileId: number;
   kind: PropertyKind;
   name: string;
+  country?: string;
+  countryCode?: string;
   groupId?: string; // street only
   price: number;
-  /** street: [base, 1 rumah, 2 rumah, 3 rumah, 4 rumah, hotel] */
+  /** street: [base, 1 house, 2 houses, 3 houses, 4 houses, hotel] */
   rentTable?: number[];
   houseCost?: number;
 }
@@ -61,8 +64,6 @@ const STREET_RENTS: Record<string, number[]> = {
   g6: [2200, 11000, 33000, 80000, 97500, 115000],
   g7: [2600, 13000, 39000, 90000, 110000, 127500],
   g8: [3500, 17500, 50000, 110000, 130000, 150000],
-  g9: [4000, 20000, 55000, 120000, 150000, 180000],
-  g10: [5000, 25000, 70000, 150000, 190000, 220000],
 };
 
 const STREET_PRICES: Record<string, number> = {
@@ -74,44 +75,83 @@ const STREET_PRICES: Record<string, number> = {
   g6: 2400,
   g7: 2800,
   g8: 3200,
-  g9: 3600,
-  g10: 4000,
 };
 
+// Classic 40-space perimeter: 18 streets, 4 stations, 2 utilities,
+// 3 Chance, 3 Community Chest, 2 taxes, 4 arena challenges, 4 corners.
 const GROUP_TILES: Record<string, number[]> = {
-  g1: [2, 4, 6, 8],
-  g2: [12, 14, 16, 19],
-  g3: [27, 28, 30, 31],
-  g4: [34, 35, 38, 39],
-  g5: [52, 53, 55, 56],
-  g6: [58, 59, 62, 63],
-  g7: [66, 67, 68, 70],
-  g8: [77, 78, 80, 82],
-  g9: [84, 85, 87, 88],
-  g10: [91, 93, 96, 98],
+  g1: [2, 4],
+  g2: [8, 10],
+  g3: [12, 14, 15],
+  g4: [18, 19],
+  g5: [22, 24],
+  g6: [26, 28, 30],
+  g7: [32, 33],
+  g8: [38, 40],
 };
 
 const STREET_NAMES: Record<string, string[]> = {
-  g1: ['Gang Melati', 'Gang Mawar', 'Gang Anggrek', 'Gang Flamboyan'],
-  g2: ['Pasar Teratai', 'Pasar Kupu-Kupu', 'Pasar Pinus', 'Pasar Melon'],
-  g3: ['Perum Sakura', 'Perum Tulip', 'Perum Krisan', 'Perum Daisy'],
-  g4: ['Jalan Jeruk', 'Jalan Pepaya', 'Jalan Mangga', 'Jalan Salak'],
-  g5: ['Warung Rasa', 'Warung Sambal', 'Warung Nasi', 'Warung Es Teh'],
-  g6: ['Blok Pisang', 'Blok Nanas', 'Blok Durian', 'Blok Rambutan'],
-  g7: ['Hutan Cemara', 'Hutan Bambu', 'Hutan Pakis', 'Hutan Meranti'],
-  g8: ['Pantai Karang', 'Pantai Lagoon', 'Pantai Ombak', 'Pantai Senja'],
-  g9: ['Bukit Lavender', 'Bukit Anggur', 'Bukit Melati', 'Bukit Timur'],
-  g10: ['Kastil Awan', 'Menara Pelangi', 'Istana Kaca', 'Istana Mentari'],
+  g1: ['Bali', 'Lombok'],
+  g2: ['Bangkok', 'Hanoi'],
+  g3: ['Jakarta', 'Manila', 'Kuala Lumpur'],
+  g4: ['Dubai', 'Cairo'],
+  g5: ['Rome', 'Paris'],
+  g6: ['London', 'Berlin', 'Madrid'],
+  g7: ['New York', 'Toronto'],
+  g8: ['Tokyo', 'Singapore'],
 };
 
-const RAIL_TILES = [15, 37, 61, 97];
-const UTILITY_TILES = [10, 32, 79, 89];
+const STREET_COUNTRIES: Record<string, Array<{ country: string; code: string }>> = {
+  g1: [
+    { country: 'Indonesia', code: 'ID' },
+    { country: 'Indonesia', code: 'ID' },
+  ],
+  g2: [
+    { country: 'Thailand', code: 'TH' },
+    { country: 'Vietnam', code: 'VN' },
+  ],
+  g3: [
+    { country: 'Indonesia', code: 'ID' },
+    { country: 'Philippines', code: 'PH' },
+    { country: 'Malaysia', code: 'MY' },
+  ],
+  g4: [
+    { country: 'UAE', code: 'AE' },
+    { country: 'Egypt', code: 'EG' },
+  ],
+  g5: [
+    { country: 'Italy', code: 'IT' },
+    { country: 'France', code: 'FR' },
+  ],
+  g6: [
+    { country: 'United Kingdom', code: 'GB' },
+    { country: 'Germany', code: 'DE' },
+    { country: 'Spain', code: 'ES' },
+  ],
+  g7: [
+    { country: 'United States', code: 'US' },
+    { country: 'Canada', code: 'CA' },
+  ],
+  g8: [
+    { country: 'Japan', code: 'JP' },
+    { country: 'Singapore', code: 'SG' },
+  ],
+};
+
+const RAIL_TILES = [6, 16, 25, 35];
+const UTILITY_TILES = [13, 29];
 export { RAIL_TILES, UTILITY_TILES };
-const RAIL_NAMES = ['Stasiun Utara', 'Stasiun Selatan', 'Stasiun Timur', 'Stasiun Barat'];
+const RAIL_NAMES = ['Tokyo Station', 'Jakarta Station', 'Grand Central', "King's Cross"];
+const RAIL_COUNTRIES: Array<{ country: string; code: string }> = [
+  { country: 'Japan', code: 'JP' },
+  { country: 'Indonesia', code: 'ID' },
+  { country: 'United States', code: 'US' },
+  { country: 'United Kingdom', code: 'GB' },
+];
 const RAIL_PRICE = 2000;
 const RAIL_RENTS = [2500, 5000, 10000, 20000];
 
-const UTILITY_NAMES = ['Perusahaan Air', 'Perusahaan Listrik', 'Kabel Internet', 'Pom Gas Kota'];
+const UTILITY_NAMES = ['Electric Company', 'Water Works'];
 const UTILITY_PRICE = 1500;
 
 function buildProperties(): PropertyDef[] {
@@ -119,12 +159,15 @@ function buildProperties(): PropertyDef[] {
   for (const groupId of Object.keys(GROUP_TILES)) {
     const tiles = GROUP_TILES[groupId];
     const names = STREET_NAMES[groupId];
+    const countries = STREET_COUNTRIES[groupId];
     tiles.forEach((tileId, idx) => {
       list.push({
         propertyId: `prop_${tileId}`,
         tileId,
         kind: 'street',
         name: names[idx],
+        country: countries?.[idx]?.country,
+        countryCode: countries?.[idx]?.code,
         groupId,
         price: STREET_PRICES[groupId],
         rentTable: STREET_RENTS[groupId],
@@ -138,6 +181,8 @@ function buildProperties(): PropertyDef[] {
       tileId,
       kind: 'rail',
       name: RAIL_NAMES[idx],
+      country: RAIL_COUNTRIES[idx]?.country,
+      countryCode: RAIL_COUNTRIES[idx]?.code,
       price: RAIL_PRICE,
       rentTable: RAIL_RENTS,
     });
@@ -148,6 +193,8 @@ function buildProperties(): PropertyDef[] {
       tileId,
       kind: 'utility',
       name: UTILITY_NAMES[idx],
+      country: idx === 0 ? 'Power Grid' : 'City Water',
+      countryCode: idx === 0 ? 'EL' : 'WW',
       price: UTILITY_PRICE,
     });
   });
@@ -172,10 +219,7 @@ export function getPropertiesInGroup(groupId: string): PropertyDef[] {
 
 export const TAX_TILES: Record<number, number> = {
   5: 1000,
-  21: 1000,
-  41: 1500,
-  65: 2000,
-  92: 2000,
+  39: 2000,
 };
 
 export function getTaxAt(tileId: number): number | undefined {
@@ -206,9 +250,8 @@ const SCENIC_NAMES = [
   'Rumah Bunga',
 ];
 
-export const SCENIC_TILES: number[] = [
-  11, 22, 23, 24, 25, 43, 44, 46, 47, 48, 49, 50, 72, 73, 74, 75, 100,
-];
+// The classic 40-space board has no scenic filler tiles; every space is meaningful.
+export const SCENIC_TILES: number[] = [];
 
 const SCENIC_BY_TILE = new Map<number, string>(SCENIC_TILES.map((t, i) => [t, SCENIC_NAMES[i % SCENIC_NAMES.length]]));
 
@@ -220,14 +263,14 @@ export function getScenicName(tileId: number): string {
 // Challenge arena tiles (minigame tiles)
 // ---------------------------------------------------------------------------
 
-export const CHALLENGE_TILES: number[] = [7, 18, 36, 45, 60, 71, 86, 94];
+export const CHALLENGE_TILES: number[] = [7, 17, 27, 37];
 
 // ---------------------------------------------------------------------------
 // Chance / Chest tile positions
 // ---------------------------------------------------------------------------
 
-export const CHANCE_TILES: number[] = [3, 17, 33, 42, 57, 69, 83, 95, 99];
-export const CHEST_TILES: number[] = [9, 13, 20, 29, 40, 54, 64, 81, 90];
+export const CHANCE_TILES: number[] = [9, 23, 36];
+export const CHEST_TILES: number[] = [3, 20, 34];
 
 // ---------------------------------------------------------------------------
 // Chance / Chest card decks
@@ -251,44 +294,237 @@ export interface MonopolyCard {
   id: string;
   deck: 'chance' | 'chest';
   text: string;
+  textId: string;
   effects: CardEffect[];
 }
 
 export const MONOPOLY_CARDS: readonly MonopolyCard[] = [
-  // --- Kas Umum (chest - 16 kartu) ---
-  { id: 'chest_1', deck: 'chest', text: 'Utang kas jadul dibayar balik! +Rp1.000', effects: [{ kind: 'money', amount: 1000 }] },
-  { id: 'chest_2', deck: 'chest', text: 'Menang undian warung kopi! +Rp500', effects: [{ kind: 'money', amount: 500 }] },
-  { id: 'chest_3', deck: 'chest', text: 'Bayar iuran kebersihan kota doodle. -Rp900', effects: [{ kind: 'toParkingPot', amount: 900 }] },
-  { id: 'chest_4', deck: 'chest', text: 'Ulang tahunmu! Tiap pemain kasih kado Rp300', effects: [{ kind: 'collectFromEach', amount: 300 }] },
-  { id: 'chest_5', deck: 'chest', text: 'Pulang liburan, dompet lama ketemu +Rp800', effects: [{ kind: 'money', amount: 800 }] },
-  { id: 'chest_6', deck: 'chest', text: 'Biaya klinik gigi doodle. -Rp1.200', effects: [{ kind: 'money', amount: -1200 }] },
-  { id: 'chest_7', deck: 'chest', text: 'Hadiah tabungan berjangka cair! +Rp2.000', effects: [{ kind: 'money', amount: 2000 }] },
-  { id: 'chest_8', deck: 'chest', text: 'Kamu dapat Kartu Bebas Penjara!', effects: [{ kind: 'jailFree' }] },
-  { id: 'chest_9', deck: 'chest', text: 'Servis sepeda & ganti rem. -Rp600', effects: [{ kind: 'toParkingPot', amount: 600 }] },
-  { id: 'chest_10', deck: 'chest', text: 'Juara lomba sketsa kota! +Rp750', effects: [{ kind: 'money', amount: 750 }] },
-  { id: 'chest_11', deck: 'chest', text: 'Pengembalian pajak tahunan! +Rp1.500', effects: [{ kind: 'money', amount: 1500 }] },
-  { id: 'chest_12', deck: 'chest', text: 'Subsidi koperasi kreatif! +Rp1.000 & 1 Item Acak!', effects: [{ kind: 'money', amount: 1000 }, { kind: 'grantItem' }] },
-  { id: 'chest_13', deck: 'chest', text: 'Asuransi bangunan: Rp250/rumah, Rp850/hotel.', effects: [{ kind: 'repairs', perHouse: 250, perHotel: 850 }] },
-  { id: 'chest_14', deck: 'chest', text: 'Pulihkan energi! Dapatkan 1 Item Acak.', effects: [{ kind: 'grantItem' }] },
-  { id: 'chest_15', deck: 'chest', text: 'Salah isi formulir bank! Bayar denda Rp500 ke Parkir Bebas.', effects: [{ kind: 'toParkingPot', amount: 500 }] },
-  { id: 'chest_16', deck: 'chest', text: 'Jual lukisan langka ke kolektor! +Rp2.500', effects: [{ kind: 'money', amount: 2500 }] },
-  // --- Kesempatan (chance - 16 kartu) ---
-  { id: 'chance_1', deck: 'chance', text: 'Maju terus menuju START & terima gaji!', effects: [{ kind: 'moveTo', tileId: START_TILE }] },
-  { id: 'chance_2', deck: 'chance', text: 'Naik kereta cepat! Menuju stasiun terdekat (Sewa 2x jika dimiliki).', effects: [{ kind: 'moveNearestRail' }] },
-  { id: 'chance_3', deck: 'chance', text: 'Kena tilang kertas! Langsung masuk Penjara!', effects: [{ kind: 'gotoJail' }] },
-  { id: 'chance_4', deck: 'chance', text: 'Kamu dapat Kartu Bebas Penjara!', effects: [{ kind: 'jailFree' }] },
-  { id: 'chance_5', deck: 'chance', text: 'Kehujanan deras, mundur 3 langkah.', effects: [{ kind: 'move', steps: -3 }] },
-  { id: 'chance_6', deck: 'chance', text: 'Naik ojek doodle, maju 3 langkah!', effects: [{ kind: 'move', steps: 3 }] },
-  { id: 'chance_7', deck: 'chance', text: 'Renovasi umum! Rp300 per rumah, Rp1.000 per hotel.', effects: [{ kind: 'repairs', perHouse: 300, perHotel: 1000 }] },
-  { id: 'chance_8', deck: 'chance', text: 'Denda parkir liar. -Rp450 masuk ke Parkir Bebas', effects: [{ kind: 'toParkingPot', amount: 450 }] },
-  { id: 'chance_9', deck: 'chance', text: 'Terbang ekspres ke Bukit Lavender!', effects: [{ kind: 'moveTo', tileId: 84 }] },
-  { id: 'chance_10', deck: 'chance', text: 'Dividen saham properti cair! +Rp1.200', effects: [{ kind: 'money', amount: 1200 }] },
-  { id: 'chance_11', deck: 'chance', text: 'Pajak barang mewah masuk ke Parkir Bebas. -Rp1.000', effects: [{ kind: 'toParkingPot', amount: 1000 }] },
-  { id: 'chance_12', deck: 'chance', text: 'Santai dulu, menuju Parkir Bebas & ambil celengan pot!', effects: [{ kind: 'moveTo', tileId: FREE_PARKING_TILE }] },
-  { id: 'chance_13', deck: 'chance', text: 'Cek tagihan utilitas terdekat! Menuju Perusahaan terdekat.', effects: [{ kind: 'moveNearestUtility' }] },
-  { id: 'chance_14', deck: 'chance', text: 'Terpilih jadi Ketua RT! Traktir tiap pemain Rp250.', effects: [{ kind: 'payEach', amount: 250 }] },
-  { id: 'chance_15', deck: 'chance', text: 'Jalan pintas VIP menuju Istana Mentari!', effects: [{ kind: 'moveTo', tileId: 98 }] },
-  { id: 'chance_16', deck: 'chance', text: 'Kurir mengantar paket kejutan! +1 Item Acak!', effects: [{ kind: 'grantItem' }] },
+  // --- Community Chest (16 cards) ---
+  {
+    id: 'chest_1',
+    deck: 'chest',
+    text: 'Bank error in your favor! Collect $1,000.',
+    textId: 'Kesalahan bank menguntungkanmu! Terima $1.000.',
+    effects: [{ kind: 'money', amount: 1000 }],
+  },
+  {
+    id: 'chest_2',
+    deck: 'chest',
+    text: 'You won second prize in a city raffle! Collect $500.',
+    textId: 'Menang undian kedai kopi kota! Terima $500.',
+    effects: [{ kind: 'money', amount: 500 }],
+  },
+  {
+    id: 'chest_3',
+    deck: 'chest',
+    text: 'City sanitation & park fee. Pay $900 to Free Parking.',
+    textId: 'Bayar iuran kebersihan kota. -$900 ke Parkir Bebas.',
+    effects: [{ kind: 'toParkingPot', amount: 900 }],
+  },
+  {
+    id: 'chest_4',
+    deck: 'chest',
+    text: 'It is your birthday! Collect $300 from every player.',
+    textId: 'Selamat ulang tahun! Tiap pemain memberimu $300.',
+    effects: [{ kind: 'collectFromEach', amount: 300 }],
+  },
+  {
+    id: 'chest_5',
+    deck: 'chest',
+    text: 'Travel voucher refund arrived! Collect $800.',
+    textId: 'Refund liburan cair! Terima +$800.',
+    effects: [{ kind: 'money', amount: 800 }],
+  },
+  {
+    id: 'chest_6',
+    deck: 'chest',
+    text: 'Hospital & dental clinic bill. Pay $1,200.',
+    textId: 'Biaya klinik & rumah sakit. Bayar -$1.200.',
+    effects: [{ kind: 'money', amount: -1200 }],
+  },
+  {
+    id: 'chest_7',
+    deck: 'chest',
+    text: 'Holiday savings fund matures! Collect $2,000.',
+    textId: 'Tabungan berjangka jatuh tempo! Terima +$2.000.',
+    effects: [{ kind: 'money', amount: 2000 }],
+  },
+  {
+    id: 'chest_8',
+    deck: 'chest',
+    text: 'Get Out of Jail Free! Keep this card until needed.',
+    textId: 'Kamu mendapat Kartu Bebas Penjara! Simpan untuk dipakai nanti.',
+    effects: [{ kind: 'jailFree' }],
+  },
+  {
+    id: 'chest_9',
+    deck: 'chest',
+    text: 'City transit maintenance fee. Pay $600 to Free Parking.',
+    textId: 'Biaya perawatan kendaraan kota. -$600 ke Parkir Bebas.',
+    effects: [{ kind: 'toParkingPot', amount: 600 }],
+  },
+  {
+    id: 'chest_10',
+    deck: 'chest',
+    text: 'Won first place in the world architecture contest! Collect $750.',
+    textId: 'Juara lomba arsitektur kota! Terima +$750.',
+    effects: [{ kind: 'money', amount: 750 }],
+  },
+  {
+    id: 'chest_11',
+    deck: 'chest',
+    text: 'Annual income tax refund! Collect $1,500.',
+    textId: 'Pengembalian pajak tahunan! Terima +$1.500.',
+    effects: [{ kind: 'money', amount: 1500 }],
+  },
+  {
+    id: 'chest_12',
+    deck: 'chest',
+    text: 'Creative business grant! Collect $1,000 & 1 random Item!',
+    textId: 'Subsidi usaha kreatif! Terima +$1.000 & 1 Item Acak!',
+    effects: [{ kind: 'money', amount: 1000 }, { kind: 'grantItem' }],
+  },
+  {
+    id: 'chest_13',
+    deck: 'chest',
+    text: 'Street repairs assessment: $250 per house, $850 per hotel.',
+    textId: 'Asuransi bangunan: $250 per rumah, $850 per hotel.',
+    effects: [{ kind: 'repairs', perHouse: 250, perHotel: 850 }],
+  },
+  {
+    id: 'chest_14',
+    deck: 'chest',
+    text: 'Supply drop! Receive 1 random tactical Item.',
+    textId: 'Kiriman paket suplai! Dapatkan 1 Item Acak.',
+    effects: [{ kind: 'grantItem' }],
+  },
+  {
+    id: 'chest_15',
+    deck: 'chest',
+    text: 'Bank paperwork late fee! Pay $500 into Free Parking.',
+    textId: 'Denda administrasi bank! Bayar $500 ke Parkir Bebas.',
+    effects: [{ kind: 'toParkingPot', amount: 500 }],
+  },
+  {
+    id: 'chest_16',
+    deck: 'chest',
+    text: 'Sold rare gallery artwork to a collector! Collect $2,500.',
+    textId: 'Jual karya seni langka ke kolektor! Terima +$2.500.',
+    effects: [{ kind: 'money', amount: 2500 }],
+  },
+  // --- Chance (16 cards) ---
+  {
+    id: 'chance_1',
+    deck: 'chance',
+    text: 'Advance to START and collect $2,000 salary!',
+    textId: 'Maju langsung menuju START & terima gaji $2.000!',
+    effects: [{ kind: 'moveTo', tileId: START_TILE }],
+  },
+  {
+    id: 'chance_2',
+    deck: 'chance',
+    text: 'Take the Express Train! Advance to the nearest Station (2x rent if owned).',
+    textId: 'Naik kereta cepat! Menuju Stasiun terdekat (Sewa 2x jika dimiliki).',
+    effects: [{ kind: 'moveNearestRail' }],
+  },
+  {
+    id: 'chance_3',
+    deck: 'chance',
+    text: 'Go directly to Jail! Do not pass START, do not collect salary.',
+    textId: 'Kena tilang! Langsung masuk Penjara tanpa melewati START!',
+    effects: [{ kind: 'gotoJail' }],
+  },
+  {
+    id: 'chance_4',
+    deck: 'chance',
+    text: 'Get Out of Jail Free! Keep this card until needed.',
+    textId: 'Kamu mendapat Kartu Bebas Penjara!',
+    effects: [{ kind: 'jailFree' }],
+  },
+  {
+    id: 'chance_5',
+    deck: 'chance',
+    text: 'Detour ahead! Go back 3 spaces.',
+    textId: 'Jalan sedang ditutup, mundur 3 langkah.',
+    effects: [{ kind: 'move', steps: -3 }],
+  },
+  {
+    id: 'chance_6',
+    deck: 'chance',
+    text: 'Caught a city express shuttle! Advance 3 spaces.',
+    textId: 'Naik shuttle ekspres, maju 3 langkah!',
+    effects: [{ kind: 'move', steps: 3 }],
+  },
+  {
+    id: 'chance_7',
+    deck: 'chance',
+    text: 'Make general repairs on all properties: $300/house, $1,000/hotel.',
+    textId: 'Renovasi umum properti: $300 per rumah, $1.000 per hotel.',
+    effects: [{ kind: 'repairs', perHouse: 300, perHotel: 1000 }],
+  },
+  {
+    id: 'chance_8',
+    deck: 'chance',
+    text: 'Speeding fine! Pay $450 into the Free Parking pot.',
+    textId: 'Denda parkir & tilang! -$450 masuk ke Parkir Bebas.',
+    effects: [{ kind: 'toParkingPot', amount: 450 }],
+  },
+  {
+    id: 'chance_9',
+    deck: 'chance',
+    text: 'Express flight to New York (USA)! Collect salary if you pass START.',
+    textId: 'Terbang ekspres menuju New York! Terima gaji jika melewati START.',
+    effects: [{ kind: 'moveTo', tileId: 32 }],
+  },
+  {
+    id: 'chance_10',
+    deck: 'chance',
+    text: 'Property stock dividend paid out! Collect $1,200.',
+    textId: 'Dividen saham properti cair! Terima +$1.200.',
+    effects: [{ kind: 'money', amount: 1200 }],
+  },
+  {
+    id: 'chance_11',
+    deck: 'chance',
+    text: 'Luxury customs duty! Pay $1,000 into Free Parking.',
+    textId: 'Bea cukai barang mewah! -$1.000 masuk ke Parkir Bebas.',
+    effects: [{ kind: 'toParkingPot', amount: 1000 }],
+  },
+  {
+    id: 'chance_12',
+    deck: 'chance',
+    text: 'Take a break at Free Parking and claim the pot!',
+    textId: 'Santai menuju Parkir Bebas & ambil seluruh pot parkir!',
+    effects: [{ kind: 'moveTo', tileId: FREE_PARKING_TILE }],
+  },
+  {
+    id: 'chance_13',
+    deck: 'chance',
+    text: 'Advance to the nearest Utility (Electric Company or Water Works).',
+    textId: 'Menuju Perusahaan Utilitas terdekat (Listrik atau Air).',
+    effects: [{ kind: 'moveNearestUtility' }],
+  },
+  {
+    id: 'chance_14',
+    deck: 'chance',
+    text: 'Elected Chairman of the Board! Pay each player $250.',
+    textId: 'Terpilih jadi Ketua Dewan Kota! Bayar tiap pemain $250.',
+    effects: [{ kind: 'payEach', amount: 250 }],
+  },
+  {
+    id: 'chance_15',
+    deck: 'chance',
+    text: 'VIP ticket straight to Singapore!',
+    textId: 'Tiket VIP langsung menuju Singapore!',
+    effects: [{ kind: 'moveTo', tileId: 40 }],
+  },
+  {
+    id: 'chance_16',
+    deck: 'chance',
+    text: 'Express courier delivered a mystery parcel! +1 random Item!',
+    textId: 'Kurir mengantar paket kejutan! +1 Item Acak!',
+    effects: [{ kind: 'grantItem' }],
+  },
 ];
 
 export const CHEST_CARDS = MONOPOLY_CARDS.filter((c) => c.deck === 'chest');
@@ -303,14 +539,14 @@ export const CARD_BY_ID = new Map(MONOPOLY_CARDS.map((c) => [c.id, c]));
 export function formatMoney(amount: number): string {
   const sign = amount < 0 ? '-' : '';
   const abs = Math.abs(Math.round(amount));
-  return `${sign}Rp${abs.toLocaleString('id-ID')}`;
+  return `${sign}$${abs.toLocaleString('en-US')}`;
 }
 
-/** Compact money for HUD pills, e.g. 15000 -> "15rb". */
+/** Compact money for board deeds & HUD pills, e.g. 15000 -> "$15K", 600 -> "$600". */
 export function formatMoneyShort(amount: number): string {
   const abs = Math.abs(Math.round(amount));
   const sign = amount < 0 ? '-' : '';
-  if (abs >= 1_000_000) return `${sign}${(abs / 1_000_000).toFixed(abs % 1_000_000 === 0 ? 0 : 1)}jt`;
-  if (abs >= 1_000) return `${sign}${(abs / 1_000).toFixed(abs % 1_000 === 0 ? 0 : 1)}rb`;
-  return `${sign}${abs}`;
+  if (abs >= 1_000_000) return `${sign}$${(abs / 1_000_000).toFixed(abs % 1_000_000 === 0 ? 0 : 1)}M`;
+  if (abs >= 1_000) return `${sign}$${(abs / 1_000).toFixed(abs % 1_000 === 0 ? 0 : 1)}K`;
+  return `${sign}$${abs}`;
 }

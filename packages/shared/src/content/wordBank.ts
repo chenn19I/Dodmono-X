@@ -36,7 +36,7 @@ export const SCRAMBLE_WORDS: ScrambleWord[] = [
   { word: 'HUJAN', hint: 'Air turun dari langit bikin adem', difficulty: 2 },
   { word: 'TIDUR', hint: 'Hobi beruang di hutan ngantuk', difficulty: 2 },
   { word: 'TINTA', hint: 'Cairan gelap pembentuk garis', difficulty: 2 },
-  { word: 'MANTUL', hint: 'Terpental balik kalau lewat 100', difficulty: 2 },
+  { word: 'MANTUL', hint: 'Terpental balik kalau lewat 40', difficulty: 2 },
   { word: 'KILAT', hint: 'Secepat cahaya di langit mendung', difficulty: 2 },
   { word: 'EMOTE', hint: 'Stiker ekspresi buat goda teman', difficulty: 2 },
   { word: 'WARNA', hint: 'Merah kuning hijau di pelangi', difficulty: 2 },

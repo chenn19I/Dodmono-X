@@ -18,7 +18,7 @@ import {
   getEffectiveHouseCost,
   ownsFullGroup,
 } from './boardUtils.js';
-import { CHALLENGE_TILES } from '../content/monopolyData.js';
+import { CHALLENGE_TILES, CHANCE_TILES, CHEST_TILES } from '../content/monopolyData.js';
 
 /**
  * Scores a prospective landing tile from the bot's perspective (higher = better).
@@ -37,8 +37,12 @@ function scoreLandingTile(state: GameState, player: Player, pair: number[], used
       // Unowned: would the bot buy it?
       if (player.money >= prop.price) {
         let value = prop.price * 0.5;
-        if (prop.groupId && countGroupOwned(state, player.id, prop.groupId) >= 2) {
-          value += 800; // completes/nears a monopoly
+        if (prop.groupId) {
+          const groupSize = getPropertiesInGroup(prop.groupId).length;
+          const owned = countGroupOwned(state, player.id, prop.groupId);
+          if (owned >= Math.max(1, groupSize - 1)) {
+            value += 800; // completes a monopoly
+          }
         }
         score += value;
       } else {
@@ -58,8 +62,8 @@ function scoreLandingTile(state: GameState, player: Player, pair: number[], used
     score -= getTaxAt(to)!;
   } else if (CHALLENGE_TILES.includes(to)) {
     score += 250;
-  } else if (to % 10 === 3 || to % 10 === 9 || to === 11 || to === 100) {
-    // chance/chest/scenic tiles (approximate) — mild upside
+  } else if (CHANCE_TILES.includes(to) || CHEST_TILES.includes(to)) {
+    // chance/chest tiles — mild upside
     score += 120;
   }
 
@@ -226,11 +230,12 @@ export function decideBotBuyProperty(
   // Completing a color group is almost always worth it
   const groupId = prop.groupId;
   if (groupId) {
+    const groupSize = getPropertiesInGroup(groupId).length;
     const owned = countGroupOwned(state, player.id, groupId);
-    if (owned === 3) return true; // completes the group of 4
+    if (owned >= groupSize - 1) return true; // completes the color group
     // Blocking: a rival is 1 away from completing this group
     const rivalNearComplete = state.players.some(
-      (p) => p.id !== player.id && !p.bankrupt && countGroupOwned(state, p.id, groupId) === 3,
+      (p) => p.id !== player.id && !p.bankrupt && countGroupOwned(state, p.id, groupId) >= groupSize - 1,
     );
     if (rivalNearComplete && cashAfter >= 0) return true;
   }
@@ -273,13 +278,14 @@ export function decideBotAuctionBid(
   let value = prop.price;
   const auctionGroupId = prop.groupId;
   if (auctionGroupId) {
+    const groupSize = getPropertiesInGroup(auctionGroupId).length;
     const owned = countGroupOwned(state, player.id, auctionGroupId);
-    if (owned >= 3) value = prop.price * 1.5; // completes monopoly
+    if (owned >= groupSize - 1) value = prop.price * 1.5; // completes monopoly
     else if (owned >= 1) value = prop.price * 1.2;
     const rivalNear = state.players.some(
-      (p) => p.id !== player.id && !p.bankrupt && countGroupOwned(state, p.id, auctionGroupId) === 3,
+      (p) => p.id !== player.id && !p.bankrupt && countGroupOwned(state, p.id, auctionGroupId) >= groupSize - 1,
     );
-    if (rivalNear) value = prop.price * 1.35;
+    if (rivalNear) value = Math.max(value, prop.price * 1.35);
   }
   if (prop.kind === 'rail') {
     const railsOwned = countOwnedOfKind(state, player.id, 'rail');
@@ -352,9 +358,10 @@ function estimateTradeTileValue(state: GameState, tileId: number, perspectiveId:
   const ps = state.properties[tileId];
   let val = ps?.mortgaged ? Math.floor(prop.price * 0.55) : prop.price;
   if (prop.kind === 'street' && prop.groupId) {
+    const groupSize = getPropertiesInGroup(prop.groupId).length;
     const ownedByMe = countGroupOwned(state, perspectiveId, prop.groupId);
-    if (ownedByMe === 3) val *= 1.85; // completes monopoly!
-    else if (ownedByMe === 2) val *= 1.35;
+    if (ownedByMe >= groupSize - 1) val *= 1.85; // completes monopoly!
+    else if (ownedByMe >= Math.max(1, groupSize - 2)) val *= 1.35;
   } else if (prop.kind === 'rail') {
     const rails = countOwnedOfKind(state, perspectiveId, 'rail');
     val *= 1 + rails * 0.35;
@@ -389,9 +396,10 @@ export function decideBotTradeResponse(
     let tileCost = estimateTradeTileValue(state, tid, bot.id);
     const prop = getPropertyAt(tid);
     if (prop?.kind === 'street' && prop.groupId) {
+      const groupSize = getPropertiesInGroup(prop.groupId).length;
       const proposerCount = countGroupOwned(state, trade.proposerId, prop.groupId);
-      if (proposerCount >= 3) tileCost *= 1.45;
-      else if (proposerCount === 2) tileCost *= 1.15;
+      if (proposerCount >= groupSize - 1) tileCost *= 1.45;
+      else if (proposerCount >= Math.max(1, groupSize - 2)) tileCost *= 1.15;
     }
     outgoing += Math.round(tileCost);
   }
@@ -410,7 +418,7 @@ export function decideBotTradeResponse(
 }
 
 /**
- * Optional proactive trade proposal by smart bots trying to finish a 4-tile street monopoly.
+ * Optional proactive trade proposal by smart bots trying to finish a street monopoly.
  */
 export function decideBotProposeTrade(
   state: GameState,
@@ -420,10 +428,11 @@ export function decideBotProposeTrade(
   if (bot.bankrupt || bot.botDifficulty === 'santai' || bot.money < 4500) return null;
   if (!rng.chance(0.28)) return null;
 
-  // Look for a street group where bot owns 3 of 4 and a rival owns the missing 1 (unbuilt)
+  // Look for a street group where bot is 1 street short and a rival owns the missing one (unbuilt)
   const missingTargets = PROPERTIES.filter((p) => {
     if (p.kind !== 'street' || !p.groupId) return false;
-    if (countGroupOwned(state, bot.id, p.groupId) !== 3) return false;
+    const groupSize = getPropertiesInGroup(p.groupId).length;
+    if (countGroupOwned(state, bot.id, p.groupId) !== groupSize - 1) return false;
     const ps = state.properties[p.tileId];
     if (!ps || ps.ownerId === bot.id) return false;
     const owner = state.players.find((x) => x.id === ps.ownerId);

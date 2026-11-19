@@ -1,5 +1,6 @@
 :root {
   --paper: #FFF6E5;
+  --cream: #FFF8EA;
   --paper-warm: #EEDBBF;
   --ink: #24222D;
   --pink: #FF86AD;
@@ -415,8 +416,9 @@ body.large-text .doodle-btn {
   transition: transform 0.16s ease;
 }
 
-[data-star-pid].star-pop {
-  transform: scale(1.26);
+[data-star-pid].star-pop,
+[data-money-pid].star-pop {
+  transform: scale(1.22);
   color: #b45309;
   font-weight: 700;
 }
@@ -3021,6 +3023,25 @@ body.colorblind-mode .lobby-ready-pill.is-wait {
   background: var(--pink);
   color: var(--ink);
   font-weight: 700;
+  cursor: pointer;
+  overflow: hidden;
+  padding-bottom: 9px;
+}
+
+.toast-life {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 4px;
+  width: 100%;
+  transform-origin: left center;
+  background: rgba(36, 34, 45, 0.55);
+  animation: toastLifeDrain linear forwards;
+}
+
+@keyframes toastLifeDrain {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
 }
 
 .toast-banner.is-success {
@@ -3174,20 +3195,21 @@ body.colorblind-mode .lobby-ready-pill.is-wait {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 6px 12px;
-  margin-bottom: 4px;
+  padding: 7px 14px;
+  margin-bottom: 5px;
   border-radius: 16px;
   border: 2.5px solid var(--ink);
-  background: #edf1f8;
-  box-shadow: 0 3px 0 rgba(36, 34, 45, 0.3);
-  font-size: 0.88rem;
+  background: linear-gradient(180deg, #fff1df, #ffe2c6);
+  box-shadow: 0 4px 0 rgba(36, 34, 45, 0.35), 0 8px 18px rgba(36, 34, 45, 0.16);
+  font-size: 0.9rem;
   font-weight: 700;
+  pointer-events: auto;
 }
 
 .hud-jail-bar .doodle-btn {
-  min-height: 32px;
-  padding: 4px 10px;
-  font-size: 0.82rem;
+  min-height: 34px;
+  padding: 4px 12px;
+  font-size: 0.84rem;
 }
 
 .portfolio-open-btn {
@@ -3202,49 +3224,222 @@ body.colorblind-mode .lobby-ready-pill.is-wait {
 
 /* Chance / Chest Card Showcase Banner */
 @keyframes cardFlipReveal {
-  0% { opacity: 0; transform: translate(-50%, -14px) scale(0.92); }
-  65% { opacity: 1; transform: translate(-50%, 3px) scale(1.02); }
-  100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  0% {
+    opacity: 0;
+    transform: perspective(900px) translate(-50%, -18px) rotateX(-72deg) scale(0.92);
+  }
+  58% {
+    opacity: 1;
+    transform: perspective(900px) translate(-50%, 4px) rotateX(7deg) scale(1.015);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(900px) translate(-50%, 0) rotateX(0deg) scale(1);
+  }
+}
+
+@keyframes cardProgressDrain {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+@keyframes cardSparkTwinkle {
+  0%, 100% { opacity: 0.55; transform: scale(0.9) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.18) rotate(22deg); }
 }
 
 .card-drawn-banner {
   position: fixed;
-  top: 78px;
+  top: 84px;
   left: 50%;
   transform: translateX(-50%);
+  transform-origin: 50% 0%;
   z-index: 44;
-  max-width: 400px;
-  width: calc(100% - 28px);
-  padding: 13px 18px;
-  border-radius: 18px;
-  border: 2px solid rgba(36, 34, 45, 0.85);
-  box-shadow: 0 14px 30px rgba(24, 22, 34, 0.22), 0 3px 0 rgba(36, 34, 45, 0.25);
-  text-align: center;
+  width: min(430px, calc(100vw - 26px));
+  padding: 0;
+  overflow: hidden;
+  border-radius: 20px;
+  border: 3px solid #24222d;
+  background: linear-gradient(180deg, #fff5f8, #ffe2eb);
+  box-shadow:
+    0 20px 44px rgba(24, 22, 34, 0.3),
+    0 4px 0 rgba(36, 34, 45, 0.8),
+    inset 0 0 0 3px #f6ecd7;
   cursor: pointer;
   pointer-events: auto;
-  animation: cardFlipReveal 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.card-drawn-banner.is-chance {
-  background: linear-gradient(180deg, #ffeaf1, #ffd2e1);
+  animation: cardFlipReveal 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .card-drawn-banner.is-chest {
-  background: linear-gradient(180deg, #eaf5ff, #c8e6ff);
+  background: linear-gradient(180deg, #f2f9ff, #dcefff);
 }
+
+.card-drawn-banner::before,
+.card-drawn-banner::after {
+  content: '★';
+  position: absolute;
+  top: 9px;
+  z-index: 3;
+  font-size: 1rem;
+  color: #ffd15c;
+  -webkit-text-stroke: 1.5px #24222d;
+  animation: cardSparkTwinkle 1.9s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.card-drawn-banner::before { left: 11px; }
+.card-drawn-banner::after { right: 11px; animation-delay: 0.65s; }
+
+.card-drawn-banner:hover {
+  box-shadow:
+    0 24px 52px rgba(24, 22, 34, 0.34),
+    0 4px 0 rgba(36, 34, 45, 0.8),
+    inset 0 0 0 3px #f6ecd7;
+}
+
+.card-drawn-corner {
+  position: absolute;
+  z-index: 0;
+  font-family: var(--font-display);
+  font-size: 5.6rem;
+  line-height: 1;
+  color: rgba(36, 34, 45, 0.055);
+  pointer-events: none;
+}
+
+.card-drawn-corner-tl { top: -10px; left: 2px; }
+.card-drawn-corner-tr { top: -10px; right: 2px; }
+
+.card-drawn-band {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-bottom: 2.5px solid #24222d;
+  background: linear-gradient(180deg, #ff9ab6, #ff6f96);
+  color: #fff;
+  text-shadow: 0 1.5px 0 rgba(36, 34, 45, 0.45);
+}
+
+.card-drawn-banner.is-chest .card-drawn-band {
+  background: linear-gradient(180deg, #7fc4f5, #4aa3e8);
+}
+
+.card-drawn-medallion {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid #24222d;
+  background: #fff9e8;
+  color: #c92a58;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  text-shadow: none;
+  box-shadow: 0 2px 0 rgba(36, 34, 45, 0.35);
+}
+
+.card-drawn-banner.is-chest .card-drawn-medallion { color: #1864ab; }
 
 .card-drawn-tag {
   font-size: 0.78rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  opacity: 0.88;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.card-drawn-player {
+  margin-left: auto;
+  max-width: 132px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.28);
+  font-size: 0.76rem;
+  font-weight: 700;
 }
 
 .card-drawn-text {
+  position: relative;
+  z-index: 1;
+  padding: 16px 20px 12px;
   font-family: var(--font-display);
-  font-size: 1.15rem;
+  font-size: 1.28rem;
   font-weight: 700;
-  margin-top: 2px;
+  line-height: 1.28;
+  text-align: center;
+}
+
+.card-drawn-foot {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 16px 12px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.62;
+}
+
+.card-drawn-progress {
+  display: block;
+  height: 5px;
+  transform-origin: left center;
+  background: linear-gradient(90deg, #ffd15c, #ff9852);
+  animation: cardProgressDrain 5.2s linear forwards;
+}
+
+.card-drawn-banner.is-chest .card-drawn-progress {
+  background: linear-gradient(90deg, #85c7f2, #5ee2ad);
+}
+
+.card-drawn-banner.is-paused .card-drawn-progress {
+  animation-play-state: paused;
+}
+
+.card-drawn-close {
+  position: absolute;
+  top: 7px;
+  right: 9px;
+  z-index: 4;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid #24222d;
+  background: #fff9e8;
+  color: #24222d;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+.card-drawn-close:hover {
+  background: var(--yellow);
+  transform: scale(1.08);
+}
+
+.card-drawn-banner .card-drawn-player {
+  margin-right: 26px;
 }
 
 /* Monopoly Modals: Title Deed, Live Auction, Portfolio, Trade */
@@ -4119,4 +4314,531 @@ body.colorblind-mode .lobby-ready-pill.is-wait {
   border-radius: 999px;
   text-shadow: none;
   font-size: 0.73rem;
+}
+
+/* Country Flags, Sticker Avatars & Deed Enhancements */
+.country-flag-svg {
+  display: inline-block;
+  vertical-align: middle;
+  flex-shrink: 0;
+  border-radius: 3px;
+  box-shadow: 0 1.5px 0 rgba(36, 34, 45, 0.28);
+}
+
+.deed-title-with-flag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.deed-country-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.78;
+}
+
+.pawn-sticker-svg {
+  filter: drop-shadow(0 2px 0 rgba(36, 34, 45, 0.16));
+}
+
+/* Persistent, Readable, Hover-Pausing Stacked Notification Center */
+@keyframes notifSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(26px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+.notification-stack {
+  position: fixed;
+  top: 86px;
+  right: 14px;
+  z-index: 42;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(350px, calc(100vw - 28px));
+  pointer-events: none;
+}
+
+.notif-card {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 10px 32px 13px 12px;
+  border-radius: 16px;
+  border: 2.5px solid var(--ink);
+  border-left-width: 7px;
+  border-left-color: var(--blue);
+  background: rgba(255, 252, 245, 0.97);
+  box-shadow: 0 4px 0 rgba(36, 34, 45, 0.8), 0 10px 24px rgba(24, 22, 34, 0.22);
+  font-size: 0.9rem;
+  line-height: 1.32;
+  font-weight: 700;
+  color: var(--ink);
+  overflow: hidden;
+  cursor: pointer;
+  pointer-events: auto;
+  animation: notifSlideIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.notif-card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 0 rgba(36, 34, 45, 0.85), 0 12px 28px rgba(24, 22, 34, 0.28);
+}
+
+.notif-card.is-success {
+  border-left-color: #20b47c;
+  background: linear-gradient(180deg, #f3fff9, #e5fbf0);
+}
+
+.notif-card.is-fail {
+  border-left-color: #e63946;
+  background: linear-gradient(180deg, #fff5f6, #ffe5e8);
+}
+
+.notif-card.is-gold {
+  border-left-color: #f59f00;
+  background: linear-gradient(180deg, #fffdf0, #fff2c4);
+}
+
+.notif-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  background: #ffffff;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.notif-text {
+  flex: 1;
+  word-break: break-word;
+}
+
+.notif-close {
+  position: absolute;
+  top: 6px;
+  right: 7px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1.8px solid rgba(36, 34, 45, 0.45);
+  background: rgba(255, 255, 255, 0.82);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+.notif-close:hover {
+  background: var(--yellow);
+  border-color: var(--ink);
+}
+
+.notif-life {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  transform-origin: left center;
+  background: rgba(36, 34, 45, 0.35);
+  animation: cardProgressDrain 7s linear forwards;
+}
+
+.notif-card.is-success .notif-life { background: #20b47c; }
+.notif-card.is-fail .notif-life { background: #e63946; }
+.notif-card.is-gold .notif-life { background: #f59f00; }
+
+.notif-card.is-paused .notif-life {
+  animation-play-state: paused;
+}
+
+/* Tactile Board Tile Hover Quick-Info Chip tinted to active player color */
+.board-hover-chip {
+  position: fixed;
+  z-index: 36;
+  min-width: 165px;
+  max-width: 235px;
+  padding: 7px 11px;
+  border-radius: 14px;
+  border: 2.5px solid var(--ink);
+  border-top: 6px solid var(--hover-accent, var(--yellow));
+  background: rgba(255, 252, 245, 0.96);
+  box-shadow: 0 4px 0 rgba(36, 34, 45, 0.72), 0 10px 22px rgba(24, 22, 34, 0.22);
+  pointer-events: none;
+  transition: left 0.05s linear, top 0.05s linear;
+}
+
+.hover-chip-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  line-height: 1.15;
+}
+
+.hover-chip-sub {
+  margin-top: 2px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #3a3748;
+}
+
+.hover-chip-hint {
+  margin-top: 3px;
+  font-size: 0.68rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  opacity: 0.62;
+}
+
+@media (max-width: 680px) {
+  .notification-stack {
+    top: auto;
+    bottom: 132px;
+    right: 10px;
+    width: min(320px, calc(100vw - 20px));
+  }
+  .board-hover-chip {
+    display: none;
+  }
+}
+
+/* Splash World Flag Strip & Animated 6-Character Sticker Parade */
+@keyframes paradeBounce {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-6px) rotate(2deg); }
+}
+
+.splash-flag-strip {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 2px 0 4px;
+}
+
+.splash-flag-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 5px;
+  border-radius: 8px;
+  background: rgba(255, 253, 247, 0.92);
+  border: 1.8px solid rgba(36, 34, 45, 0.45);
+  box-shadow: 0 2px 0 rgba(36, 34, 45, 0.22);
+}
+
+.splash-parade {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border-radius: 16px;
+  border: 2px dashed rgba(36, 34, 45, 0.26);
+  background: rgba(255, 249, 232, 0.72);
+  margin-bottom: 4px;
+}
+
+.splash-parade-pawn {
+  display: inline-flex;
+  animation: paradeBounce 2.2s ease-in-out infinite;
+}
+
+.quick-match-btn {
+  font-weight: 700;
+  background: linear-gradient(180deg, #ffe066, #ffc94a);
+}
+
+/* Turn Spotlight Pill & Shortcut Hints */
+.your-turn-spotlight {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 2.2px solid var(--ink);
+  background: linear-gradient(180deg, #fffdf4, #fff0c2);
+  box-shadow: 0 3px 0 rgba(36, 34, 45, 0.55);
+  font-size: 0.78rem;
+  margin-bottom: 2px;
+  pointer-events: none;
+}
+
+.spotlight-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  display: inline-block;
+  animation: hudTurnPulse 1.3s ease-in-out infinite;
+}
+
+.spotlight-keys {
+  opacity: 0.76;
+  font-weight: 600;
+}
+
+/* Live 2-Die Rolled Result Visual Pill */
+.dice-result-chip {
+  position: fixed;
+  bottom: 146px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 34;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 14px;
+  border-radius: 18px;
+  border: 2.8px solid var(--ink);
+  border-left: 7px solid var(--dcol, var(--yellow));
+  background: rgba(255, 253, 246, 0.96);
+  box-shadow: 0 4px 0 rgba(36, 34, 45, 0.78), 0 10px 22px rgba(24, 22, 34, 0.22);
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  pointer-events: none;
+  animation: floatCenteredPop 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dice-result-chip.is-doubles {
+  background: linear-gradient(180deg, #e7fff4, #c5f7e2);
+}
+
+.dice-chip-name {
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mini-die-svg {
+  display: inline-block;
+  vertical-align: middle;
+  filter: drop-shadow(0 2px 0 rgba(36, 34, 45, 0.25));
+}
+
+.dice-chip-op {
+  opacity: 0.65;
+  font-size: 0.9rem;
+}
+
+.dice-chip-total {
+  font-size: 1.12rem;
+}
+
+.dice-chip-dbl {
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 2px solid var(--ink);
+  background: var(--yellow);
+  font-size: 0.74rem;
+  letter-spacing: 0.05em;
+}
+
+/* Interactive 11x11 2D World Board Radar Mini-Map */
+.minimap-drawer {
+  position: fixed;
+  top: 80px;
+  left: 14px;
+  z-index: 38;
+  width: 286px;
+  padding: 10px;
+  border-radius: 18px;
+  background: rgba(255, 248, 234, 0.97);
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  box-shadow: 0 6px 0 var(--ink), 0 16px 34px rgba(24, 22, 34, 0.28);
+}
+
+.minimap-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+}
+
+.minimap-head b {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.minimap-grid {
+  display: grid;
+  grid-template-columns: repeat(11, 1fr);
+  grid-template-rows: repeat(11, 1fr);
+  gap: 2px;
+  width: 262px;
+  height: 262px;
+  padding: 3px;
+  border-radius: 12px;
+  border: 2.5px solid var(--ink);
+  background: #d8edd0;
+}
+
+.mm-cell {
+  position: relative;
+  border: 1.3px solid rgba(36, 34, 45, 0.58);
+  border-radius: 4px;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.56rem;
+  font-weight: 700;
+  color: var(--ink);
+  transition: transform 0.12s ease, z-index 0.12s ease;
+}
+
+.mm-cell:hover {
+  transform: scale(1.28);
+  z-index: 5;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+}
+
+.mm-cell.is-mortgaged {
+  opacity: 0.55;
+}
+
+.mm-glyph {
+  line-height: 1;
+  pointer-events: none;
+}
+
+.mm-house-tag {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  background: #16a34a;
+  color: #ffffff;
+  border: 1px solid var(--ink);
+  font-size: 0.5rem;
+  line-height: 9px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.mm-house-tag.is-hotel {
+  background: #e63946;
+  color: #ffe066;
+}
+
+.mm-pawns {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 1px;
+  pointer-events: none;
+}
+
+.mm-pawn-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1.3px solid var(--ink);
+}
+
+.mm-pawn-dot.is-active {
+  width: 9px;
+  height: 9px;
+  box-shadow: 0 0 0 2px #ffffff;
+  animation: hudTurnPulse 1s ease-in-out infinite;
+}
+
+.mm-center-card {
+  grid-column: 2 / 11;
+  grid-row: 2 / 11;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px;
+  text-align: center;
+}
+
+.mm-center-title {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  padding: 2px 10px;
+  border-radius: 9px;
+  border: 2px solid var(--ink);
+  background: #e63946;
+  color: #ffffff;
+  transform: rotate(-6deg);
+}
+
+.mm-center-pot {
+  font-size: 0.8rem;
+  background: rgba(255, 253, 247, 0.88);
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(36, 34, 45, 0.4);
+}
+
+.mm-focus-btn {
+  min-height: 28px !important;
+  padding: 3px 10px !important;
+  font-size: 0.76rem !important;
+}
+
+.minimap-foot {
+  font-size: 0.72rem;
+  text-align: center;
+  opacity: 0.72;
+}
+
+@media (max-width: 680px) {
+  .minimap-drawer {
+    left: 50%;
+    transform: translateX(-50%);
+    top: 76px;
+  }
+  .spotlight-keys {
+    display: none;
+  }
+  .dice-result-chip {
+    bottom: 136px;
+    font-size: 0.88rem;
+  }
 }

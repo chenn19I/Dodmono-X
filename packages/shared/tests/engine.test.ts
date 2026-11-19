@@ -6,6 +6,7 @@ import {
   CHALLENGE_TILES,
   JAIL_FINE,
   JAIL_TILE,
+  MONOPOLY_CARDS,
   PROPERTIES,
   QUIZ_BANK,
   RAIL_TILES,
@@ -27,6 +28,7 @@ import {
   computePodium,
   computeRent,
   createInitialGameState,
+  decideBotBuyProperty,
   decideBotPreRollItemIndex,
   decideBotProposeTrade,
   decideBotTradeResponse,
@@ -223,18 +225,18 @@ describe('Board & tiles invariants', () => {
   });
 
   it('computes classic Monopoly perimeter coordinates correctly across all 4 sides and corners', () => {
-    expect(getTileGridCoord(1)).toMatchObject({ row: 0, col: 25, side: 'corner', isCorner: true });
-    expect(getTileGridCoord(2)).toMatchObject({ row: 0, col: 24, side: 'bottom', isCorner: false });
-    expect(getTileGridCoord(26)).toMatchObject({ row: 0, col: 0, side: 'corner', isCorner: true });
-    expect(getTileGridCoord(27)).toMatchObject({ row: 1, col: 0, side: 'left', isCorner: false });
-    expect(getTileGridCoord(51)).toMatchObject({ row: 25, col: 0, side: 'corner', isCorner: true });
-    expect(getTileGridCoord(52)).toMatchObject({ row: 25, col: 1, side: 'top', isCorner: false });
-    expect(getTileGridCoord(76)).toMatchObject({ row: 25, col: 25, side: 'corner', isCorner: true });
-    expect(getTileGridCoord(100)).toMatchObject({ row: 1, col: 25, side: 'right', isCorner: false });
+    expect(getTileGridCoord(1)).toMatchObject({ row: 0, col: 10, side: 'corner', isCorner: true });
+    expect(getTileGridCoord(2)).toMatchObject({ row: 0, col: 9, side: 'bottom', isCorner: false });
+    expect(getTileGridCoord(11)).toMatchObject({ row: 0, col: 0, side: 'corner', isCorner: true });
+    expect(getTileGridCoord(12)).toMatchObject({ row: 1, col: 0, side: 'left', isCorner: false });
+    expect(getTileGridCoord(21)).toMatchObject({ row: 10, col: 0, side: 'corner', isCorner: true });
+    expect(getTileGridCoord(22)).toMatchObject({ row: 10, col: 1, side: 'top', isCorner: false });
+    expect(getTileGridCoord(31)).toMatchObject({ row: 10, col: 10, side: 'corner', isCorner: true });
+    expect(getTileGridCoord(40)).toMatchObject({ row: 1, col: 10, side: 'right', isCorner: false });
   });
 
-  it('has 100 tiles with a complete Monopoly kind layout', () => {
-    expect(TILES).toHaveLength(100);
+  it('has 40 tiles with a complete classic Monopoly kind layout', () => {
+    expect(TILES).toHaveLength(40);
     expect(QUIZ_BANK.length).toBeGreaterThanOrEqual(120);
 
     const byKind = new Map<string, number>();
@@ -244,20 +246,20 @@ describe('Board & tiles invariants', () => {
     expect(byKind.get('jail')).toBe(1);
     expect(byKind.get('free_parking')).toBe(1);
     expect(byKind.get('goto_jail')).toBe(1);
-    expect(byKind.get('street')).toBe(40);
+    expect(byKind.get('street')).toBe(18);
     expect(byKind.get('rail')).toBe(4);
-    expect(byKind.get('utility')).toBe(4);
-    expect(byKind.get('chance')).toBe(9);
-    expect(byKind.get('chest')).toBe(9);
-    expect(byKind.get('tax')).toBe(5);
-    expect(byKind.get('challenge')).toBe(8);
-    expect(byKind.get('scenic')).toBe(17);
+    expect(byKind.get('utility')).toBe(2);
+    expect(byKind.get('chance')).toBe(3);
+    expect(byKind.get('chest')).toBe(3);
+    expect(byKind.get('tax')).toBe(2);
+    expect(byKind.get('challenge')).toBe(4);
+    expect(byKind.get('scenic') ?? 0).toBe(0);
 
     // Corners
     expect(TILES[0].kind).toBe('start');
-    expect(TILES[25].kind).toBe('jail');
-    expect(TILES[50].kind).toBe('free_parking');
-    expect(TILES[75].kind).toBe('goto_jail');
+    expect(TILES[10].kind).toBe('jail');
+    expect(TILES[20].kind).toBe('free_parking');
+    expect(TILES[30].kind).toBe('goto_jail');
 
     // Every property tile carries a propertyId mapped into PROPERTIES
     for (const tile of TILES) {
@@ -284,15 +286,15 @@ describe('Board & tiles invariants', () => {
 // ---------------------------------------------------------------------------
 
 describe('Movement & wrap rules', () => {
-  it('moves forward and wraps around past tile 100 back to 1', () => {
+  it('moves forward and wraps around past tile 40 back to 1', () => {
     expect(computeMove(1, 5)).toMatchObject({ from: 1, to: 6, bounced: false });
-    expect(computeMove(98, 3)).toMatchObject({ from: 98, to: 1, passedStart: true });
-    expect(computeMove(100, 2)).toMatchObject({ from: 100, to: 2, passedStart: true });
+    expect(computeMove(38, 3)).toMatchObject({ from: 38, to: 1, passedStart: true });
+    expect(computeMove(40, 2)).toMatchObject({ from: 40, to: 2, passedStart: true });
   });
 
   it('moves backward for negative card steps without passing START', () => {
     expect(computeMove(5, -3)).toMatchObject({ from: 5, to: 2 });
-    expect(computeMove(2, -4).to).toBe(98);
+    expect(computeMove(2, -4).to).toBe(38);
   });
 
   it('previews landings with turbo and frog-hop perks', () => {
@@ -320,8 +322,8 @@ describe('Money & salary', () => {
 
   it('grants salary when passing or landing on START', () => {
     let state = startedState(2);
-    active(state).position = 98;
-    state = rollAndResolve(state, active(state).id, [2, 1]).state; // 98 -> 1 (START)
+    active(state).position = 38;
+    state = rollAndResolve(state, active(state).id, [2, 1]).state; // 38 -> 1 (START)
     expect(active(state).position).toBe(START_TILE);
     expect(active(state).money).toBe(START_MONEY + SALARY_AMOUNT);
   });
@@ -329,8 +331,8 @@ describe('Money & salary', () => {
   it('gives the kucing perk extra salary', () => {
     let state = startedState(2);
     state.players[0].pawn = 'kucing';
-    active(state).position = 99;
-    state = rollAndResolve(state, active(state).id, [1, 1]).state; // 99 -> 1 (doubles)
+    active(state).position = 39;
+    state = rollAndResolve(state, active(state).id, [1, 1]).state; // 39 -> 1 (doubles)
     expect(active(state).money).toBe(START_MONEY + SALARY_AMOUNT + 300);
   });
 });
@@ -342,8 +344,8 @@ describe('Money & salary', () => {
 describe('Property purchase & auction', () => {
   it('offers unowned properties and completes a direct buy', () => {
     let state = startedState(2);
-    active(state).position = 100;
-    let res = rollAndResolve(state, active(state).id, [1, 1]); // 100 -> 2 (Gang Melati, 600)
+    active(state).position = 40;
+    let res = rollAndResolve(state, active(state).id, [1, 1]); // 40 -> 2 (Bali, 600)
     expect(res.state.phase).toBe('BUY_DECISION');
 
     res = respondBuy(res.state, active(res.state).id, 2, true);
@@ -355,16 +357,16 @@ describe('Property purchase & auction', () => {
 
   it('rejects buys the player cannot afford', () => {
     let state = startedState(2);
-    active(state).position = 89;
+    active(state).position = 36;
     active(state).money = 2000;
-    const res = rollAndResolve(state, active(state).id, [1, 1]); // 89 -> 91 (Istana Mentari, 4000)
+    const res = rollAndResolve(state, active(state).id, [1, 1]); // 36 -> 38 (Tokyo, 3200)
     expect(res.state.phase).toBe('BUY_DECISION');
-    expect(() => respondBuy(res.state, active(res.state).id, 91, true)).toThrow();
+    expect(() => respondBuy(res.state, active(res.state).id, 38, true)).toThrow();
   });
 
   it('starts an auction when the landing player declines', () => {
     let state = startedState(3);
-    active(state).position = 100;
+    active(state).position = 40;
     let res = rollAndResolve(state, active(state).id, [1, 1]);
     expect(res.state.phase).toBe('BUY_DECISION');
 
@@ -378,7 +380,7 @@ describe('Property purchase & auction', () => {
   it('runs a full auction to completion', () => {
     let state = startedState(3);
     state.players.forEach((p) => (p.money = 10000));
-    active(state).position = 100;
+    active(state).position = 40;
     let res = rollAndResolve(state, active(state).id, [1, 1]);
     res = respondBuy(res.state, active(res.state).id, 2, false);
 
@@ -402,7 +404,7 @@ describe('Property purchase & auction', () => {
 
   it('ends with no sale when every player passes', () => {
     let state = startedState(2);
-    active(state).position = 100;
+    active(state).position = 40;
     let res = rollAndResolve(state, active(state).id, [1, 1]);
     res = respondBuy(res.state, active(res.state).id, 2, false);
 
@@ -418,7 +420,7 @@ describe('Property purchase & auction', () => {
 
   it('rejects bids below the minimum step', () => {
     let state = startedState(2);
-    active(state).position = 100;
+    active(state).position = 40;
     let res = rollAndResolve(state, active(state).id, [1, 1]);
     res = respondBuy(res.state, active(res.state).id, 2, false);
     expect(() =>
@@ -441,7 +443,7 @@ describe('Rent', () => {
 
   it('charges doubled base rent on an owned full color group', () => {
     const { state: initial, ownerId } = setupRentState();
-    for (const t of [2, 4, 6, 8]) {
+    for (const t of [2, 4]) {
       initial.properties[t] = { ownerId, houses: 0, mortgaged: false };
     }
 
@@ -454,8 +456,6 @@ describe('Rent', () => {
     const { state: initial, ownerId } = setupRentState();
     initial.properties[2] = { ownerId, houses: 0, mortgaged: false };
     initial.properties[4] = { ownerId, houses: 1, mortgaged: false };
-    initial.properties[6] = { ownerId, houses: 0, mortgaged: false };
-    initial.properties[8] = { ownerId, houses: 0, mortgaged: false };
 
     const res = rollAndResolve(initial, active(initial).id, [1, 1]);
     expect(active(res.state).money).toBe(START_MONEY - 1000); // g1 tier 1
@@ -472,21 +472,21 @@ describe('Rent', () => {
   it('scales rail rent with the number of rails owned', () => {
     const state = startedState(2);
     const ownerId = state.players[1].id;
-    state.properties[15] = { ownerId, houses: 0, mortgaged: false };
-    state.properties[37] = { ownerId, houses: 0, mortgaged: false };
-    active(state).position = 13;
+    state.properties[6] = { ownerId, houses: 0, mortgaged: false };
+    state.properties[16] = { ownerId, houses: 0, mortgaged: false };
+    active(state).position = 14;
 
-    const res = rollAndResolve(state, active(state).id, [1, 1]); // land tile 15
+    const res = rollAndResolve(state, active(state).id, [1, 1]); // land tile 16
     expect(active(res.state).money).toBe(START_MONEY - 5000); // 2 rails
   });
 
   it('multiplies utility rent by the dice total', () => {
     const state = startedState(2);
     const ownerId = state.players[1].id;
-    state.properties[10] = { ownerId, houses: 0, mortgaged: false };
-    active(state).position = 5;
+    state.properties[13] = { ownerId, houses: 0, mortgaged: false };
+    active(state).position = 8;
 
-    const res = rollAndResolve(state, active(state).id, [2, 3]); // land tile 10, total 5
+    const res = rollAndResolve(state, active(state).id, [2, 3]); // land tile 13, total 5
     expect(active(res.state).money).toBe(START_MONEY - 200); // 40 x 5
   });
 
@@ -512,7 +512,7 @@ describe('Rent', () => {
 
 describe('Building & mortgage', () => {
   function ownFullGroup(state: GameState, playerId: string): void {
-    for (const t of [2, 4, 6, 8]) {
+    for (const t of [2, 4]) {
       state.properties[t] = { ownerId: playerId, houses: 0, mortgaged: false };
     }
   }
@@ -523,9 +523,9 @@ describe('Building & mortgage', () => {
     ownFullGroup(state, meId);
 
     // Broken group -> cannot build
-    state.properties[8].ownerId = 'p2';
+    state.properties[4].ownerId = 'p2';
     expect(() => buildHouse(state, meId, 2)).toThrow();
-    state.properties[8].ownerId = meId;
+    state.properties[4].ownerId = meId;
 
     const res = buildHouse(state, meId, 2);
     expect(res.state.properties[2].houses).toBe(1);
@@ -540,7 +540,7 @@ describe('Building & mortgage', () => {
     const state = startedState(2);
     const meId = state.players[0].id;
     ownFullGroup(state, meId);
-    for (const t of [2, 4, 6, 8]) state.properties[t].houses = 2;
+    for (const t of [2, 4]) state.properties[t].houses = 2;
 
     const res = sellHouse(state, meId, 2);
     expect(res.state.properties[2].houses).toBe(1);
@@ -574,8 +574,8 @@ describe('Building & mortgage', () => {
 describe('Jail rules', () => {
   it('sends the player to jail on GO_TO_JAIL tile', () => {
     let state = startedState(2);
-    active(state).position = 74;
-    state = rollAndResolve(state, active(state).id, [1, 1]).state; // 74 -> 76
+    active(state).position = 29;
+    state = rollAndResolve(state, active(state).id, [1, 1]).state; // 29 -> 31
     expect(active(state).position).toBe(JAIL_TILE);
     expect(active(state).jailTurns).toBe(3);
     expect(active(state).money).toBe(START_MONEY);
@@ -669,16 +669,16 @@ describe('Cards, tax & free parking', () => {
   it('awards the whole parking pot on free parking', () => {
     let state = startedState(2);
     state.parkingPot = 2500;
-    active(state).position = 49;
-    state = rollAndResolve(state, active(state).id, [1, 1]).state; // 49 -> 51
+    active(state).position = 19;
+    state = rollAndResolve(state, active(state).id, [1, 1]).state; // 19 -> 21
     expect(active(state).money).toBe(START_MONEY + 2500);
     expect(state.parkingPot).toBe(0);
   });
 
   it('draws a chance card and resolves its effects', () => {
     let state = startedState(2);
-    active(state).position = 14;
-    const res = rollAndResolve(state, active(state).id, [1, 2]); // 14 -> 17 (chance)
+    active(state).position = 6;
+    const res = rollAndResolve(state, active(state).id, [1, 2]); // 6 -> 9 (chance)
     expect(res.events.some((e) => e.type === 'CardDrawn' && e.deck === 'chance')).toBe(true);
     // Cards may chain into a purchase decision, both endings are valid
     expect(['TURN_END', 'BUY_DECISION']).toContain(res.state.phase);
@@ -686,8 +686,8 @@ describe('Cards, tax & free parking', () => {
 
   it('draws a chest card and resolves its effects', () => {
     let state = startedState(2);
-    active(state).position = 7;
-    const res = rollAndResolve(state, active(state).id, [1, 1]); // 7 -> 9 (chest)
+    active(state).position = 1;
+    const res = rollAndResolve(state, active(state).id, [1, 1]); // 1 -> 3 (chest)
     expect(res.events.some((e) => e.type === 'CardDrawn' && e.deck === 'chest')).toBe(true);
     expect(['TURN_END', 'BUY_DECISION']).toContain(res.state.phase);
   });
@@ -703,9 +703,7 @@ describe('Bankruptcy & game over', () => {
     const debtorId = state.players[0].id;
     const creditorId = state.players[1].id;
     state.players[0].money = 100;
-    for (const t of [2, 6, 8]) {
-      state.properties[t] = { ownerId: debtorId, houses: 1, mortgaged: false };
-    }
+    state.properties[2] = { ownerId: debtorId, houses: 2, mortgaged: false };
     state.properties[4] = { ownerId: creditorId, houses: 0, mortgaged: false };
     active(state).position = 2;
 
@@ -720,7 +718,7 @@ describe('Bankruptcy & game over', () => {
     const debtorHouses = Object.entries(res.state.properties)
       .filter(([, ps]) => ps.ownerId === debtorId)
       .reduce((sum, [, ps]) => sum + ps.houses, 0);
-    expect(debtorHouses).toBe(2); // one house auto-sold
+    expect(debtorHouses).toBe(1); // one house auto-sold
   });
 
   it('goes bankrupt and ends the game when only one player remains', () => {
@@ -1135,30 +1133,26 @@ describe('Monopoly extensions & bugfixes', () => {
     const p1 = state.players[0].id;
     const p2 = state.players[1].id;
 
-    // Direct buy completing g1 ([2, 4, 6, 8])
+    // Direct buy completing g1 ([2, 4])
     state.properties[2] = { ownerId: p1, houses: 0, mortgaged: false };
-    state.properties[4] = { ownerId: p1, houses: 0, mortgaged: false };
-    state.properties[6] = { ownerId: p1, houses: 0, mortgaged: false };
-    state.players[0].position = 8;
+    state.players[0].position = 4;
     state.phase = 'BUY_DECISION';
 
-    const bought = respondBuy(state, p1, 8, true);
+    const bought = respondBuy(state, p1, 4, true);
     expect(
       bought.events.some((e) => e.type === 'GroupMonopolyCompleted' && e.playerId === p1 && e.groupId === 'g1'),
     ).toBe(true);
 
-    // Trade completing g2 ([12, 14, 16, 19])
+    // Trade completing g2 ([8, 10])
     const tradeBase = startedState(2);
-    tradeBase.properties[12] = { ownerId: p1, houses: 0, mortgaged: false };
-    tradeBase.properties[14] = { ownerId: p1, houses: 0, mortgaged: false };
-    tradeBase.properties[16] = { ownerId: p1, houses: 0, mortgaged: false };
-    tradeBase.properties[19] = { ownerId: p2, houses: 0, mortgaged: false };
+    tradeBase.properties[8] = { ownerId: p1, houses: 0, mortgaged: false };
+    tradeBase.properties[10] = { ownerId: p2, houses: 0, mortgaged: false };
     const proposed = proposeTrade(tradeBase, p1, {
       targetId: p2,
       offerCash: 1500,
       offerTiles: [],
       requestCash: 0,
-      requestTiles: [19],
+      requestTiles: [10],
     });
     const accepted = respondTrade(proposed.state, p2, true);
     expect(
@@ -1172,29 +1166,25 @@ describe('Monopoly extensions & bugfixes', () => {
     const p2 = state.players[1].id;
     state.players[0].money = 50_000;
 
-    // Group g1 consists of tiles [2, 4, 6, 8]
+    // Group g1 consists of tiles [2, 4]
     state.properties[2] = { ownerId: p1, houses: 1, mortgaged: false };
     state.properties[4] = { ownerId: p1, houses: 0, mortgaged: false };
-    state.properties[6] = { ownerId: p1, houses: 1, mortgaged: false };
-    state.properties[8] = { ownerId: p1, houses: 0, mortgaged: false };
 
     const g1UnitCost = getPropertyAt(2)!.houseCost!;
     expect(isEliteGroup(state, p1, 'g1')).toBe(false);
 
-    // Upgrades only the 2 lagging tiles (4 and 8) evenly to house 1
+    // Upgrades only the lagging tile 4 evenly to house 1
     const step1 = buildGroupHouse(state, p1, 'g1');
     state = step1.state;
     expect(state.properties[4].houses).toBe(1);
-    expect(state.properties[8].houses).toBe(1);
     expect(state.properties[2].houses).toBe(1);
-    expect(state.properties[6].houses).toBe(1);
-    expect(state.players[0].money).toBe(50_000 - g1UnitCost * 2);
+    expect(state.players[0].money).toBe(50_000 - g1UnitCost);
 
-    // Upgrade evenly to level 5 (Hotels) across all 4 streets
+    // Upgrade evenly to level 5 (Hotels) across both streets
     for (let lvl = 2; lvl <= 5; lvl++) {
       state = buildGroupHouse(state, p1, 'g1').state;
     }
-    expect([2, 4, 6, 8].every((t) => state.properties[t].houses === 5)).toBe(true);
+    expect([2, 4].every((t) => state.properties[t].houses === 5)).toBe(true);
     expect(isEliteGroup(state, p1, 'g1')).toBe(true);
 
     // Verify p2 paying rent on tile 2 gets the +15% Elite District multiplier
@@ -1206,7 +1196,58 @@ describe('Monopoly extensions & bugfixes', () => {
 
     // Rejects group build on partially owned group
     const partial = startedState(2);
-    partial.properties[12] = { ownerId: p1, houses: 0, mortgaged: false };
+    partial.properties[8] = { ownerId: p1, houses: 0, mortgaged: false };
     expect(() => buildGroupHouse(partial, p1, 'g2')).toThrow();
+  });
+
+  it('never moves a jailed player off Jail tile when using surprise item and keeps jailed rivals inside Jail', () => {
+    for (let seed = 1; seed <= 25; seed++) {
+      const base = createInitialGameState({
+        matchSeed: seed * 997,
+        board: BOARD_LAYOUT,
+        players: makeTestPlayers(2),
+      });
+      const state = startGame(base).state;
+      state.players[0].position = JAIL_TILE;
+      state.players[0].jailTurns = 3;
+      state.players[0].items = ['surprise'];
+      state.players[1].position = JAIL_TILE;
+      state.players[1].jailTurns = 2;
+
+      const res = applyItem(state, state.players[0].id, 0);
+      expect(res.state.players[0].position).toBe(JAIL_TILE);
+      expect(res.state.players[0].jailTurns).toBe(3);
+      expect(res.state.players[1].position).toBe(JAIL_TILE);
+      expect(res.state.players[1].jailTurns).toBe(2);
+    }
+  });
+
+  it('provides classic international country metadata and English/Indonesian Chance & Chest cards', () => {
+    for (const prop of PROPERTIES) {
+      expect(prop.country).toBeTruthy();
+      expect(prop.countryCode).toBeTruthy();
+    }
+    expect(getPropertyAt(2)?.country).toBe('Indonesia');
+    expect(getPropertyAt(38)?.country).toBe('Japan');
+    expect(getPropertyAt(13)?.name).toBe('Electric Company');
+    expect(getPropertyAt(29)?.name).toBe('Water Works');
+    expect(MONOPOLY_CARDS.length).toBe(32);
+    for (const card of MONOPOLY_CARDS) {
+      expect(card.text.length).toBeGreaterThan(8);
+      expect(card.textId.length).toBeGreaterThan(8);
+      expect(card.text).not.toContain('Hutan Cemara');
+      expect(card.text).not.toContain('Pantai Lagoon');
+    }
+  });
+
+  it('bot AI recognizes 2-tile and 3-tile color group completions accurately', () => {
+    const state = startedState(2);
+    const bot = state.players[0];
+    bot.isBot = true;
+    bot.botDifficulty = 'pintar';
+    bot.money = 1200; // below normal reserve (2000), only buys if completing/blocking monopoly!
+    state.properties[2] = { ownerId: bot.id, houses: 0, mortgaged: false };
+    // Tile 4 completes 2-tile group g1 ([2, 4])
+    expect(decideBotBuyProperty(state, bot, 4, new SeededRng(42))).toBe(true);
   });
 });

@@ -400,7 +400,7 @@ export interface Player {
   pawn: PawnId;
   color: PlayerColorId;
   accessory?: AccessoryId;
-  position: number; // 1..100 (looping board)
+  position: number; // 1..40 (looping board)
   money: number;
   items: ItemType[]; // max 2
   shields: number;   // active insurance charges (cancels 1 rent payment)

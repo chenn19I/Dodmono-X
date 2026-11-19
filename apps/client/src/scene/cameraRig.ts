@@ -85,18 +85,18 @@ export class DoodleCameraRig {
       baseDist = 20.4 * aspectPullback;
       baseHeight = 30.0 * aspectPullback;
     } else if (this.mode === 'follow') {
-      const zBias = this.followTarget.z > 6 ? 1.15 : 0.25;
+      const zBias = this.followTarget.z > 6 ? 0.9 : 0.35;
       this.desiredTarget.set(
-        THREE.MathUtils.clamp(this.followTarget.x * 0.64, -6.6, 6.6),
-        0,
-        THREE.MathUtils.clamp(this.followTarget.z * 0.64 + zBias, -6.6, 7.6),
+        THREE.MathUtils.clamp(this.followTarget.x * 0.84, -9.0, 9.0),
+        0.25,
+        THREE.MathUtils.clamp(this.followTarget.z * 0.84 + zBias, -9.0, 9.4),
       );
-      baseDist = 10.6 * aspectPullback;
-      baseHeight = 14.6 * aspectPullback;
+      baseDist = 9.6 * aspectPullback;
+      baseHeight = 13.2 * aspectPullback;
     } else if (this.mode === 'challenge') {
       this.desiredTarget.copy(this.followTarget);
-      baseDist = (10.6 / 1.15) * aspectPullback;
-      baseHeight = (15.1 / 1.15) * aspectPullback;
+      baseDist = (10.2 / 1.15) * aspectPullback;
+      baseHeight = (14.4 / 1.15) * aspectPullback;
     } else if (this.mode === 'victory') {
       this.desiredTarget.copy(this.followTarget);
       this.victoryOrbitAngle += dtSec * (reducedMotion ? 0.15 : 0.65);
@@ -104,7 +104,8 @@ export class DoodleCameraRig {
       baseHeight = 6.2;
     }
 
-    const alpha = 1 - Math.exp(-dtSec / 0.32);
+    const damping = this.mode === 'follow' ? 0.25 : 0.32;
+    const alpha = 1 - Math.exp(-dtSec / damping);
     this.currentTarget.lerp(this.desiredTarget, alpha);
 
     const swayAmt = reducedMotion ? 0 : 0.22;

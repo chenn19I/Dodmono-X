@@ -1,16 +1,17 @@
 /**
  * DodMono — Monopoly Doodle Edition tile generator.
  *
- * Emits the fixed 100-tile looping Monopoly board: corner specials
- * (START / Penjara / Parkir Bebas / Pergi ke Penjara), 40 streets in 10 color
- * groups, 4 stations, 4 utilities, chance & chest card tiles, tax tiles,
- * 8 minigame arena tiles, and scenic "warung" flavor tiles.
+ * Emits the fixed 40-tile classic Monopoly board: corner specials
+ * (START / Penjara / Parkir Bebas / Pergi ke Penjara), 18 streets in 8 color
+ * groups, 4 stations, 2 utilities, chance & chest card tiles, tax tiles,
+ * and 4 minigame arena tiles.
  *
  * Everything is derived from the tables in content/monopolyData.ts so the
  * generator, engine, and renderer can never drift apart.
  */
 
 import {
+  BOARD_SIZE,
   CHALLENGE_TILES,
   CHANCE_TILES,
   CHEST_TILES,
@@ -37,18 +38,18 @@ export const DEFAULT_TILE_GENERATOR_SEED = 20261113;
 
 /** Doodle-flavored titles per tile kind, varied by tile id for freshness. */
 const KIND_TITLES: Record<string, string[]> = {
-  start: ['Garis Start Ceria'],
-  jail: ['Penjara Coretan', 'Bui Doodle', 'Sel Kertas Manis'],
-  free_parking: ['Parkir Bebas Santai', "Warung Istirahat Rame"],
-  goto_jail: ['Gerbang Ngutil!', 'Pos Polisi Doodle', 'Zona Tertangkap!'],
-  chance: ['Kesempatan Kilat!', 'Kartu Kejutan Kesempatan', 'Rodah Kesempatan', 'Kesempatan Emas!'],
-  chest: ['Kas Umum Doodle', 'Peti Kas Lucu', 'Peti Harta Karun', 'Kas Kampung'],
-  tax: ['Pos Pajak', 'Bayar Pajak!', 'Kantor Pajak Mini'],
-  scenic: ['Pojok Santai', 'Warung Legendaris', 'Sudut Bersantai'],
-  challenge: ['Arena Tantangan!', 'Panggung Minigame', 'Arena Duel Doodle'],
-  rail: ['Stasiun Doodle'],
-  utility: ['Perusahaan Kota'],
-  street: ['Properti Doodle'],
+  start: ['START'],
+  jail: ['IN JAIL / JUST VISITING'],
+  free_parking: ['FREE PARKING'],
+  goto_jail: ['GO TO JAIL'],
+  chance: ['CHANCE'],
+  chest: ['COMMUNITY CHEST'],
+  tax: ['INCOME TAX', 'LUXURY TAX'],
+  scenic: ['REST STOP'],
+  challenge: ['CHALLENGE ARENA', 'DUEL ARENA'],
+  rail: ['STATION'],
+  utility: ['UTILITY'],
+  street: ['PROPERTY'],
 };
 
 function pickTitle(kind: string, tileId: number): string {
@@ -78,8 +79,8 @@ function buildChallengeTile(tileId: number, archetype: ChallengeArchetype): Tile
 
   const flavor =
     mode === 'duel'
-      ? 'Tantang satu lawan di arena kertas! Yang paling jago bawa pulang hadiah!'
-      : 'Tunjukkan skillmu di arena doodle ini dan bawa pulang hadiah uang!';
+      ? 'Challenge a rival in the paper arena! The sharper player takes the prize!'
+      : 'Show off your skills in this doodle arena and take home the cash prize!';
 
   return {
     id: tileId,
@@ -105,7 +106,7 @@ export function generateTiles(_board: import('../types.js').BoardLayout, seed = 
   const tiles: Tile[] = [];
 
   // Assign challenge archetypes deterministically: one seeded shuffle of the
-  // playable deck dealt across the 8 arena tiles (all different per epoch).
+  // playable deck dealt across the 4 arena tiles (all different per epoch).
   const challengeRng = new SeededRng(hashSeed(DEFAULT_TILE_GENERATOR_SEED, 'arena_deck'));
   const arenaDeck = challengeRng.shuffle([...PLAYABLE_TILE_ARCHETYPES]);
 
@@ -116,7 +117,7 @@ export function generateTiles(_board: import('../types.js').BoardLayout, seed = 
 
   const propertyByTile = new Map(PROPERTIES.map((p) => [p.tileId, p]));
 
-  for (let tileId = 1; tileId <= 100; tileId++) {
+  for (let tileId = 1; tileId <= BOARD_SIZE; tileId++) {
     if (tileId === START_TILE) {
       tiles.push({
         id: tileId,
@@ -124,8 +125,8 @@ export function generateTiles(_board: import('../types.js').BoardLayout, seed = 
         archetype: 'start',
         mode: 'solo',
         difficulty: 1,
-        title: 'Garis Start Ceria',
-        flavorText: 'Lewati atau mendarat di sini dan terima gaji Rp2.000!',
+        title: 'START',
+        flavorText: 'Pass or land here to collect $2,000 salary!',
         params: {},
         reward: { money: 0, bonusType: 'none' },
         penalty: { type: 'none' },
@@ -141,7 +142,7 @@ export function generateTiles(_board: import('../types.js').BoardLayout, seed = 
         mode: 'solo',
         difficulty: 1,
         title: pickTitle('jail', tileId),
-        flavorText: 'Sekadar mampir? Bersantailah. Tapi kalau tertangkap, inilah rumahmu baru!',
+        flavorText: 'Just visiting? Relax. But get caught and this is your new home!',
         params: {},
         reward: { money: 0, bonusType: 'none' },
         penalty: { type: 'none' },
@@ -157,7 +158,7 @@ export function generateTiles(_board: import('../types.js').BoardLayout, seed = 
         mode: 'solo',
         difficulty: 1,
         title: pickTitle('free_parking', tileId),
-        flavorText: 'Mendarat di sini dan gundas seluruh isi kas denda!',
+        flavorText: 'Land here and scoop the entire parking fine pot!',
         params: {},
         reward: { money: 0, bonusType: 'none' },
         penalty: { type: 'none' },
@@ -173,7 +174,7 @@ export function generateTiles(_board: import('../types.js').BoardLayout, seed = 
         mode: 'solo',
         difficulty: 1,
         title: pickTitle('goto_jail', tileId),
-        flavorText: 'Awas! Langsung meluncur ke penjara tanpa mendapat gaji!',
+        flavorText: 'Watch out! Go straight to jail without collecting salary!',
         params: {},
         reward: { money: 0, bonusType: 'none' },
         penalty: { type: 'none' },
@@ -199,10 +200,10 @@ export function generateTiles(_board: import('../types.js').BoardLayout, seed = 
         title: prop.name,
         flavorText:
           prop.kind === 'street'
-            ? 'Properti doodle siap dibeli — kumpulkan satu grup warna untuk bangun rumah!'
+            ? 'A world-class street ready to own — complete a color set to build houses!'
             : prop.kind === 'rail'
-              ? 'Stasiun strategis: sewanya naik seiring jumlah stasiunmu!'
-              : 'Perusahaan kota: sewa mengikuti hasil lemparan dadu!',
+              ? 'Strategic station: rent rises with the number of stations you own!'
+              : 'City utility: rent is multiplied by your dice roll!',
         params: {},
         reward: { money: 0, bonusType: 'none' },
         penalty: { type: 'none' },
@@ -218,7 +219,7 @@ export function generateTiles(_board: import('../types.js').BoardLayout, seed = 
         mode: 'solo',
         difficulty: 1,
         title: pickTitle('chance', tileId),
-        flavorText: 'Tarik satu kartu Kesempatan — untung atau rugi, siapa yang tahu!',
+        flavorText: 'Draw a Chance card — fortune or misfortune, who knows!',
         params: {},
         reward: { money: 0, bonusType: 'none' },
         penalty: { type: 'none' },
@@ -234,7 +235,7 @@ export function generateTiles(_board: import('../types.js').BoardLayout, seed = 
         mode: 'solo',
         difficulty: 1,
         title: pickTitle('chest', tileId),
-        flavorText: 'Peti Kas Umum terbuka! Bisa bonus, bisa juga tagihan mengejutkan.',
+        flavorText: 'The Community Chest opens! A bonus — or a surprise bill.',
         params: {},
         reward: { money: 0, bonusType: 'none' },
         penalty: { type: 'none' },
@@ -251,7 +252,7 @@ export function generateTiles(_board: import('../types.js').BoardLayout, seed = 
       mode: 'solo',
       difficulty: 1,
       title: getScenicName(tileId),
-      flavorText: 'Pojok santai penuh cerita — kejadian kecil menanti!',
+      flavorText: 'A cozy rest stop full of little stories — small events await!',
       params: {},
       reward: { money: 0, bonusType: 'none' },
       penalty: { type: 'none' },
@@ -262,8 +263,8 @@ export function generateTiles(_board: import('../types.js').BoardLayout, seed = 
   for (const tile of tiles) {
     if (TAX_TILES_SET.has(tile.id)) {
       tile.kind = 'tax';
-      tile.title = pickTitle('tax', tile.id);
-      tile.flavorText = 'Musim pajak doodle! Bayar ke kas denda parkir bebas.';
+      tile.title = tile.id === 39 ? 'LUXURY TAX' : 'INCOME TAX';
+      tile.flavorText = 'Tax season! Pay into the Free Parking pot.';
     }
   }
 
@@ -280,7 +281,7 @@ export function validateGeneratedTiles(tiles: Tile[]): { valid: boolean; errors:
     if (ids.has(tile.id)) errors.push(`Duplicate tile id ${tile.id}`);
     ids.add(tile.id);
   }
-  for (let i = 1; i <= 100; i++) {
+  for (let i = 1; i <= BOARD_SIZE; i++) {
     if (!ids.has(i)) errors.push(`Missing tile ${i}`);
   }
   return { valid: errors.length === 0, errors };

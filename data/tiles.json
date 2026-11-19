@@ -5,8 +5,8 @@
     "archetype": "start",
     "mode": "solo",
     "difficulty": 1,
-    "title": "Garis Start Ceria",
-    "flavorText": "Lewati atau mendarat di sini dan terima gaji Rp2.000!",
+    "title": "START",
+    "flavorText": "Pass or land here to collect $2,000 salary!",
     "params": {},
     "reward": {
       "money": 0,
@@ -23,8 +23,8 @@
     "archetype": "start",
     "mode": "solo",
     "difficulty": 1,
-    "title": "Gang Melati",
-    "flavorText": "Properti doodle siap dibeli — kumpulkan satu grup warna untuk bangun rumah!",
+    "title": "Bali",
+    "flavorText": "A world-class street ready to own — complete a color set to build houses!",
     "params": {},
     "reward": {
       "money": 0,
@@ -36,12 +36,12 @@
   },
   {
     "id": 3,
-    "kind": "chance",
+    "kind": "chest",
     "archetype": "start",
     "mode": "solo",
     "difficulty": 1,
-    "title": "Kesempatan Emas!",
-    "flavorText": "Tarik satu kartu Kesempatan — untung atau rugi, siapa yang tahu!",
+    "title": "COMMUNITY CHEST",
+    "flavorText": "The Community Chest opens! A bonus — or a surprise bill.",
     "params": {},
     "reward": {
       "money": 0,
@@ -58,8 +58,8 @@
     "archetype": "start",
     "mode": "solo",
     "difficulty": 1,
-    "title": "Gang Mawar",
-    "flavorText": "Properti doodle siap dibeli — kumpulkan satu grup warna untuk bangun rumah!",
+    "title": "Lombok",
+    "flavorText": "A world-class street ready to own — complete a color set to build houses!",
     "params": {},
     "reward": {
       "money": 0,
@@ -75,8 +75,8 @@
     "archetype": "start",
     "mode": "solo",
     "difficulty": 1,
-    "title": "Kantor Pajak Mini",
-    "flavorText": "Musim pajak doodle! Bayar ke kas denda parkir bebas.",
+    "title": "INCOME TAX",
+    "flavorText": "Tax season! Pay into the Free Parking pot.",
     "params": {},
     "reward": {
       "money": 0,
@@ -88,13 +88,13 @@
   },
   {
     "id": 6,
-    "kind": "street",
-    "propertyId": "prop_6",
+    "kind": "rail",
+    "propertyId": "rail_6",
     "archetype": "start",
     "mode": "solo",
     "difficulty": 1,
-    "title": "Gang Anggrek",
-    "flavorText": "Properti doodle siap dibeli — kumpulkan satu grup warna untuk bangun rumah!",
+    "title": "Tokyo Station",
+    "flavorText": "Strategic station: rent rises with the number of stations you own!",
     "params": {},
     "reward": {
       "money": 0,
@@ -110,8 +110,8 @@
     "archetype": "swipe_dodge",
     "mode": "solo",
     "difficulty": 1,
-    "title": "Panggung Minigame",
-    "flavorText": "Tunjukkan skillmu di arena doodle ini dan bawa pulang hadiah uang!",
+    "title": "DUEL ARENA",
+    "flavorText": "Show off your skills in this doodle arena and take home the cash prize!",
     "params": {},
     "reward": {
       "money": 300,
@@ -130,8 +130,8 @@
     "archetype": "start",
     "mode": "solo",
     "difficulty": 1,
-    "title": "Gang Flamboyan",
-    "flavorText": "Properti doodle siap dibeli — kumpulkan satu grup warna untuk bangun rumah!",
+    "title": "Bangkok",
+    "flavorText": "A world-class street ready to own — complete a color set to build houses!",
     "params": {},
     "reward": {
       "money": 0,
@@ -143,12 +143,12 @@
   },
   {
     "id": 9,
-    "kind": "chest",
+    "kind": "chance",
     "archetype": "start",
     "mode": "solo",
     "difficulty": 1,
-    "title": "Peti Kas Lucu",
-    "flavorText": "Peti Kas Umum terbuka! Bisa bonus, bisa juga tagihan mengejutkan.",
+    "title": "CHANCE",
+    "flavorText": "Draw a Chance card — fortune or misfortune, who knows!",
     "params": {},
     "reward": {
       "money": 0,
@@ -160,13 +160,13 @@
   },
   {
     "id": 10,
-    "kind": "utility",
-    "propertyId": "util_10",
+    "kind": "street",
+    "propertyId": "prop_10",
     "archetype": "start",
     "mode": "solo",
     "difficulty": 1,
-    "title": "Perusahaan Air",
-    "flavorText": "Perusahaan kota: sewa mengikuti hasil lemparan dadu!",
+    "title": "Hanoi",
+    "flavorText": "A world-class street ready to own — complete a color set to build houses!",
     "params": {},
     "reward": {
       "money": 0,
@@ -178,12 +178,12 @@
   },
   {
     "id": 11,
-    "kind": "scenic",
+    "kind": "jail",
     "archetype": "start",
     "mode": "solo",
     "difficulty": 1,
-    "title": "Warung Kopi",
-    "flavorText": "Pojok santai penuh cerita — kejadian kecil menanti!",
+    "title": "IN JAIL / JUST VISITING",
+    "flavorText": "Just visiting? Relax. But get caught and this is your new home!",
     "params": {},
     "reward": {
       "money": 0,
@@ -200,8 +200,8 @@
     "archetype": "start",
     "mode": "solo",
     "difficulty": 1,
-    "title": "Pasar Teratai",
-    "flavorText": "Properti doodle siap dibeli — kumpulkan satu grup warna untuk bangun rumah!",
+    "title": "Jakarta",
+    "flavorText": "A world-class street ready to own — complete a color set to build houses!",
     "params": {},
     "reward": {
       "money": 0,
@@ -213,12 +213,13 @@
   },
   {
     "id": 13,
-    "kind": "chest",
+    "kind": "utility",
+    "propertyId": "util_13",
     "archetype": "start",
     "mode": "solo",
     "difficulty": 1,
-    "title": "Peti Kas Lucu",
-    "flavorText": "Peti Kas Umum terbuka! Bisa bonus, bisa juga tagihan mengejutkan.",
+    "title": "Electric Company",
+    "flavorText": "City utility: rent is multiplied by your dice roll!",
     "params": {},
     "reward": {
       "money": 0,
@@ -235,8 +236,8 @@
     "archetype": "start",
     "mode": "solo",
     "difficulty": 1,
-    "title": "Pasar Kupu-Kupu",
-    "flavorText": "Properti doodle siap dibeli — kumpulkan satu grup warna untuk bangun rumah!",
+    "title": "Manila",
+    "flavorText": "A world-class street ready to own — complete a color set to build houses!",
     "params": {},
     "reward": {
       "money": 0,
@@ -248,13 +249,13 @@
   },
   {
     "id": 15,
-    "kind": "rail",
-    "propertyId": "rail_15",
+    "kind": "street",
+    "propertyId": "prop_15",
     "archetype": "start",
     "mode": "solo",
     "difficulty": 1,
-    "title": "Stasiun Utara",
-    "flavorText": "Stasiun strategis: sewanya naik seiring jumlah stasiunmu!",
+    "title": "Kuala Lumpur",
+    "flavorText": "A world-class street ready to own — complete a color set to build houses!",
     "params": {},
     "reward": {
       "money": 0,
@@ -266,13 +267,13 @@
   },
   {
     "id": 16,
-    "kind": "street",
-    "propertyId": "prop_16",
+    "kind": "rail",
+    "propertyId": "rail_16",
     "archetype": "start",
     "mode": "solo",
     "difficulty": 1,
-    "title": "Pasar Pinus",
-    "flavorText": "Properti doodle siap dibeli — kumpulkan satu grup warna untuk bangun rumah!",
+    "title": "Jakarta Station",
+    "flavorText": "Strategic station: rent rises with the number of stations you own!",
     "params": {},
     "reward": {
       "money": 0,
@@ -284,12 +285,32 @@
   },
   {
     "id": 17,
-    "kind": "chance",
+    "kind": "challenge",
+    "archetype": "pair_flip",
+    "mode": "solo",
+    "difficulty": 2,
+    "title": "DUEL ARENA",
+    "flavorText": "Show off your skills in this doodle arena and take home the cash prize!",
+    "params": {},
+    "reward": {
+      "money": 500,
+      "bonusType": "none",
+      "bonusValue": 1
+    },
+    "penalty": {
+      "type": "retreat",
+      "value": 600
+    }
+  },
+  {
+    "id": 18,
+    "kind": "street",
+    "propertyId": "prop_18",
     "archetype": "start",
     "mode": "solo",
     "difficulty": 1,
-    "title": "Kartu Kejutan Kesempatan",
-    "flavorText": "Tarik satu kartu Kesempatan — untung atau rugi, siapa yang tahu!",
+    "title": "Dubai",
+    "flavorText": "A world-class street ready to own — complete a color set to build houses!",
     "params": {},
     "reward": {
       "money": 0,
@@ -300,33 +321,14 @@
     }
   },
   {
-    "id": 18,
-    "kind": "challenge",
-    "archetype": "pair_flip",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Arena Tantangan!",
-    "flavorText": "Tunjukkan skillmu di arena doodle ini dan bawa pulang hadiah uang!",
-    "params": {},
-    "reward": {
-      "money": 300,
-      "bonusType": "none",
-      "bonusValue": 1
-    },
-    "penalty": {
-      "type": "retreat",
-      "value": 450
-    }
-  },
-  {
     "id": 19,
     "kind": "street",
     "propertyId": "prop_19",
     "archetype": "start",
     "mode": "solo",
     "difficulty": 1,
-    "title": "Pasar Melon",
-    "flavorText": "Properti doodle siap dibeli — kumpulkan satu grup warna untuk bangun rumah!",
+    "title": "Cairo",
+    "flavorText": "A world-class street ready to own — complete a color set to build houses!",
     "params": {},
     "reward": {
       "money": 0,
@@ -342,8 +344,8 @@
     "archetype": "start",
     "mode": "solo",
     "difficulty": 1,
-    "title": "Kas Umum Doodle",
-    "flavorText": "Peti Kas Umum terbuka! Bisa bonus, bisa juga tagihan mengejutkan.",
+    "title": "COMMUNITY CHEST",
+    "flavorText": "The Community Chest opens! A bonus — or a surprise bill.",
     "params": {},
     "reward": {
       "money": 0,
@@ -355,12 +357,12 @@
   },
   {
     "id": 21,
-    "kind": "tax",
+    "kind": "free_parking",
     "archetype": "start",
     "mode": "solo",
     "difficulty": 1,
-    "title": "Pos Pajak",
-    "flavorText": "Musim pajak doodle! Bayar ke kas denda parkir bebas.",
+    "title": "FREE PARKING",
+    "flavorText": "Land here and scoop the entire parking fine pot!",
     "params": {},
     "reward": {
       "money": 0,
@@ -372,12 +374,13 @@
   },
   {
     "id": 22,
-    "kind": "scenic",
+    "kind": "street",
+    "propertyId": "prop_22",
     "archetype": "start",
     "mode": "solo",
     "difficulty": 1,
-    "title": "Kafe Buku",
-    "flavorText": "Pojok santai penuh cerita — kejadian kecil menanti!",
+    "title": "Rome",
+    "flavorText": "A world-class street ready to own — complete a color set to build houses!",
     "params": {},
     "reward": {
       "money": 0,
@@ -389,12 +392,12 @@
   },
   {
     "id": 23,
-    "kind": "scenic",
+    "kind": "chance",
     "archetype": "start",
     "mode": "solo",
     "difficulty": 1,
-    "title": "Bengkel Doodle",
-    "flavorText": "Pojok santai penuh cerita — kejadian kecil menanti!",
+    "title": "CHANCE",
+    "flavorText": "Draw a Chance card — fortune or misfortune, who knows!",
     "params": {},
     "reward": {
       "money": 0,
@@ -406,12 +409,13 @@
   },
   {
     "id": 24,
-    "kind": "scenic",
+    "kind": "street",
+    "propertyId": "prop_24",
     "archetype": "start",
     "mode": "solo",
     "difficulty": 1,
-    "title": "Kedai Es",
-    "flavorText": "Pojok santai penuh cerita — kejadian kecil menanti!",
+    "title": "Paris",
+    "flavorText": "A world-class street ready to own — complete a color set to build houses!",
     "params": {},
     "reward": {
       "money": 0,
@@ -423,12 +427,13 @@
   },
   {
     "id": 25,
-    "kind": "scenic",
+    "kind": "rail",
+    "propertyId": "rail_25",
     "archetype": "start",
     "mode": "solo",
     "difficulty": 1,
-    "title": "Toko Roti",
-    "flavorText": "Pojok santai penuh cerita — kejadian kecil menanti!",
+    "title": "Grand Central",
+    "flavorText": "Strategic station: rent rises with the number of stations you own!",
     "params": {},
     "reward": {
       "money": 0,
@@ -440,12 +445,13 @@
   },
   {
     "id": 26,
-    "kind": "jail",
+    "kind": "street",
+    "propertyId": "prop_26",
     "archetype": "start",
     "mode": "solo",
     "difficulty": 1,
-    "title": "Sel Kertas Manis",
-    "flavorText": "Sekadar mampir? Bersantailah. Tapi kalau tertangkap, inilah rumahmu baru!",
+    "title": "London",
+    "flavorText": "A world-class street ready to own — complete a color set to build houses!",
     "params": {},
     "reward": {
       "money": 0,
@@ -457,20 +463,21 @@
   },
   {
     "id": 27,
-    "kind": "street",
-    "propertyId": "prop_27",
-    "archetype": "start",
+    "kind": "challenge",
+    "archetype": "spam_tap",
     "mode": "solo",
-    "difficulty": 1,
-    "title": "Perum Sakura",
-    "flavorText": "Properti doodle siap dibeli — kumpulkan satu grup warna untuk bangun rumah!",
+    "difficulty": 3,
+    "title": "DUEL ARENA",
+    "flavorText": "Show off your skills in this doodle arena and take home the cash prize!",
     "params": {},
     "reward": {
-      "money": 0,
-      "bonusType": "none"
+      "money": 800,
+      "bonusType": "extra_dice",
+      "bonusValue": 1
     },
     "penalty": {
-      "type": "none"
+      "type": "skip_turn",
+      "value": 1
     }
   },
   {
@@ -480,8 +487,8 @@
     "archetype": "start",
     "mode": "solo",
     "difficulty": 1,
-    "title": "Perum Tulip",
-    "flavorText": "Properti doodle siap dibeli — kumpulkan satu grup warna untuk bangun rumah!",
+    "title": "Berlin",
+    "flavorText": "A world-class street ready to own — complete a color set to build houses!",
     "params": {},
     "reward": {
       "money": 0,
@@ -493,12 +500,13 @@
   },
   {
     "id": 29,
-    "kind": "chest",
+    "kind": "utility",
+    "propertyId": "util_29",
     "archetype": "start",
     "mode": "solo",
     "difficulty": 1,
-    "title": "Peti Kas Lucu",
-    "flavorText": "Peti Kas Umum terbuka! Bisa bonus, bisa juga tagihan mengejutkan.",
+    "title": "Water Works",
+    "flavorText": "City utility: rent is multiplied by your dice roll!",
     "params": {},
     "reward": {
       "money": 0,
@@ -515,8 +523,8 @@
     "archetype": "start",
     "mode": "solo",
     "difficulty": 1,
-    "title": "Perum Krisan",
-    "flavorText": "Properti doodle siap dibeli — kumpulkan satu grup warna untuk bangun rumah!",
+    "title": "Madrid",
+    "flavorText": "A world-class street ready to own — complete a color set to build houses!",
     "params": {},
     "reward": {
       "money": 0,
@@ -528,13 +536,12 @@
   },
   {
     "id": 31,
-    "kind": "street",
-    "propertyId": "prop_31",
+    "kind": "goto_jail",
     "archetype": "start",
     "mode": "solo",
     "difficulty": 1,
-    "title": "Perum Daisy",
-    "flavorText": "Properti doodle siap dibeli — kumpulkan satu grup warna untuk bangun rumah!",
+    "title": "GO TO JAIL",
+    "flavorText": "Watch out! Go straight to jail without collecting salary!",
     "params": {},
     "reward": {
       "money": 0,
@@ -546,13 +553,13 @@
   },
   {
     "id": 32,
-    "kind": "utility",
-    "propertyId": "util_32",
+    "kind": "street",
+    "propertyId": "prop_32",
     "archetype": "start",
     "mode": "solo",
     "difficulty": 1,
-    "title": "Perusahaan Listrik",
-    "flavorText": "Perusahaan kota: sewa mengikuti hasil lemparan dadu!",
+    "title": "New York",
+    "flavorText": "A world-class street ready to own — complete a color set to build houses!",
     "params": {},
     "reward": {
       "money": 0,
@@ -564,12 +571,13 @@
   },
   {
     "id": 33,
-    "kind": "chance",
+    "kind": "street",
+    "propertyId": "prop_33",
     "archetype": "start",
     "mode": "solo",
     "difficulty": 1,
-    "title": "Kartu Kejutan Kesempatan",
-    "flavorText": "Tarik satu kartu Kesempatan — untung atau rugi, siapa yang tahu!",
+    "title": "Toronto",
+    "flavorText": "A world-class street ready to own — complete a color set to build houses!",
     "params": {},
     "reward": {
       "money": 0,
@@ -581,13 +589,12 @@
   },
   {
     "id": 34,
-    "kind": "street",
-    "propertyId": "prop_34",
+    "kind": "chest",
     "archetype": "start",
     "mode": "solo",
     "difficulty": 1,
-    "title": "Jalan Jeruk",
-    "flavorText": "Properti doodle siap dibeli — kumpulkan satu grup warna untuk bangun rumah!",
+    "title": "COMMUNITY CHEST",
+    "flavorText": "The Community Chest opens! A bonus — or a surprise bill.",
     "params": {},
     "reward": {
       "money": 0,
@@ -599,13 +606,13 @@
   },
   {
     "id": 35,
-    "kind": "street",
-    "propertyId": "prop_35",
+    "kind": "rail",
+    "propertyId": "rail_35",
     "archetype": "start",
     "mode": "solo",
     "difficulty": 1,
-    "title": "Jalan Pepaya",
-    "flavorText": "Properti doodle siap dibeli — kumpulkan satu grup warna untuk bangun rumah!",
+    "title": "King's Cross",
+    "flavorText": "Strategic station: rent rises with the number of stations you own!",
     "params": {},
     "reward": {
       "money": 0,
@@ -617,32 +624,12 @@
   },
   {
     "id": 36,
-    "kind": "challenge",
-    "archetype": "spam_tap",
-    "mode": "solo",
-    "difficulty": 2,
-    "title": "Arena Tantangan!",
-    "flavorText": "Tunjukkan skillmu di arena doodle ini dan bawa pulang hadiah uang!",
-    "params": {},
-    "reward": {
-      "money": 500,
-      "bonusType": "none",
-      "bonusValue": 1
-    },
-    "penalty": {
-      "type": "retreat",
-      "value": 600
-    }
-  },
-  {
-    "id": 37,
-    "kind": "rail",
-    "propertyId": "rail_37",
+    "kind": "chance",
     "archetype": "start",
     "mode": "solo",
     "difficulty": 1,
-    "title": "Stasiun Selatan",
-    "flavorText": "Stasiun strategis: sewanya naik seiring jumlah stasiunmu!",
+    "title": "CHANCE",
+    "flavorText": "Draw a Chance card — fortune or misfortune, who knows!",
     "params": {},
     "reward": {
       "money": 0,
@@ -653,14 +640,33 @@
     }
   },
   {
+    "id": 37,
+    "kind": "challenge",
+    "archetype": "tap_timing",
+    "mode": "solo",
+    "difficulty": 4,
+    "title": "DUEL ARENA",
+    "flavorText": "Show off your skills in this doodle arena and take home the cash prize!",
+    "params": {},
+    "reward": {
+      "money": 1200,
+      "bonusType": "extra_dice",
+      "bonusValue": 1
+    },
+    "penalty": {
+      "type": "skip_turn",
+      "value": 1
+    }
+  },
+  {
     "id": 38,
     "kind": "street",
     "propertyId": "prop_38",
     "archetype": "start",
     "mode": "solo",
     "difficulty": 1,
-    "title": "Jalan Mangga",
-    "flavorText": "Properti doodle siap dibeli — kumpulkan satu grup warna untuk bangun rumah!",
+    "title": "Tokyo",
+    "flavorText": "A world-class street ready to own — complete a color set to build houses!",
     "params": {},
     "reward": {
       "money": 0,
@@ -672,13 +678,12 @@
   },
   {
     "id": 39,
-    "kind": "street",
-    "propertyId": "prop_39",
+    "kind": "tax",
     "archetype": "start",
     "mode": "solo",
     "difficulty": 1,
-    "title": "Jalan Salak",
-    "flavorText": "Properti doodle siap dibeli — kumpulkan satu grup warna untuk bangun rumah!",
+    "title": "LUXURY TAX",
+    "flavorText": "Tax season! Pay into the Free Parking pot.",
     "params": {},
     "reward": {
       "money": 0,
@@ -690,1070 +695,13 @@
   },
   {
     "id": 40,
-    "kind": "chest",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Kas Umum Doodle",
-    "flavorText": "Peti Kas Umum terbuka! Bisa bonus, bisa juga tagihan mengejutkan.",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 41,
-    "kind": "tax",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Kantor Pajak Mini",
-    "flavorText": "Musim pajak doodle! Bayar ke kas denda parkir bebas.",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 42,
-    "kind": "chance",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Rodah Kesempatan",
-    "flavorText": "Tarik satu kartu Kesempatan — untung atau rugi, siapa yang tahu!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 43,
-    "kind": "scenic",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Pojok Bengong",
-    "flavorText": "Pojok santai penuh cerita — kejadian kecil menanti!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 44,
-    "kind": "scenic",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Taman Santai",
-    "flavorText": "Pojok santai penuh cerita — kejadian kecil menanti!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 45,
-    "kind": "challenge",
-    "archetype": "tap_timing",
-    "mode": "solo",
-    "difficulty": 2,
-    "title": "Arena Tantangan!",
-    "flavorText": "Tunjukkan skillmu di arena doodle ini dan bawa pulang hadiah uang!",
-    "params": {},
-    "reward": {
-      "money": 500,
-      "bonusType": "none",
-      "bonusValue": 1
-    },
-    "penalty": {
-      "type": "retreat",
-      "value": 600
-    }
-  },
-  {
-    "id": 46,
-    "kind": "scenic",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Warung Bu Yanti",
-    "flavorText": "Pojok santai penuh cerita — kejadian kecil menanti!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 47,
-    "kind": "scenic",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Lapangan Upacara",
-    "flavorText": "Pojok santai penuh cerita — kejadian kecil menanti!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 48,
-    "kind": "scenic",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Kebun Raya",
-    "flavorText": "Pojok santai penuh cerita — kejadian kecil menanti!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 49,
-    "kind": "scenic",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Pasar Ikan",
-    "flavorText": "Pojok santai penuh cerita — kejadian kecil menanti!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 50,
-    "kind": "scenic",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Pabrik Permen",
-    "flavorText": "Pojok santai penuh cerita — kejadian kecil menanti!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 51,
-    "kind": "free_parking",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Warung Istirahat Rame",
-    "flavorText": "Mendarat di sini dan gundas seluruh isi kas denda!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 52,
     "kind": "street",
-    "propertyId": "prop_52",
+    "propertyId": "prop_40",
     "archetype": "start",
     "mode": "solo",
     "difficulty": 1,
-    "title": "Warung Rasa",
-    "flavorText": "Properti doodle siap dibeli — kumpulkan satu grup warna untuk bangun rumah!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 53,
-    "kind": "street",
-    "propertyId": "prop_53",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Warung Sambal",
-    "flavorText": "Properti doodle siap dibeli — kumpulkan satu grup warna untuk bangun rumah!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 54,
-    "kind": "chest",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Peti Harta Karun",
-    "flavorText": "Peti Kas Umum terbuka! Bisa bonus, bisa juga tagihan mengejutkan.",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 55,
-    "kind": "street",
-    "propertyId": "prop_55",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Warung Nasi",
-    "flavorText": "Properti doodle siap dibeli — kumpulkan satu grup warna untuk bangun rumah!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 56,
-    "kind": "street",
-    "propertyId": "prop_56",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Warung Es Teh",
-    "flavorText": "Properti doodle siap dibeli — kumpulkan satu grup warna untuk bangun rumah!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 57,
-    "kind": "chance",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Kartu Kejutan Kesempatan",
-    "flavorText": "Tarik satu kartu Kesempatan — untung atau rugi, siapa yang tahu!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 58,
-    "kind": "street",
-    "propertyId": "prop_58",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Blok Pisang",
-    "flavorText": "Properti doodle siap dibeli — kumpulkan satu grup warna untuk bangun rumah!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 59,
-    "kind": "street",
-    "propertyId": "prop_59",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Blok Nanas",
-    "flavorText": "Properti doodle siap dibeli — kumpulkan satu grup warna untuk bangun rumah!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 60,
-    "kind": "challenge",
-    "archetype": "quick_math",
-    "mode": "solo",
-    "difficulty": 3,
-    "title": "Arena Tantangan!",
-    "flavorText": "Tunjukkan skillmu di arena doodle ini dan bawa pulang hadiah uang!",
-    "params": {},
-    "reward": {
-      "money": 800,
-      "bonusType": "extra_dice",
-      "bonusValue": 1
-    },
-    "penalty": {
-      "type": "skip_turn",
-      "value": 1
-    }
-  },
-  {
-    "id": 61,
-    "kind": "rail",
-    "propertyId": "rail_61",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Stasiun Timur",
-    "flavorText": "Stasiun strategis: sewanya naik seiring jumlah stasiunmu!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 62,
-    "kind": "street",
-    "propertyId": "prop_62",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Blok Durian",
-    "flavorText": "Properti doodle siap dibeli — kumpulkan satu grup warna untuk bangun rumah!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 63,
-    "kind": "street",
-    "propertyId": "prop_63",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Blok Rambutan",
-    "flavorText": "Properti doodle siap dibeli — kumpulkan satu grup warna untuk bangun rumah!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 64,
-    "kind": "chest",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Kas Umum Doodle",
-    "flavorText": "Peti Kas Umum terbuka! Bisa bonus, bisa juga tagihan mengejutkan.",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 65,
-    "kind": "tax",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Kantor Pajak Mini",
-    "flavorText": "Musim pajak doodle! Bayar ke kas denda parkir bebas.",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 66,
-    "kind": "street",
-    "propertyId": "prop_66",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Hutan Cemara",
-    "flavorText": "Properti doodle siap dibeli — kumpulkan satu grup warna untuk bangun rumah!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 67,
-    "kind": "street",
-    "propertyId": "prop_67",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Hutan Bambu",
-    "flavorText": "Properti doodle siap dibeli — kumpulkan satu grup warna untuk bangun rumah!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 68,
-    "kind": "street",
-    "propertyId": "prop_68",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Hutan Pakis",
-    "flavorText": "Properti doodle siap dibeli — kumpulkan satu grup warna untuk bangun rumah!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 69,
-    "kind": "chance",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Kartu Kejutan Kesempatan",
-    "flavorText": "Tarik satu kartu Kesempatan — untung atau rugi, siapa yang tahu!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 70,
-    "kind": "street",
-    "propertyId": "prop_70",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Hutan Meranti",
-    "flavorText": "Properti doodle siap dibeli — kumpulkan satu grup warna untuk bangun rumah!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 71,
-    "kind": "challenge",
-    "archetype": "target_sum",
-    "mode": "solo",
-    "difficulty": 3,
-    "title": "Arena Duel Doodle",
-    "flavorText": "Tunjukkan skillmu di arena doodle ini dan bawa pulang hadiah uang!",
-    "params": {},
-    "reward": {
-      "money": 800,
-      "bonusType": "extra_dice",
-      "bonusValue": 1
-    },
-    "penalty": {
-      "type": "skip_turn",
-      "value": 1
-    }
-  },
-  {
-    "id": 72,
-    "kind": "scenic",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Studio Sketsa",
-    "flavorText": "Pojok santai penuh cerita — kejadian kecil menanti!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 73,
-    "kind": "scenic",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Pos Polisi",
-    "flavorText": "Pojok santai penuh cerita — kejadian kecil menanti!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 74,
-    "kind": "scenic",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Laundry Hoki",
-    "flavorText": "Pojok santai penuh cerita — kejadian kecil menanti!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 75,
-    "kind": "scenic",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Pendopo Kota",
-    "flavorText": "Pojok santai penuh cerita — kejadian kecil menanti!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 76,
-    "kind": "goto_jail",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Pos Polisi Doodle",
-    "flavorText": "Awas! Langsung meluncur ke penjara tanpa mendapat gaji!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 77,
-    "kind": "street",
-    "propertyId": "prop_77",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Pantai Karang",
-    "flavorText": "Properti doodle siap dibeli — kumpulkan satu grup warna untuk bangun rumah!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 78,
-    "kind": "street",
-    "propertyId": "prop_78",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Pantai Lagoon",
-    "flavorText": "Properti doodle siap dibeli — kumpulkan satu grup warna untuk bangun rumah!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 79,
-    "kind": "utility",
-    "propertyId": "util_79",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Kabel Internet",
-    "flavorText": "Perusahaan kota: sewa mengikuti hasil lemparan dadu!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 80,
-    "kind": "street",
-    "propertyId": "prop_80",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Pantai Ombak",
-    "flavorText": "Properti doodle siap dibeli — kumpulkan satu grup warna untuk bangun rumah!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 81,
-    "kind": "chest",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Peti Kas Lucu",
-    "flavorText": "Peti Kas Umum terbuka! Bisa bonus, bisa juga tagihan mengejutkan.",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 82,
-    "kind": "street",
-    "propertyId": "prop_82",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Pantai Senja",
-    "flavorText": "Properti doodle siap dibeli — kumpulkan satu grup warna untuk bangun rumah!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 83,
-    "kind": "chance",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Kesempatan Emas!",
-    "flavorText": "Tarik satu kartu Kesempatan — untung atau rugi, siapa yang tahu!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 84,
-    "kind": "street",
-    "propertyId": "prop_84",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Bukit Lavender",
-    "flavorText": "Properti doodle siap dibeli — kumpulkan satu grup warna untuk bangun rumah!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 85,
-    "kind": "street",
-    "propertyId": "prop_85",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Bukit Anggur",
-    "flavorText": "Properti doodle siap dibeli — kumpulkan satu grup warna untuk bangun rumah!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 86,
-    "kind": "challenge",
-    "archetype": "number_order",
-    "mode": "solo",
-    "difficulty": 4,
-    "title": "Arena Duel Doodle",
-    "flavorText": "Tunjukkan skillmu di arena doodle ini dan bawa pulang hadiah uang!",
-    "params": {},
-    "reward": {
-      "money": 1200,
-      "bonusType": "extra_dice",
-      "bonusValue": 1
-    },
-    "penalty": {
-      "type": "skip_turn",
-      "value": 1
-    }
-  },
-  {
-    "id": 87,
-    "kind": "street",
-    "propertyId": "prop_87",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Bukit Melati",
-    "flavorText": "Properti doodle siap dibeli — kumpulkan satu grup warna untuk bangun rumah!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 88,
-    "kind": "street",
-    "propertyId": "prop_88",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Bukit Timur",
-    "flavorText": "Properti doodle siap dibeli — kumpulkan satu grup warna untuk bangun rumah!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 89,
-    "kind": "utility",
-    "propertyId": "util_89",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Pom Gas Kota",
-    "flavorText": "Perusahaan kota: sewa mengikuti hasil lemparan dadu!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 90,
-    "kind": "chest",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Peti Harta Karun",
-    "flavorText": "Peti Kas Umum terbuka! Bisa bonus, bisa juga tagihan mengejutkan.",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 91,
-    "kind": "street",
-    "propertyId": "prop_91",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Kastil Awan",
-    "flavorText": "Properti doodle siap dibeli — kumpulkan satu grup warna untuk bangun rumah!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 92,
-    "kind": "tax",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Kantor Pajak Mini",
-    "flavorText": "Musim pajak doodle! Bayar ke kas denda parkir bebas.",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 93,
-    "kind": "street",
-    "propertyId": "prop_93",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Menara Pelangi",
-    "flavorText": "Properti doodle siap dibeli — kumpulkan satu grup warna untuk bangun rumah!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 94,
-    "kind": "challenge",
-    "archetype": "stroop_color",
-    "mode": "solo",
-    "difficulty": 4,
-    "title": "Panggung Minigame",
-    "flavorText": "Tunjukkan skillmu di arena doodle ini dan bawa pulang hadiah uang!",
-    "params": {},
-    "reward": {
-      "money": 1200,
-      "bonusType": "extra_dice",
-      "bonusValue": 1
-    },
-    "penalty": {
-      "type": "skip_turn",
-      "value": 1
-    }
-  },
-  {
-    "id": 95,
-    "kind": "chance",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Kesempatan Emas!",
-    "flavorText": "Tarik satu kartu Kesempatan — untung atau rugi, siapa yang tahu!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 96,
-    "kind": "street",
-    "propertyId": "prop_96",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Istana Kaca",
-    "flavorText": "Properti doodle siap dibeli — kumpulkan satu grup warna untuk bangun rumah!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 97,
-    "kind": "rail",
-    "propertyId": "rail_97",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Stasiun Barat",
-    "flavorText": "Stasiun strategis: sewanya naik seiring jumlah stasiunmu!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 98,
-    "kind": "street",
-    "propertyId": "prop_98",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Istana Mentari",
-    "flavorText": "Properti doodle siap dibeli — kumpulkan satu grup warna untuk bangun rumah!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 99,
-    "kind": "chance",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Kesempatan Emas!",
-    "flavorText": "Tarik satu kartu Kesempatan — untung atau rugi, siapa yang tahu!",
-    "params": {},
-    "reward": {
-      "money": 0,
-      "bonusType": "none"
-    },
-    "penalty": {
-      "type": "none"
-    }
-  },
-  {
-    "id": 100,
-    "kind": "scenic",
-    "archetype": "start",
-    "mode": "solo",
-    "difficulty": 1,
-    "title": "Rumah Bunga",
-    "flavorText": "Pojok santai penuh cerita — kejadian kecil menanti!",
+    "title": "Singapore",
+    "flavorText": "A world-class street ready to own — complete a color set to build houses!",
     "params": {},
     "reward": {
       "money": 0,

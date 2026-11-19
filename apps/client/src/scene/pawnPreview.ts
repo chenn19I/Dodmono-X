@@ -7,8 +7,18 @@ import { DOODLE_PALETTE, PLAYER_HEX_MAP } from './palette.js';
 function disposeObject3D(obj: THREE.Object3D): void {
   obj.traverse((child) => {
     const mesh = child as THREE.Mesh;
-    if (mesh.geometry) {
+    if (mesh.geometry && !mesh.geometry.userData?.shared) {
       mesh.geometry.dispose();
+    }
+    const mats = Array.isArray(mesh.material)
+      ? mesh.material
+      : mesh.material
+        ? [mesh.material]
+        : [];
+    for (const m of mats) {
+      if (m && !m.userData?.shared) {
+        m.dispose();
+      }
     }
   });
 }
@@ -72,13 +82,20 @@ export class PawnPreviewStage {
       rimLight.position.set(-3.5, 2.8, -3.5);
       this.scene.add(hemi, keyLight, rimLight);
 
-      // Cozy pastel sketchbook pedestal disc
+      // Cozy two-tier studio turntable pedestal with gold ring & floating stars
       const pedestal = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.68, 0.74, 0.14, 28),
+        new THREE.CylinderGeometry(0.68, 0.76, 0.14, 32),
         this.pedestalMat,
       );
       pedestal.position.y = -0.08;
       this.scene.add(pedestal);
+
+      const baseTier = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.78, 0.84, 0.08, 32),
+        new THREE.MeshToonMaterial({ color: '#FFF8E8' }),
+      );
+      baseTier.position.y = -0.17;
+      this.scene.add(baseTier);
 
       const rimRing = new THREE.Mesh(
         new THREE.TorusGeometry(0.7, 0.025, 10, 32),
@@ -87,6 +104,14 @@ export class PawnPreviewStage {
       rimRing.rotation.x = Math.PI / 2;
       rimRing.position.y = -0.01;
       this.scene.add(rimRing);
+
+      const goldRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.79, 0.018, 8, 32),
+        new THREE.MeshBasicMaterial({ color: DOODLE_PALETTE.yellow }),
+      );
+      goldRing.rotation.x = Math.PI / 2;
+      goldRing.position.y = -0.13;
+      this.scene.add(goldRing);
 
       container.innerHTML = '';
       container.appendChild(canvas);
@@ -122,6 +147,7 @@ export class PawnPreviewStage {
     const visual = buildPawnVisual('studio_preview', pawnId, colorId, this.outlineCtrl, 0, undefined, {
       accessory,
       showNameplate: false,
+      isolatedResources: true,
     });
     visual.root.position.set(0, 0, 0);
     visual.root.rotation.y = this.yaw;

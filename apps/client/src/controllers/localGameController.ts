@@ -550,13 +550,13 @@ export class LocalGameController implements GameSessionController {
           return;
         }
 
-        await this.resolveLandedTile();
+        await this.proceedAfterRoll();
       } catch (err) {
         this.busy = false;
         this.scene.cancelOptimisticDiceShake();
         if (!this.disposed) {
           this.callbacks.onStateChange(this.state);
-          this.callbacks.onError(err instanceof Error ? err.message : 'Gagal melempar dadu.');
+          this.callbacks.onError(err instanceof Error ? err.message : 'Failed to roll dice.');
         }
       }
     }, 360);
@@ -573,15 +573,34 @@ export class LocalGameController implements GameSessionController {
         this.callbacks.onStateChange(this.state);
         await this.callbacks.onEvents(chosen.events, this.state);
         if (this.disposed) return;
-        await this.resolveLandedTile();
+        await this.proceedAfterRoll();
       } catch (err) {
         this.busy = false;
         if (!this.disposed) {
           this.callbacks.onStateChange(this.state);
-          this.callbacks.onError(err instanceof Error ? err.message : 'Gagal memilih dadu.');
+          this.callbacks.onError(err instanceof Error ? err.message : 'Failed to choose dice.');
         }
       }
     })();
+  }
+
+  private async proceedAfterRoll(): Promise<void> {
+    if (this.disposed) return;
+    if (this.state.phase === 'GAME_OVER') {
+      this.busy = false;
+      this.callbacks.onStateChange(this.state);
+      return;
+    }
+    if (this.state.phase === 'TURN_END' || this.state.phase === 'EXTRA_ROLL') {
+      await this.advanceToNextTurn();
+      return;
+    }
+    if (this.state.phase === 'TILE_CHECK') {
+      await this.resolveLandedTile();
+      return;
+    }
+    this.busy = false;
+    this.callbacks.onStateChange(this.state);
   }
 
   private async resolveLandedTile(customTiles?: Tile[]): Promise<void> {
@@ -741,7 +760,7 @@ export class LocalGameController implements GameSessionController {
     }
 
     this.callbacks.onChallengeClose();
-    this.scene.setCameraMode('follow');
+    this.scene.setCameraMode(this.scene.getPreferredCameraMode());
     this.callbacks.onStateChange(this.state);
     await this.callbacks.onEvents(applied.events, this.state);
     if (this.disposed) return;
@@ -792,7 +811,7 @@ export class LocalGameController implements GameSessionController {
     });
     const started = startGame(init, Date.now() + 30_000);
     this.state = started.state;
-    this.scene.setCameraMode('follow');
+    this.scene.setCameraMode(this.scene.getPreferredCameraMode());
     this.scene.syncPlayersFromState(this.state);
     this.callbacks.onStateChange(this.state);
     void this.handleBeginTurn();
@@ -808,7 +827,7 @@ export class LocalGameController implements GameSessionController {
 
   public debugJumpToTile(tileId: number): void {
     if (this.disposed || this.busy) return;
-    const clamped = Math.max(1, Math.min(100, tileId));
+    const clamped = Math.max(1, Math.min(40, tileId));
     const activeId = this.state.turnOrder[this.state.currentTurnIndex];
     const active = this.state.players.find((p) => p.id === activeId)!;
     active.position = clamped;

@@ -593,7 +593,7 @@ export function applyItem(
       seq: nextSeq(state),
       playerId,
       item,
-      effectDescription: 'Asuransi Sewa aktif! 1 sewa berikutnya dibatalkan!',
+      effectDescription: 'Rent Insurance active! Your next rent charge is completely blocked!',
       shieldsDelta: 1,
     });
   } else if (item === 'golden_dice') {
@@ -603,7 +603,7 @@ export function applyItem(
       seq: nextSeq(state),
       playerId,
       item,
-      effectDescription: 'Dadu Emas siap! Lemparan berikutnya keluar 2 pasang dadu!',
+      effectDescription: 'Golden Dice ready! Roll 2 pairs next turn and choose the best one!',
     });
   } else if (item === 'brake') {
     active.activeBrake = true;
@@ -612,35 +612,49 @@ export function applyItem(
       seq: nextSeq(state),
       playerId,
       item,
-      effectDescription: 'Rem Mendadak aktif! Tiap dadu maksimal 3.',
+      effectDescription: 'Careful Brake active! Each die caps at 3 for precision landings.',
     });
   } else if (item === 'surprise') {
     const rng = deriveRng(state.matchSeed, state.eventSeq + 1, 'surprise');
     const roll = rng.nextInt(0, 3);
     if (roll === 0) {
-      const from = active.position;
-      const move = computeMove(from, 2, state.board.size);
-      active.position = move.to;
-      events.push({
-        type: 'ItemUsed',
-        seq: nextSeq(state),
-        playerId,
-        item,
-        effectDescription: 'Roket Mini! Pionmu melesat +2 petak ke depan!',
-      });
-      if (move.path.length > 0) {
+      if (active.jailTurns > 0) {
+        // Jailed players must stay inside Jail cell — grant a care package bonus instead.
+        active.money += 2000;
+        emitMoney(state, active, 2000, 'item', events);
         events.push({
-          type: 'PawnMoved',
+          type: 'ItemUsed',
           seq: nextSeq(state),
           playerId,
-          from,
-          to: move.to,
-          path: move.path,
-          bounced: false,
-          passedStart: move.passedStart,
-          reason: 'surprise',
+          item,
+          moneyDelta: 2000,
+          effectDescription: 'Jail Care Package! Received +$2,000 bonus cash!',
         });
-        if (move.passedStart) grantSalary(state, active, events);
+      } else {
+        const from = active.position;
+        const move = computeMove(from, 2, state.board.size);
+        active.position = move.to;
+        events.push({
+          type: 'ItemUsed',
+          seq: nextSeq(state),
+          playerId,
+          item,
+          effectDescription: 'Mini Rocket! Your pawn zooms +2 spaces forward!',
+        });
+        if (move.path.length > 0) {
+          events.push({
+            type: 'PawnMoved',
+            seq: nextSeq(state),
+            playerId,
+            from,
+            to: move.to,
+            path: move.path,
+            bounced: false,
+            passedStart: move.passedStart,
+            reason: 'surprise',
+          });
+          if (move.passedStart) grantSalary(state, active, events);
+        }
       }
     } else if (roll === 1) {
       active.money += 3000;
@@ -651,10 +665,12 @@ export function applyItem(
         playerId,
         item,
         moneyDelta: 3000,
-        effectDescription: 'Hujan Rupiah! Dapat +Rp3.000 gratis!',
+        effectDescription: 'Cash Rain! Collected +$3,000 bonus!',
       });
     } else if (roll === 2) {
-      const rivals = state.players.filter((p) => p.id !== playerId && !p.bankrupt && p.position !== START_TILE);
+      const rivals = state.players.filter(
+        (p) => p.id !== playerId && !p.bankrupt && p.position !== START_TILE && p.jailTurns === 0,
+      );
       if (rivals.length > 0) {
         rivals.sort((a, b) => b.position - a.position);
         const target = rivals[0];
@@ -666,7 +682,7 @@ export function applyItem(
           seq: nextSeq(state),
           playerId,
           item,
-          effectDescription: `Angin Iseng! ${target.name} tertiup mundur 1 petak!`,
+          effectDescription: `Gust of Wind! ${target.name} got blown back 1 space!`,
           targetPlayerId: target.id,
         });
         events.push({
@@ -689,7 +705,7 @@ export function applyItem(
           playerId,
           item,
           moneyDelta: 2000,
-          effectDescription: 'Angin Iseng tak kena siapa-siapa, dapat hiburan +Rp2.000!',
+          effectDescription: 'Gust missed all rivals — collected +$2,000 bonus instead!',
         });
       }
     } else {
@@ -699,7 +715,7 @@ export function applyItem(
         seq: nextSeq(state),
         playerId,
         item,
-        effectDescription: 'Kejutan! Muncul Asuransi Sewa cadangan!',
+        effectDescription: 'Lucky Surprise! Gained a backup Rent Insurance shield!',
         shieldsDelta: 1,
       });
     }
@@ -716,7 +732,7 @@ export function applyItem(
         item,
         targetPlayerId: target.id,
         moneyDelta: 1500,
-        effectDescription: `Magnet Rupiah menarik Rp1.500 dari ${target.name}!`,
+        effectDescription: `Cash Magnet pulled $1,500 from ${target.name}!`,
       });
     } else {
       active.money += 1500;
@@ -727,7 +743,7 @@ export function applyItem(
         playerId,
         item,
         moneyDelta: 1500,
-        effectDescription: 'Magnet Rupiah menemukan +Rp1.500 berkilau!',
+        effectDescription: 'Cash Magnet found +$1,500 shiny coins!',
       });
     }
   } else if (item === 'swap_turbo') {
@@ -737,7 +753,7 @@ export function applyItem(
       seq: nextSeq(state),
       playerId,
       item,
-      effectDescription: 'Sepatu Turbo aktif! +2 langkah ekstra pada lemparan berikutnya!',
+      effectDescription: 'Turbo Shoes active! +2 extra spaces on your next dice roll!',
     });
   } else if (item === 'star_multiplier') {
     active.activeDoubleMoney = true;
@@ -746,7 +762,7 @@ export function applyItem(
       seq: nextSeq(state),
       playerId,
       item,
-      effectDescription: 'Kupon Untung aktif! Hadiah uang tantangan giliran ini 2x lipat!',
+      effectDescription: 'Double Voucher active! Challenge cash rewards are 2x this turn!',
     });
   } else if (item === 'rival_brake') {
     const rivals = state.players
@@ -761,7 +777,7 @@ export function applyItem(
         playerId,
         item,
         targetPlayerId: target.id,
-        effectDescription: `Jebakan Rem dipasang ke ${target.name}! Dadu berikutnya maksimal 3!`,
+        effectDescription: `Brake Trap placed on ${target.name}! Their next dice cap at 3!`,
       });
     } else {
       active.money += 1500;
@@ -772,7 +788,7 @@ export function applyItem(
         playerId,
         item,
         moneyDelta: 1500,
-        effectDescription: 'Tidak ada lawan di papan, Jebakan Rem memberi +Rp1.500 bonus!',
+        effectDescription: 'No rivals left on board — Brake Trap converted to +$1,500 bonus!',
       });
     }
   }
@@ -980,11 +996,13 @@ function finalizeRollAndMove(
         }
         movePawnByDice(state, player, total, events, usedTurbo);
       } else {
+        state.pendingRoll = null;
         endTurn(state);
       }
       return;
     }
     // Still stuck in jail: turn ends without moving
+    state.pendingRoll = null;
     endTurn(state);
     return;
   }
@@ -994,6 +1012,7 @@ function finalizeRollAndMove(
     if (player.consecutiveDoubles >= 3) {
       // Speeding: go directly to jail, do not move
       sendToJail(state, player, 'doubles', events);
+      state.pendingRoll = null;
       endTurn(state);
       return;
     }
@@ -1215,10 +1234,11 @@ function applyCardEffect(
       break;
     }
     case 'moveTo': {
-      const target = ((effect.tileId - 1) % 100) + 1;
+      const size = state.board.size;
+      const target = ((effect.tileId - 1) % size) + 1;
       // Walk forward around the loop to the target
-      const distance = ((target - player.position) % 100) + 100;
-      const fwd = distance % 100;
+      const distance = ((target - player.position) % size) + size;
+      const fwd = distance % size;
       const res = movePlayerDirect(state, player, fwd, 'card', events);
       if (res.moved && depth < 2) {
         applyTileLanding(state, player, depth + 1, events, 1);
@@ -1227,14 +1247,15 @@ function applyCardEffect(
       break;
     }
     case 'moveNearestRail': {
+      const size = state.board.size;
       const pos = player.position;
       const sorted = [...RAIL_TILES].sort((a, b) => a - b);
       const next = sorted.find((t) => {
-        const dist = ((t - pos) % 100) + 100;
-        return dist % 100 > 0;
+        const dist = ((t - pos) % size) + size;
+        return dist % size > 0;
       }) ?? sorted[0];
-      const dist = ((next - pos) % 100) + 100;
-      const fwd = dist % 100;
+      const dist = ((next - pos) % size) + size;
+      const fwd = dist % size;
       const res = movePlayerDirect(state, player, fwd, 'card', events);
       if (res.moved && depth < 2) {
         // Double rent if the rail is owned
@@ -1244,14 +1265,15 @@ function applyCardEffect(
       break;
     }
     case 'moveNearestUtility': {
+      const size = state.board.size;
       const pos = player.position;
       const sorted = [...UTILITY_TILES].sort((a, b) => a - b);
       const next = sorted.find((t) => {
-        const dist = ((t - pos) % 100) + 100;
-        return dist % 100 > 0;
+        const dist = ((t - pos) % size) + size;
+        return dist % size > 0;
       }) ?? sorted[0];
-      const dist = ((next - pos) % 100) + 100;
-      const fwd = dist % 100;
+      const dist = ((next - pos) % size) + size;
+      const fwd = dist % size;
       const res = movePlayerDirect(state, player, fwd, 'card', events);
       if (res.moved && depth < 2) {
         applyTileLanding(state, player, depth + 1, events, 1);
@@ -2475,7 +2497,9 @@ export function payJailFine(inputState: GameState, playerId: string): StepResult
   active.money -= JAIL_FINE;
   emitMoney(state, active, -JAIL_FINE, 'jail', events);
   state.parkingPot += JAIL_FINE;
-  active.jailTurns = 0;  events.push({
+  active.jailTurns = 0;
+  active.consecutiveDoubles = 0;
+  events.push({
     type: 'ReleasedFromJail',
     seq: nextSeq(state),
     playerId,
@@ -2509,6 +2533,7 @@ export function useJailCard(inputState: GameState, playerId: string): StepResult
   const events: GameEvent[] = [];
   active.jailFreeCards -= 1;
   active.jailTurns = 0;
+  active.consecutiveDoubles = 0;
   events.push({
     type: 'ReleasedFromJail',
     seq: nextSeq(state),
@@ -2904,7 +2929,7 @@ export function nextTurn(inputState: GameState, turnDeadlineAt: number | null = 
         type: 'TurnSkipped',
         seq: nextSeq(state),
         playerId: candidate.id,
-        reason: 'Penalti lewat 1 giliran',
+        reason: 'Penalty: skip 1 turn',
       });
       attempts++;
       continue;

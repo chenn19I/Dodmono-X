@@ -29,20 +29,27 @@ export function getToonGradientMap(): THREE.DataTexture {
   return tex;
 }
 
+export interface DoodleToonMaterialOptions extends THREE.MeshToonMaterialParameters {
+  /** Force a unique, non-cached material instance (required for mutable/per-entity materials). */
+  unique?: boolean;
+}
+
 /**
  * Returns a cached or customized MeshToonMaterial without expensive per-frame
  * screen-space shader hooks, eliminating GPU shader swaps and shimmer.
  */
 export function createDoodleToonMaterial(
-  options: THREE.MeshToonMaterialParameters = {},
+  options: DoodleToonMaterialOptions = {},
 ): THREE.MeshToonMaterial {
+  const { unique, ...threeOptions } = options;
   const canCache =
-    !options.map &&
-    !options.transparent &&
-    options.opacity === undefined &&
-    options.side === undefined &&
-    options.emissive === undefined;
-  const key = canCache ? `col:${String(options.color ?? '#ffffff')}` : '';
+    !unique &&
+    !threeOptions.map &&
+    !threeOptions.transparent &&
+    threeOptions.opacity === undefined &&
+    threeOptions.side === undefined &&
+    threeOptions.emissive === undefined;
+  const key = canCache ? `col:${String(threeOptions.color ?? '#ffffff')}` : '';
 
   if (canCache && cachedMaterials.has(key)) {
     return cachedMaterials.get(key)!;
@@ -50,10 +57,11 @@ export function createDoodleToonMaterial(
 
   const mat = new THREE.MeshToonMaterial({
     gradientMap: getToonGradientMap(),
-    ...options,
+    ...threeOptions,
   });
 
   if (canCache) {
+    mat.userData.shared = true;
     cachedMaterials.set(key, mat);
   }
   return mat;
@@ -246,10 +254,18 @@ export function createCardDeckTopTexture(deck: 'chance' | 'chest'): THREE.Canvas
   const ctx = canvas.getContext('2d')!;
 
   const isChance = deck === 'chance';
-  ctx.fillStyle = isChance ? '#F7A1B8' : '#85C7F2';
+  const grad = ctx.createLinearGradient(0, 0, w, h);
+  if (isChance) {
+    grad.addColorStop(0, '#FFB5C8');
+    grad.addColorStop(1, '#F285A2');
+  } else {
+    grad.addColorStop(0, '#A5DCFF');
+    grad.addColorStop(1, '#6DBDF2');
+  }
+  ctx.fillStyle = grad;
   ctx.fillRect(0, 0, w, h);
 
-  // Cream card framing border & inner dashed gold/ink trim
+  // Cream card framing border & inner dashed ink trim
   ctx.strokeStyle = '#FFFDF7';
   ctx.lineWidth = 18;
   ctx.strokeRect(10, 10, w - 20, h - 20);
@@ -264,24 +280,64 @@ export function createCardDeckTopTexture(deck: 'chance' | 'chest'): THREE.Canvas
   ctx.strokeRect(32, 32, w - 64, h - 64);
   ctx.setLineDash([]);
 
-  // Center medallion
+  // Corner decorative diamonds
   ctx.fillStyle = '#FFF8E8';
+  for (const [dx, dy] of [
+    [48, 48],
+    [w - 48, 48],
+    [48, h - 48],
+    [w - 48, h - 48],
+  ]) {
+    ctx.beginPath();
+    ctx.moveTo(dx, dy - 10);
+    ctx.lineTo(dx + 10, dy);
+    ctx.lineTo(dx, dy + 10);
+    ctx.lineTo(dx - 10, dy);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Center medallion
+  ctx.fillStyle = '#FFFDF5';
   ctx.strokeStyle = DOODLE_PALETTE.ink;
   ctx.lineWidth = 6;
   ctx.beginPath();
-  ctx.arc(w / 2, h * 0.44, 54, 0, Math.PI * 2);
+  ctx.arc(w / 2, h * 0.43, 56, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = isChance ? '#C92A58' : '#1864AB';
-  ctx.font = 'bold 68px "Gaegu", "Patrick Hand", sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(isChance ? '?' : '▣', w / 2, h * 0.44);
+  if (isChance) {
+    ctx.fillStyle = '#C92A58';
+    ctx.font = 'bold 74px "Gaegu", "Patrick Hand", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('?', w / 2, h * 0.44);
+  } else {
+    // Draw a crisp treasure chest icon instead of box symbol
+    const cx = w / 2;
+    const cy = h * 0.44;
+    ctx.fillStyle = '#D98A3A';
+    ctx.strokeStyle = DOODLE_PALETTE.ink;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.roundRect(cx - 34, cy - 22, 68, 46, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#FFD166';
+    ctx.fillRect(cx - 34, cy - 4, 68, 10);
+    ctx.strokeRect(cx - 34, cy - 4, 68, 10);
+    ctx.fillStyle = '#FFE066';
+    ctx.beginPath();
+    ctx.roundRect(cx - 9, cy - 9, 18, 20, 4);
+    ctx.fill();
+    ctx.stroke();
+  }
 
   ctx.fillStyle = DOODLE_PALETTE.ink;
-  ctx.font = 'bold 34px "Patrick Hand", sans-serif';
-  ctx.fillText(isChance ? 'KESEMPATAN' : 'PETI KAS', w / 2, h * 0.78);
+  ctx.font = 'bold 34px "Patrick Hand", "Trebuchet MS", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(isChance ? 'CHANCE' : 'COMMUNITY CHEST', w / 2, h * 0.8);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -327,8 +383,8 @@ export function createPaperTableTexture(): THREE.CanvasTexture {
   ctx.lineTo(116, size);
   ctx.stroke();
 
-  // Outer perimeter track backing tray (±11.42 in 24.4-unit paper plane -> inset ~130px)
-  const outerMargin = 132;
+  // Outer perimeter track backing tray (±10.96 in 24.4-unit paper plane -> inset ~76px)
+  const outerMargin = 76;
   ctx.fillStyle = '#F7EFE0';
   ctx.strokeStyle = DOODLE_PALETTE.ink;
   ctx.lineWidth = 10;
@@ -337,10 +393,21 @@ export function createPaperTableTexture(): THREE.CanvasTexture {
   ctx.fill();
   ctx.stroke();
 
-  // Classic Monopoly Pale Mint Center Court (±9.74 inside 24.4 plane -> inset ~220px)
-  const courtInset = 224;
+  // Classic Monopoly Pale Mint Center Court (±9.04 inside 24.4 plane -> inset ~265px)
+  const courtInset = 265;
   const courtSpan = size - courtInset * 2;
-  ctx.fillStyle = '#DCF0D4';
+  // Subtle radial vignette warmth in center court
+  const courtGrad = ctx.createRadialGradient(
+    size / 2,
+    size / 2,
+    120,
+    size / 2,
+    size / 2,
+    courtSpan * 0.72,
+  );
+  courtGrad.addColorStop(0, '#E7F6DF');
+  courtGrad.addColorStop(1, '#CFE8C6');
+  ctx.fillStyle = courtGrad;
   ctx.beginPath();
   ctx.roundRect(courtInset, courtInset, courtSpan, courtSpan, 14);
   ctx.fill();
@@ -348,12 +415,30 @@ export function createPaperTableTexture(): THREE.CanvasTexture {
   ctx.lineWidth = 9;
   ctx.stroke();
 
-  // Inner subtle classic border frame
+  // Inner subtle classic double border frame + decorative corner flourishes
   ctx.strokeStyle = 'rgba(36, 34, 45, 0.28)';
   ctx.lineWidth = 4;
   ctx.strokeRect(courtInset + 22, courtInset + 22, courtSpan - 44, courtSpan - 44);
+  ctx.strokeStyle = 'rgba(36, 34, 45, 0.14)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(courtInset + 34, courtInset + 34, courtSpan - 68, courtSpan - 68);
 
-  // Diagonal dashed Community Chest deck slot (Top-Left of center court)
+  // Subtle decorative world compass lines in background of center court
+  ctx.save();
+  ctx.translate(size / 2, size / 2);
+  ctx.strokeStyle = 'rgba(36, 34, 45, 0.08)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(0, 0, 510, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([12, 12]);
+  ctx.beginPath();
+  ctx.arc(0, 0, 465, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+
+  // Diagonal dashed Community Chest & Chance deck slots
   const drawDeckSlot = (cx: number, cy: number, fill: string, tag: string, title: string) => {
     ctx.save();
     ctx.translate(cx, cy);
@@ -363,7 +448,7 @@ export function createPaperTableTexture(): THREE.CanvasTexture {
     ctx.lineWidth = 6;
     ctx.setLineDash([16, 10]);
     ctx.beginPath();
-    ctx.roundRect(-165, -108, 330, 216, 20);
+    ctx.roundRect(-170, -110, 340, 220, 20);
     ctx.fill();
     ctx.stroke();
     ctx.setLineDash([]);
@@ -373,13 +458,13 @@ export function createPaperTableTexture(): THREE.CanvasTexture {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(tag, 0, -24);
-    ctx.font = 'bold 34px "Patrick Hand", "Comic Sans MS", sans-serif';
-    ctx.fillText(title, 0, 38);
+    ctx.font = 'bold 30px "Patrick Hand", "Comic Sans MS", sans-serif';
+    ctx.fillText(title, 0, 40);
     ctx.restore();
   };
 
-  drawDeckSlot(size * 0.305, size * 0.305, 'rgba(124, 198, 254, 0.26)', '▣', 'PETI KAS');
-  drawDeckSlot(size * 0.695, size * 0.695, 'rgba(255, 143, 177, 0.28)', '?', 'KESEMPATAN');
+  drawDeckSlot(size * 0.305, size * 0.305, 'rgba(124, 198, 254, 0.28)', '★', 'COMMUNITY CHEST');
+  drawDeckSlot(size * 0.695, size * 0.695, 'rgba(255, 143, 177, 0.28)', '?', 'CHANCE');
 
   // Classic diagonal red Monopoly ribbon crest at exact center
   ctx.save();
@@ -387,9 +472,9 @@ export function createPaperTableTexture(): THREE.CanvasTexture {
   ctx.rotate(-Math.PI / 4);
 
   // Soft drop shadow under ribbon
-  ctx.fillStyle = 'rgba(36, 34, 45, 0.18)';
+  ctx.fillStyle = 'rgba(36, 34, 45, 0.2)';
   ctx.beginPath();
-  ctx.roundRect(-390 + 12, -102 + 14, 780, 204, 24);
+  ctx.roundRect(-400 + 12, -108 + 14, 800, 216, 26);
   ctx.fill();
 
   // Cream outer ribbon plaque + crimson inner banner
@@ -397,13 +482,13 @@ export function createPaperTableTexture(): THREE.CanvasTexture {
   ctx.strokeStyle = DOODLE_PALETTE.ink;
   ctx.lineWidth = 10;
   ctx.beginPath();
-  ctx.roundRect(-390, -102, 780, 204, 24);
+  ctx.roundRect(-400, -108, 800, 216, 26);
   ctx.fill();
   ctx.stroke();
 
   ctx.fillStyle = '#E63946';
   ctx.beginPath();
-  ctx.roundRect(-370, -82, 740, 164, 16);
+  ctx.roundRect(-380, -88, 760, 176, 18);
   ctx.fill();
   ctx.strokeStyle = DOODLE_PALETTE.ink;
   ctx.lineWidth = 6;
@@ -413,15 +498,15 @@ export function createPaperTableTexture(): THREE.CanvasTexture {
   ctx.strokeStyle = DOODLE_PALETTE.ink;
   ctx.lineWidth = 12;
   ctx.lineJoin = 'round';
-  ctx.font = 'bold 110px "Gaegu", "Patrick Hand", "Comic Sans MS", cursive';
+  ctx.font = 'bold 112px "Gaegu", "Patrick Hand", "Comic Sans MS", cursive';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.strokeText('DODMONO', 0, -10);
-  ctx.fillText('DODMONO', 0, -10);
+  ctx.strokeText('DODMONO', 0, -12);
+  ctx.fillText('DODMONO', 0, -12);
 
   ctx.fillStyle = '#FFE066';
   ctx.font = 'bold 28px "Patrick Hand", "Comic Sans MS", sans-serif';
-  ctx.fillText('★ MONOPOLI KLASIK 3D ★', 0, 56);
+  ctx.fillText('★ CLASSIC 3D MONOPOLY ★', 0, 56);
   ctx.restore();
 
   const tex = new THREE.CanvasTexture(canvas);

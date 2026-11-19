@@ -11,9 +11,9 @@ function renderStartupError(uiRoot: HTMLElement | null, error: unknown): void {
     <div class="boot-fallback" style="pointer-events:auto;">
       <div class="boot-fallback-card">
         <div class="boot-fallback-title">DodMono</div>
-        <p style="margin:6px 0 12px;">Ups, gagal menyiapkan tampilan 3D di browser ini.</p>
+        <p style="margin:6px 0 12px;">Oops, failed to initialize the 3D tabletop view in this browser.</p>
         <pre style="text-align:left;font-size:0.78rem;background:#fff;border:2px solid #24222D;border-radius:12px;padding:8px;overflow:auto;max-height:110px;">${safeMsg}</pre>
-        <button id="btn-boot-retry" class="doodle-btn doodle-btn-primary" style="margin-top:10px;width:100%;">Muat Ulang</button>
+        <button id="btn-boot-retry" class="doodle-btn doodle-btn-primary" style="margin-top:10px;width:100%;">Reload</button>
       </div>
     </div>
   `;

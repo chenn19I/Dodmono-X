@@ -458,4 +458,41 @@ describe('RoomManager multiplayer logic', () => {
       ).toBeUndefined();
     }
   });
+
+  it('advances turn cleanly without stalling when a jailed player fails to roll doubles or rolls triple doubles', () => {
+    const { mgr } = createTestHarness({ allowDebugDice: true });
+    const created = mgr.createRoom('s1', {
+      playerName: 'Alice',
+      pawn: 'kucing',
+      color: 'pink',
+    });
+    const j2 = mgr.joinRoom('s2', {
+      roomCode: created.roomCode,
+      playerName: 'Bob',
+      pawn: 'panda',
+      color: 'biru',
+    });
+    mgr.setPlayerReady('s2', true);
+    mgr.startRoomGame('s1', 777123);
+
+    const liveRoom = mgr.getRoom(created.roomCode)!;
+    // Put active player (p1) into Jail with 3 turns remaining
+    liveRoom.state!.players[0].position = 11;
+    liveRoom.state!.players[0].jailTurns = 3;
+
+    // Roll non-doubles (3 -> [1, 2]): stays in Jail, must advance cleanly to p2's TURN_BEGIN
+    mgr.roll('s1', [1, 2]);
+    expect(liveRoom.state!.phase).toBe('TURN_BEGIN');
+    expect(liveRoom.state!.turnOrder[liveRoom.state!.currentTurnIndex]).toBe(j2.playerId);
+    expect(liveRoom.state!.players[0].jailTurns).toBe(2);
+    expect(liveRoom.state!.players[0].position).toBe(11);
+
+    // Put p2 at 2 consecutive doubles and roll a 3rd double ([4, 4]) -> sent to Jail & advances cleanly to p1
+    liveRoom.state!.players[1].consecutiveDoubles = 2;
+    mgr.roll('s2', [4, 4]);
+    expect(liveRoom.state!.phase).toBe('TURN_BEGIN');
+    expect(liveRoom.state!.turnOrder[liveRoom.state!.currentTurnIndex]).toBe(created.playerId);
+    expect(liveRoom.state!.players[1].jailTurns).toBe(3);
+    expect(liveRoom.state!.players[1].position).toBe(11);
+  });
 });

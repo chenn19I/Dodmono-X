@@ -104,7 +104,7 @@ export function buildDiceVisual(outlineCtrl: DoodleOutlineController, isGolden =
   // Assign values: +X: 3, -X: 4, +Y: 1, -Y: 6, +Z: 2, -Z: 5 (opposite faces sum to 7!)
   const faceValues = [3, 4, 1, 6, 2, 5];
   const materials = faceValues.map((v) =>
-    createDoodleToonMaterial({ map: createDieFaceTexture(v, isGolden) }),
+    createDoodleToonMaterial({ map: createDieFaceTexture(v, isGolden), unique: true }),
   );
 
   const mesh = new THREE.Mesh(geo, materials);

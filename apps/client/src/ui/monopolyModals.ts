@@ -27,7 +27,7 @@ import {
   type PlayerColorId,
   type PropertyDef,
 } from '@doodle-dash/shared';
-import { renderItemSvg, renderPawnAvatarSvg, renderUiIconSvg } from '../challenges/doodleIcons.js';
+import { renderCountryFlagSvg, renderItemSvg, renderPawnAvatarSvg, renderUiIconSvg } from '../challenges/doodleIcons.js';
 import { getItemMeta, getTileKindLabel, type AppLanguage } from '../i18n/translations.js';
 
 export interface TradeDraftState {
@@ -55,13 +55,13 @@ function groupHasAnyHouses(state: GameState, prop: PropertyDef): boolean {
   return getPropertiesInGroup(prop.groupId).some((p) => (state.properties[p.tileId]?.houses ?? 0) > 0);
 }
 
-function renderDeedHeaderColor(prop: PropertyDef): { bg: string; badge: string } {
+function renderDeedHeaderColor(prop: PropertyDef, en = false): { bg: string; badge: string } {
   if (prop.kind === 'street' && prop.groupId) {
     const g = PROPERTY_GROUPS[prop.groupId];
-    return { bg: g?.hex ?? '#B69CFF', badge: g?.name ?? 'Properti' };
+    return { bg: g?.hex ?? '#B69CFF', badge: g?.name ?? (en ? 'Property' : 'Properti') };
   }
-  if (prop.kind === 'rail') return { bg: '#7CC6FE', badge: 'Stasiun Kereta' };
-  return { bg: '#FFD166', badge: 'Perusahaan Utilitas' };
+  if (prop.kind === 'rail') return { bg: '#7CC6FE', badge: en ? 'Station' : 'Stasiun Kereta' };
+  return { bg: '#FFD166', badge: en ? 'Utility' : 'Perusahaan Utilitas' };
 }
 
 function renderDeedRentTable(prop: PropertyDef, en: boolean, activeTier = -1): string {
@@ -75,11 +75,11 @@ function renderDeedRentTable(prop: PropertyDef, en: boolean, activeTier = -1): s
       <div class="deed-rent-table classic-deed-frame tabular-num">
         <div class="${tierCls(0)}"><span>${en ? 'Base Rent' : 'Sewa Dasar'}</span><b>${formatMoney(t[0])}</b></div>
         <div class="${tierCls(1)}"><span>${en ? 'Full Color Set (2x)' : '1 Grup Penuh (2x)'}</span><b>${formatMoney(t[0] * 2)}</b></div>
-        <div class="${tierCls(2)}"><span class="ui-ico-row">${pips(1)} <span>${en ? '1 House' : '1 Rumah'}</span></span><b>${formatMoney(t[1])}</b></div>
-        <div class="${tierCls(3)}"><span class="ui-ico-row">${pips(2)} <span>${en ? '2 Houses' : '2 Rumah'}</span></span><b>${formatMoney(t[2])}</b></div>
-        <div class="${tierCls(4)}"><span class="ui-ico-row">${pips(3)} <span>${en ? '3 Houses' : '3 Rumah'}</span></span><b>${formatMoney(t[3])}</b></div>
-        <div class="${tierCls(5)}"><span class="ui-ico-row">${pips(4)} <span>${en ? '4 Houses' : '4 Rumah'}</span></span><b>${formatMoney(t[4])}</b></div>
-        <div class="${tierCls(6, 'is-hotel')}"><span class="ui-ico-row"><span class="deed-level-pill is-hotel">HOTEL</span> <span>${en ? 'Hotel' : 'Hotel'}</span></span><b>${formatMoney(t[5])}</b></div>
+        <div class="${tierCls(2)}"><span class="ui-ico-row">${pips(1)} <span>${en ? 'Lv.1 Cottage' : 'Lv.1 Rumah Kecil'}</span></span><b>${formatMoney(t[1])}</b></div>
+        <div class="${tierCls(3)}"><span class="ui-ico-row">${pips(2)} <span>${en ? 'Lv.2 Duplex Villa' : 'Lv.2 Vila Duplex'}</span></span><b>${formatMoney(t[2])}</b></div>
+        <div class="${tierCls(4)}"><span class="ui-ico-row">${pips(3)} <span>${en ? 'Lv.3 Townhouse' : 'Lv.3 Ruko 3 Lantai'}</span></span><b>${formatMoney(t[3])}</b></div>
+        <div class="${tierCls(5)}"><span class="ui-ico-row">${pips(4)} <span>${en ? 'Lv.4 Skyscraper' : 'Lv.4 Gedung Tinggi'}</span></span><b>${formatMoney(t[4])}</b></div>
+        <div class="${tierCls(6, 'is-hotel')}"><span class="ui-ico-row"><span class="deed-level-pill is-hotel">HOTEL</span> <span>${en ? 'Lv.5 Grand Hotel' : 'Lv.5 Hotel Megah'}</span></span><b>${formatMoney(t[5])}</b></div>
         <div class="deed-rent-meta">
           <span>${en ? 'Build Cost' : 'Biaya Rumah'}: <b>${formatMoney(prop.houseCost ?? 0)}</b></span>
           <span>${en ? 'Mortgage' : 'Hipotek'}: <b>${formatMoney(Math.floor(prop.price / 2))}</b></span>
@@ -103,8 +103,6 @@ function renderDeedRentTable(prop: PropertyDef, en: boolean, activeTier = -1): s
     <div class="deed-rent-table classic-deed-frame tabular-num">
       <div class="${tierCls(1)}"><span>⚡ 1 ${en ? 'Utility' : 'Perusahaan'}</span><b>40× ${en ? 'Dice' : 'Dadu'}</b></div>
       <div class="${tierCls(2)}"><span>⚡ 2 ${en ? 'Utilities' : 'Perusahaan'}</span><b>100× ${en ? 'Dice' : 'Dadu'}</b></div>
-      <div class="${tierCls(3)}"><span>⚡ 3 ${en ? 'Utilities' : 'Perusahaan'}</span><b>160× ${en ? 'Dice' : 'Dadu'}</b></div>
-      <div class="${tierCls(4, 'is-hotel')}"><span>⚡ 4 ${en ? 'Utilities' : 'Perusahaan'}</span><b>220× ${en ? 'Dice' : 'Dadu'}</b></div>
       <div class="deed-rent-meta"><span>${en ? 'Mortgage' : 'Hipotek'}: <b>${formatMoney(Math.floor(prop.price / 2))}</b></span></div>
     </div>
   `;
@@ -125,7 +123,7 @@ export function renderBuyDecisionModal(
   if (!prop) return '';
 
   const en = lang === 'en';
-  const { bg, badge } = renderDeedHeaderColor(prop);
+  const { bg, badge } = renderDeedHeaderColor(prop, en);
   const canAfford = buyer.money >= prop.price;
   const groupOwned = prop.groupId
     ? getPropertiesInGroup(prop.groupId).filter((g) => state.properties[g.tileId]?.ownerId === buyer.id).length
@@ -137,7 +135,8 @@ export function renderBuyDecisionModal(
       <div class="doodle-card menu-box setup-card-compact stagger-item monopoly-deed-modal">
         <div class="deed-banner" style="background:${bg}">
           <span class="deed-kicker">${escapeHtml(badge)} • ${en ? 'Tile' : 'Petak'} #${prop.tileId}</span>
-          <h2 class="deed-title">${escapeHtml(prop.name)}</h2>
+          <h2 class="deed-title deed-title-with-flag">${renderCountryFlagSvg(prop.countryCode, 26, 17)}<span>${escapeHtml(prop.name)}</span></h2>
+          ${prop.country ? `<span class="deed-country-sub">${escapeHtml(prop.country)}</span>` : ''}
         </div>
         ${
           prop.groupId
@@ -174,7 +173,7 @@ export function renderAuctionModal(
   if (!prop) return '';
 
   const en = lang === 'en';
-  const { bg, badge } = renderDeedHeaderColor(prop);
+  const { bg, badge } = renderDeedHeaderColor(prop, en);
   const leader = auc.currentLeaderId ? state.players.find((p) => p.id === auc.currentLeaderId) : null;
   const actor = state.players.find((p) => p.id === auc.nextActorId);
   const me = localPlayerId ? state.players.find((p) => p.id === localPlayerId) : null;
@@ -188,7 +187,8 @@ export function renderAuctionModal(
       <div class="doodle-card menu-box setup-card-compact stagger-item monopoly-deed-modal">
         <div class="deed-banner" style="background:${bg}">
           <span class="deed-kicker">🔨 ${en ? 'LIVE AUCTION' : 'LELANG LANGSUNG'} • ${escapeHtml(badge)}</span>
-          <h2 class="deed-title">${escapeHtml(prop.name)} (#${prop.tileId})</h2>
+          <h2 class="deed-title deed-title-with-flag">${renderCountryFlagSvg(prop.countryCode, 24, 16)}<span>${escapeHtml(prop.name)} (#${prop.tileId})</span></h2>
+          ${prop.country ? `<span class="deed-country-sub">${escapeHtml(prop.country)}</span>` : ''}
         </div>
 
         <div class="auction-status-box tabular-num">
@@ -388,7 +388,7 @@ export function renderTradeComposerModal(
               <div class="trade-cash-btns">
                 <button class="doodle-btn" data-trade-cash="offer:200">+200</button>
                 <button class="doodle-btn" data-trade-cash="offer:500">+500</button>
-                <button class="doodle-btn" data-trade-cash="offer:1000">+1rb</button>
+                <button class="doodle-btn" data-trade-cash="offer:1000">${en ? '+1K' : '+1rb'}</button>
                 <button class="doodle-btn" data-trade-cash="offer:0">0</button>
               </div>
             </div>
@@ -409,7 +409,7 @@ export function renderTradeComposerModal(
               <div class="trade-cash-btns">
                 <button class="doodle-btn" data-trade-cash="request:200">+200</button>
                 <button class="doodle-btn" data-trade-cash="request:500">+500</button>
-                <button class="doodle-btn" data-trade-cash="request:1000">+1rb</button>
+                <button class="doodle-btn" data-trade-cash="request:1000">${en ? '+1K' : '+1rb'}</button>
                 <button class="doodle-btn" data-trade-cash="request:0">0</button>
               </div>
             </div>
@@ -454,7 +454,7 @@ export function renderTacticalShopModal(
         <div class="studio-header">
           <div>
             <h2 class="modal-heading" style="margin:0">${renderUiIconSvg('shop', 20)} <span>${en ? 'Doodle Tactical Shop' : 'Toko Item Doodle'}</span></h2>
-            <small class="tabular-num">${en ? 'Cash' : 'Tunai'}: <b>${formatMoney(me.money)}</b> • ${en ? 'Bag' : 'Tas'}: <b>${me.items.length}/2</b>${me.pawn === 'dino' ? (en ? ' • Dino -Rp1K Discount!' : ' • Diskon Dino -Rp1K!') : ''}</small>
+            <small class="tabular-num">${en ? 'Cash' : 'Tunai'}: <b>${formatMoney(me.money)}</b> • ${en ? 'Bag' : 'Tas'}: <b>${me.items.length}/2</b>${me.pawn === 'dino' ? (en ? ' • Dino -$1K Discount!' : ' • Diskon Dino -$1K!') : ''}</small>
           </div>
           <button class="doodle-btn" id="btn-close-shop" style="min-height:36px;padding:4px 10px">✕</button>
         </div>
@@ -710,7 +710,7 @@ export function renderPortfolioModal(
             : `<div class="portfolio-board-scroll">
                  ${renderTycoonLeaderboard()}
                  <div class="portfolio-board-map">
-                   <div class="portfolio-sec-label">${en ? '10 Classic Color Districts (Click tile to inspect)' : '10 Distrik Warna Klasik (Klik petak)'}</div>
+                   <div class="portfolio-sec-label">${en ? '8 Classic Color Districts (Click tile to inspect)' : '8 Distrik Warna Klasik (Klik petak)'}</div>
                    <div class="portfolio-groups-grid">
                      ${Object.values(PROPERTY_GROUPS)
                        .map((g) => {
@@ -764,7 +764,7 @@ export function renderTileInspectorModal(
   let titleText = scenicName ?? headerBadge;
 
   if (prop) {
-    const hdr = renderDeedHeaderColor(prop);
+    const hdr = renderDeedHeaderColor(prop, en);
     headerBg = hdr.bg;
     headerBadge = hdr.badge;
     titleText = prop.name;
@@ -813,7 +813,8 @@ export function renderTileInspectorModal(
       <div class="doodle-card menu-box setup-card-compact stagger-item monopoly-deed-modal">
         <div class="deed-banner" style="background:${headerBg}">
           <span class="deed-kicker">${escapeHtml(headerBadge)} • ${en ? 'Tile' : 'Petak'} #${tileId}</span>
-          <h2 class="deed-title">${escapeHtml(titleText)}</h2>
+          <h2 class="deed-title deed-title-with-flag">${prop ? renderCountryFlagSvg(prop.countryCode, 26, 17) : ''}<span>${escapeHtml(titleText)}</span></h2>
+          ${prop?.country ? `<span class="deed-country-sub">${escapeHtml(prop.country)}</span>` : ''}
         </div>
 
         ${
@@ -843,11 +844,11 @@ export function renderTileInspectorModal(
                      : tile?.kind === 'free_parking'
                        ? `${en ? 'Current Pot' : 'Pot Parkir Saat Ini'}: <b>${formatMoney(state.parkingPot)}</b>`
                        : tile?.kind === 'jail'
-                         ? en ? 'Jailed players roll doubles or pay Rp1,000 fine.' : 'Pemain dipenjara melempar dadu kembar atau bayar denda Rp1.000.'
+                         ? en ? 'Jailed players roll doubles, use a Jail-Free card, or pay $1,000 bail.' : 'Pemain dipenjara lempar dadu kembar, pakai kartu bebas, atau bayar jaminan $1.000.'
                          : tile?.kind === 'goto_jail'
-                           ? en ? 'Sends landing pawn straight to Tile 26 (Jail).' : 'Mengirim pion langsung ke Penjara di petak 26.'
+                           ? en ? 'Sends landing pawn straight to Tile 11 (Jail) without collecting salary.' : 'Mengirim pion langsung ke Penjara di petak 11 tanpa gaji.'
                            : tile?.kind === 'start'
-                             ? en ? 'Pass or land here to collect Rp2,000 salary!' : 'Lewati atau mendarat di sini untuk gaji Rp2.000!'
+                             ? en ? 'Pass or land here to collect $2,000 salary!' : 'Lewati atau mendarat di sini untuk gaji $2.000!'
                              : tile?.kind === 'challenge'
                                ? en ? 'Triggers a 24+ mini-game arena duel or solo challenge!' : 'Memicu arena mini-game seru berhadiah uang & bonus!'
                                : escapeHtml(headerBadge)

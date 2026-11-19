@@ -960,11 +960,31 @@ export class RoomManager {
   }
 
   private proceedAfterMove(room: RoomInstance): void {
-    if (!room.state || room.state.phase !== 'TILE_CHECK') return;
+    if (!room.state) return;
+
+    if (room.state.phase === 'GAME_OVER') {
+      this.clearRoomTimers(room);
+      return;
+    }
+
+    if (room.state.phase === 'TURN_END' || room.state.phase === 'EXTRA_ROLL') {
+      const nxt = nextTurn(room.state, Date.now() + this.turnTimeoutMs);
+      room.state = nxt.state;
+      this.emitGameEvents(room, nxt.events);
+      this.scheduleTurnActions(room);
+      return;
+    }
+
+    if (room.state.phase !== 'TILE_CHECK') return;
 
     const tileRes = resolveTile(room.state, TILES, Date.now());
     room.state = tileRes.state;
     this.emitGameEvents(room, tileRes.events);
+
+    if (room.state.phase === 'GAME_OVER') {
+      this.clearRoomTimers(room);
+      return;
+    }
 
     if (room.state.phase === 'CHALLENGE' && room.state.activeChallenge) {
       const challenge = room.state.activeChallenge;

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { BOARD_SIZE } from './content/monopolyData.js';
 import {
   USERNAME_POLICY_ERROR,
   isUsernameAllowed,
@@ -131,7 +132,7 @@ export const ChallengeInputLogSchema = z.object({
 });
 
 export const ChallengeSubmitSchema = z.object({
-  tileId: z.number().int().min(1).max(100),
+  tileId: z.number().int().min(1).max(BOARD_SIZE),
   claimedSuccess: z.boolean(),
   score: z.number().finite().min(0).max(5000),
   inputLog: ChallengeInputLogSchema,
@@ -150,7 +151,7 @@ export const ItemBuySchema = z.object({
 });
 
 export const BuyPropertySchema = z.object({
-  tileId: z.number().int().min(1).max(100),
+  tileId: z.number().int().min(1).max(BOARD_SIZE),
   buy: z.boolean(),
 });
 
@@ -161,7 +162,7 @@ export const AuctionBidSchema = z.object({
 export const AuctionPassSchema = z.object({});
 
 export const BuildHouseSchema = z.object({
-  tileId: z.number().int().min(1).max(100),
+  tileId: z.number().int().min(1).max(BOARD_SIZE),
 });
 
 export const BuildGroupSchema = z.object({
@@ -169,15 +170,15 @@ export const BuildGroupSchema = z.object({
 });
 
 export const SellHouseSchema = z.object({
-  tileId: z.number().int().min(1).max(100),
+  tileId: z.number().int().min(1).max(BOARD_SIZE),
 });
 
 export const MortgageSchema = z.object({
-  tileId: z.number().int().min(1).max(100),
+  tileId: z.number().int().min(1).max(BOARD_SIZE),
 });
 
 export const UnmortgageSchema = z.object({
-  tileId: z.number().int().min(1).max(100),
+  tileId: z.number().int().min(1).max(BOARD_SIZE),
 });
 
 export const JailPaySchema = z.object({});
@@ -187,10 +188,10 @@ export const JailCardSchema = z.object({});
 export const TradeProposeSchema = z.object({
   targetId: z.string().min(1).max(64),
   offerCash: z.number().int().min(0).max(1_000_000),
-  offerTiles: z.array(z.number().int().min(1).max(100)).max(24),
+  offerTiles: z.array(z.number().int().min(1).max(BOARD_SIZE)).max(24),
   offerJailCards: z.number().int().min(0).max(5).default(0),
   requestCash: z.number().int().min(0).max(1_000_000),
-  requestTiles: z.array(z.number().int().min(1).max(100)).max(24),
+  requestTiles: z.array(z.number().int().min(1).max(BOARD_SIZE)).max(24),
   requestJailCards: z.number().int().min(0).max(5).default(0),
 });
 

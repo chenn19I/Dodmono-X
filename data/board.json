@@ -1,45 +1,45 @@
 {
-    "size":  100,
-    "gridWidth":  10,
-    "gridHeight":  10,
-    "zones":  [
-                  {
-                      "id":  "taman_permen",
-                      "name":  "Taman Permen",
-                      "startTile":  1,
-                      "endTile":  25,
-                      "accentColor":  "#FF8FB1",
-                      "secondaryColor":  "#FFD166",
-                      "description":  "Kotak manis penuh lolipop dan kue doodle!"
-                  },
-                  {
-                      "id":  "hutan_ngantuk",
-                      "name":  "Hutan Ngantuk",
-                      "startTile":  26,
-                      "endTile":  50,
-                      "accentColor":  "#6EE7B7",
-                      "secondaryColor":  "#FFD166",
-                      "description":  "Pohon menguap, jamur gemas, dan tupai tidur."
-                  },
-                  {
-                      "id":  "gunung_es",
-                      "name":  "Gunung Es Cemong",
-                      "startTile":  51,
-                      "endTile":  75,
-                      "accentColor":  "#7CC6FE",
-                      "secondaryColor":  "#B69CFF",
-                      "description":  "Licin-licin dingin tapi tetep ceria!"
-                  },
-                  {
-                      "id":  "kastil_awan",
-                      "name":  "Kastil Awan",
-                      "startTile":  76,
-                      "endTile":  100,
-                      "accentColor":  "#B69CFF",
-                      "secondaryColor":  "#FF9F5A",
-                      "description":  "Menara langit menuju takhta Bos Doodle!"
-                  }
-              ],
+    "size":  40,
+    "gridWidth":  11,
+    "gridHeight":  11,
+    "zones": [
+        {
+            "id": "taman_permen",
+            "name": "Southeast Asia",
+            "startTile": 1,
+            "endTile": 10,
+            "accentColor": "#FF8FB1",
+            "secondaryColor": "#FFD166",
+            "description": "Indonesia, Thailand, Vietnam & Tokyo Station!"
+        },
+        {
+            "id": "hutan_ngantuk",
+            "name": "Asia & Middle East",
+            "startTile": 11,
+            "endTile": 20,
+            "accentColor": "#6EE7B7",
+            "secondaryColor": "#FFD166",
+            "description": "Jakarta, Manila, Kuala Lumpur, Electric Co., Dubai & Cairo!"
+        },
+        {
+            "id": "gunung_es",
+            "name": "European Capitals",
+            "startTile": 21,
+            "endTile": 30,
+            "accentColor": "#7CC6FE",
+            "secondaryColor": "#B69CFF",
+            "description": "Rome, Paris, London, Berlin, Madrid & Water Works!"
+        },
+        {
+            "id": "kastil_awan",
+            "name": "Global Elite",
+            "startTile": 31,
+            "endTile": 40,
+            "accentColor": "#B69CFF",
+            "secondaryColor": "#FF9F5A",
+            "description": "New York, Toronto, Tokyo & Singapore high-rent skyline!"
+        }
+    ],
     "ladders":  [
 
                 ],

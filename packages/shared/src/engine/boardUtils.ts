@@ -22,9 +22,9 @@ import type {
 } from '../types.js';
 
 export function getZoneForTile(tileId: number): ZoneId {
-  if (tileId <= 25) return 'taman_permen';
-  if (tileId <= 50) return 'hutan_ngantuk';
-  if (tileId <= 75) return 'gunung_es';
+  if (tileId <= 10) return 'taman_permen';
+  if (tileId <= 20) return 'hutan_ngantuk';
+  if (tileId <= 30) return 'gunung_es';
   return 'kastil_awan';
 }
 
@@ -36,8 +36,8 @@ export type BoardSide = 'corner' | 'bottom' | 'left' | 'top' | 'right';
 
 export interface TileGridCoord {
   tileId: number;
-  row: number; // 0 (bottom) to 25 (top)
-  col: number; // 0 (left) to 25 (right)
+  row: number; // 0 (bottom) to 10 (top)
+  col: number; // 0 (left) to 10 (right)
   x: number;   // world space centered around 0
   z: number;   // world space centered around 0
   side: BoardSide;
@@ -45,40 +45,41 @@ export interface TileGridCoord {
   isCorner: boolean;
 }
 
-export const TILE_SPACING = 1.8;
-export const MONOPOLY_CORNER_SIZE = 1.56;
-export const MONOPOLY_EDGE_WIDTH = 0.78;
-export const MONOPOLY_EDGE_DEPTH = 1.56;
-export const MONOPOLY_EDGE_PITCH = 0.82;
-export const MONOPOLY_INNER_HALF = 12 * MONOPOLY_EDGE_PITCH; // 9.84
-export const MONOPOLY_TRACK_RADIUS = 10.64; // center of 1.56-deep perimeter ring
+export const TILE_SPACING = 2.0;
+export const MONOPOLY_CORNER_SIZE = 1.92;
+export const MONOPOLY_EDGE_WIDTH = 1.92;
+export const MONOPOLY_EDGE_DEPTH = 1.92;
+export const MONOPOLY_EDGE_PITCH = 2.0;
+export const MONOPOLY_INNER_HALF = 9.0; // 11 x 11 perimeter, centers from -10..10
+export const MONOPOLY_TRACK_RADIUS = 10.0; // center of the 1.92-deep perimeter ring
 
 /**
- * Computes Classic Monopoly square perimeter coordinates for tiles 1..100:
- * - Corner 1 (START): bottom-right (row=0, col=25)
- * - Bottom edge 2..25: right-to-left along bottom edge
- * - Corner 26 (JAIL): bottom-left (row=0, col=0)
- * - Left edge 27..50: bottom-to-top along left edge
- * - Corner 51 (FREE PARKING): top-left (row=25, col=0)
- * - Top edge 52..75: left-to-right along top edge
- * - Corner 76 (GO TO JAIL): top-right (row=25, col=25)
- * - Right edge 77..100: top-to-bottom returning to START (1)
+ * Computes Classic Monopoly square perimeter coordinates for the 40-space,
+ * 11 x 11 perimeter board:
+ * - Corner 1 (START): bottom-right (row=0, col=10)
+ * - Bottom edge 2..10: right-to-left along bottom edge
+ * - Corner 11 (JAIL): bottom-left (row=0, col=0)
+ * - Left edge 12..20: bottom-to-top along left edge
+ * - Corner 21 (FREE PARKING): top-left (row=10, col=0)
+ * - Top edge 22..30: left-to-right along top edge
+ * - Corner 31 (GO TO JAIL): top-right (row=10, col=10)
+ * - Right edge 32..40: top-to-bottom returning to START (1)
  */
 export function getTileGridCoord(tileId: number, _spacing = TILE_SPACING): TileGridCoord {
-  const clamped = ((Math.max(1, Math.min(100, tileId)) - 1) % 100) + 1;
+  const clamped = ((Math.max(1, Math.min(40, tileId)) - 1) % 40) + 1;
   const R = MONOPOLY_TRACK_RADIUS;
   const H = MONOPOLY_INNER_HALF;
   const P = MONOPOLY_EDGE_PITCH;
 
   if (clamped === 1) {
-    return { tileId: 1, row: 0, col: 25, x: R, z: R, side: 'corner', angleY: 0, isCorner: true };
+    return { tileId: 1, row: 0, col: 10, x: R, z: R, side: 'corner', angleY: 0, isCorner: true };
   }
-  if (clamped <= 25) {
-    const k = clamped - 2; // 0..23
+  if (clamped <= 10) {
+    const k = clamped - 2; // 0..8
     return {
       tileId: clamped,
       row: 0,
-      col: 24 - k,
+      col: 9 - k,
       x: H - (k + 0.5) * P,
       z: R,
       side: 'bottom',
@@ -86,11 +87,11 @@ export function getTileGridCoord(tileId: number, _spacing = TILE_SPACING): TileG
       isCorner: false,
     };
   }
-  if (clamped === 26) {
-    return { tileId: 26, row: 0, col: 0, x: -R, z: R, side: 'corner', angleY: 0, isCorner: true };
+  if (clamped === 11) {
+    return { tileId: 11, row: 0, col: 0, x: -R, z: R, side: 'corner', angleY: 0, isCorner: true };
   }
-  if (clamped <= 50) {
-    const k = clamped - 27; // 0..23
+  if (clamped <= 20) {
+    const k = clamped - 12; // 0..8
     return {
       tileId: clamped,
       row: 1 + k,
@@ -102,14 +103,14 @@ export function getTileGridCoord(tileId: number, _spacing = TILE_SPACING): TileG
       isCorner: false,
     };
   }
-  if (clamped === 51) {
-    return { tileId: 51, row: 25, col: 0, x: -R, z: -R, side: 'corner', angleY: 0, isCorner: true };
+  if (clamped === 21) {
+    return { tileId: 21, row: 10, col: 0, x: -R, z: -R, side: 'corner', angleY: 0, isCorner: true };
   }
-  if (clamped <= 75) {
-    const k = clamped - 52; // 0..23
+  if (clamped <= 30) {
+    const k = clamped - 22; // 0..8
     return {
       tileId: clamped,
-      row: 25,
+      row: 10,
       col: 1 + k,
       x: -H + (k + 0.5) * P,
       z: -R,
@@ -118,14 +119,14 @@ export function getTileGridCoord(tileId: number, _spacing = TILE_SPACING): TileG
       isCorner: false,
     };
   }
-  if (clamped === 76) {
-    return { tileId: 76, row: 25, col: 25, x: R, z: -R, side: 'corner', angleY: 0, isCorner: true };
+  if (clamped === 31) {
+    return { tileId: 31, row: 10, col: 10, x: R, z: -R, side: 'corner', angleY: 0, isCorner: true };
   }
-  const k = clamped - 77; // 0..23
+  const k = clamped - 32; // 0..8
   return {
     tileId: clamped,
-    row: 24 - k,
-    col: 25,
+    row: 9 - k,
+    col: 10,
     x: R,
     z: -H + (k + 0.5) * P,
     side: 'right',
@@ -142,13 +143,13 @@ export interface MoveComputation {
   passedStart: boolean;
 }
 
-const BOARD_LOOP_SIZE = 100;
+const BOARD_LOOP_SIZE = 40;
 
 /**
  * Computes step-by-step pawn movement on the looping Monopoly board.
- * Movement wraps around: after tile 100 the pawn continues to tile 1 (START).
+ * Movement wraps around: after tile 40 the pawn continues to tile 1 (START).
  */
-export function computeMove(from: number, steps: number, boardSize = 100): MoveComputation {
+export function computeMove(from: number, steps: number, boardSize = BOARD_LOOP_SIZE): MoveComputation {
   const size = Math.min(boardSize, BOARD_LOOP_SIZE);
   if (steps <= 0) {
     // Backward move (card effects)
@@ -208,14 +209,14 @@ export function computeEffectiveDiceSteps(
  * Computes tactical landing destination preview for a dice roll.
  */
 export function previewDiceLanding(
-  _board: BoardLayout,
+  board: BoardLayout,
   fromTile: number,
   diceTotal: number,
   usedTurbo = false,
   pawn?: Player['pawn'],
 ): LandingPreview {
   const steps = computeEffectiveDiceSteps(diceTotal, usedTurbo, pawn);
-  const move = computeMove(fromTile, steps, 100);
+  const move = computeMove(fromTile, steps, board.size);
   return {
     diceValue: diceTotal,
     steps,

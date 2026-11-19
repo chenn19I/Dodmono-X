@@ -1,11 +1,13 @@
 import {
   ACCESSORY_META,
   ARCHETYPE_REGISTRY,
+  CARD_BY_ID,
   ITEM_META,
   MARKET_EVENT_META,
   PAWN_META,
   PLAYER_COLORS,
   SHOP_COST,
+  getPropertyAt,
   type AccessoryId,
   type ChallengeArchetype,
   type EmoteId,
@@ -26,7 +28,7 @@ export type AppLanguage = 'id' | 'en';
 
 /** Localized metadata for the three game mode presets. */
 export const GAME_MODE_META: Record<GameModePreset, { name: string; desc: string }> = {
-  klasik: { name: 'Klasik', desc: 'Monopoly klasik 200 giliran: 10 grup warna, rumah/hotel, trade, penjara & lelang!' },
+  klasik: { name: 'Klasik', desc: 'Monopoly klasik 200 giliran: 8 grup warna, rumah/hotel, trade, penjara & lelang!' },
   kilat: { name: 'Kilat', desc: 'Mulai dengan +Rp5.000 & 1 item acak, batas 80 giliran — seru & ngebut!' },
   pesta_item: { name: 'Pesta Item', desc: 'Toko Doodle diskon Rp2.500, Pot Parkir awal Rp1.500 & 140 giliran!' },
 };
@@ -59,7 +61,7 @@ const PAWN_META_EN: Record<
     shortName: 'Mochi',
     title: 'Salary Collector',
     perkTitle: 'Nimble Paws',
-    perkDesc: '+Rp300 extra every time you pass or land on START.',
+    perkDesc: '+$300 extra every time you pass or land on START.',
   },
   kodok: {
     name: 'Koko the Frog',
@@ -73,7 +75,7 @@ const PAWN_META_EN: Record<
     shortName: 'Wekwek',
     title: 'Arena Champ',
     perkTitle: 'Party Spirit',
-    perkDesc: '+Rp500 bonus on every Duel or All-Play mini-game win.',
+    perkDesc: '+$500 bonus on every Duel or All-Play mini-game win.',
   },
   panda: {
     name: 'Boba the Panda',
@@ -87,14 +89,14 @@ const PAWN_META_EN: Record<
     shortName: 'Roro',
     title: 'Shop VIP',
     perkTitle: 'Shop Discount',
-    perkDesc: 'Buy tactical items at the Doodle Shop for Rp1,000 off!',
+    perkDesc: 'Buy tactical items at the Doodle Shop for $1,000 off!',
   },
   jamur: {
     name: 'Toady the Mushroom',
     shortName: 'Toady',
     title: 'Lucky Charm',
     perkTitle: 'Lucky Aura',
-    perkDesc: '+Rp400 lucky bonus whenever you are released from Jail.',
+    perkDesc: '+$400 lucky bonus whenever you are released from Jail.',
   },
 };
 
@@ -113,7 +115,7 @@ const ITEM_META_EN: Record<ItemType, { name: string; description: string }> = {
   golden_dice: { name: 'Golden Dice', description: 'Roll 2 pairs of dice at once and pick your favorite total.' },
   brake: { name: 'Quick Brake', description: 'Cap your next dice faces between 1 and 3 for precision.' },
   surprise: { name: 'Mystery Box', description: 'Triggers a random playful boost or cash twist before rolling!' },
-  magnet_star: { name: 'Rupiah Magnet', description: 'Pull Rp1,500 from the richest rival (or +Rp1,500 bonus)!' },
+  magnet_star: { name: 'Cash Magnet', description: 'Pull $1,500 from the richest rival (or +$1,500 bonus)!' },
   swap_turbo: { name: 'Turbo Boots', description: 'Add +2 extra steps onto your next dice roll!' },
   star_multiplier: { name: 'Profit Coupon', description: 'Double mini-game cash rewards (2x) on your turn!' },
   rival_brake: { name: 'Rival Brake', description: 'Put a brake on the leading rival so their next roll is max 3 per die!' },
@@ -132,25 +134,25 @@ const MODE_META_EN: Record<GameModePreset, { name: string; shortLabel: string; d
   klasik: {
     name: 'Classic Tycoon',
     shortLabel: 'Classic',
-    description: 'Full 100-tile 10-group Monopoly with houses, hotels, trading, jail & auctions.',
+    description: 'Full 40-tile 8-group Monopoly with houses, hotels, trading, jail & auctions.',
   },
   kilat: {
     name: 'Blitz Mode',
     shortLabel: 'Blitz',
-    description: 'Start with +Rp5,000 bonus cash & 1 item, capped at 80 turns!',
+    description: 'Start with +$5,000 bonus cash & 1 item, capped at 80 turns!',
   },
   pesta_item: {
     name: 'Item Party',
     shortLabel: 'Party',
-    description: 'Discounted Rp2,500 Doodle Shop, Rp1,500 starting Parking Pot & 140 turns!',
+    description: 'Discounted $2,500 Doodle Shop, $1,500 starting Parking Pot & 140 turns!',
   },
 };
 
 const ZONE_NAMES_EN: Record<ZoneId, string> = {
-  taman_permen: 'Candy Garden',
-  hutan_ngantuk: 'Sleepy Forest',
-  gunung_es: 'Frosted Peaks',
-  kastil_awan: 'Cloud Castle',
+  taman_permen: 'Southeast Asia',
+  hutan_ngantuk: 'Asia & Middle East',
+  gunung_es: 'European Capitals',
+  kastil_awan: 'Global Elite',
 };
 
 const ARCHETYPE_EN: Record<ChallengeArchetype, { name: string; instruction: string }> = {
@@ -179,7 +181,7 @@ const ARCHETYPE_EN: Record<ChallengeArchetype, { name: string; instruction: stri
   math_compare: { name: 'Compare Expressions', instruction: 'Tap the math card with the LARGEST or SMALLEST total!' },
   target_sum: { name: 'Target Sum', instruction: 'Tap 2 number cards whose total equals the target!' },
   arrow_blitz: { name: 'Arrow Blitz', instruction: 'Repeat the arrow sequence in order (taps or Arrow/WASD)!' },
-  boss_doodle: { name: 'Boss Doodle Finale', instruction: 'Clear all 3 stages at Tile 100 to claim victory!' },
+  boss_doodle: { name: 'Boss Doodle Finale', instruction: 'Clear all 3 stages at Tile 40 to claim victory!' },
 };
 
 const SHADOW_EN: Record<string, string> = {
@@ -286,9 +288,17 @@ export function getModeMeta(preset: GameModePreset, lang: AppLanguage): {
   return MODE_META_EN[preset];
 }
 
-/** Formats an amount of Rupiah, e.g. 15000 -> "Rp15.000". */
+/** Formats classic Monopoly currency, e.g. 15000 -> "$15,000". */
 export function formatMoney(amount: number): string {
-  return `Rp${Math.round(amount).toLocaleString('id-ID')}`;
+  const sign = amount < 0 ? '-' : '';
+  const abs = Math.abs(Math.round(amount));
+  return `${sign}$${abs.toLocaleString('en-US')}`;
+}
+
+export function getLocalizedCardText(cardId: string, fallbackText: string, lang: AppLanguage): string {
+  const card = CARD_BY_ID.get(cardId);
+  if (!card) return fallbackText;
+  return lang === 'en' ? card.text : card.textId || card.text;
 }
 
 export function getArchetypeMeta(arch: ChallengeArchetype, lang: AppLanguage) {
@@ -520,36 +530,40 @@ export function formatEventFeedText(
   }
 
   if (ev.type === 'PropertyBought') {
+    const prop = getPropertyAt(ev.tileId);
+    const label = prop ? prop.name : (lang === 'en' ? `tile #${ev.tileId}` : `petak #${ev.tileId}`);
     const msg =
       lang === 'en'
-        ? `${nameOf(ev.playerId)} bought tile ${ev.tileId} for ${formatMoney(ev.price)} (${ev.via === 'auction' ? 'auction' : 'direct'})`
-        : `${nameOf(ev.playerId)} beli petak ${ev.tileId} seharga ${formatMoney(ev.price)} (${ev.via === 'auction' ? 'lelang' : 'langsung'})`;
+        ? `${nameOf(ev.playerId)} bought ${label} for ${formatMoney(ev.price)} (${ev.via === 'auction' ? 'auction' : 'direct'})`
+        : `${nameOf(ev.playerId)} beli ${label} seharga ${formatMoney(ev.price)} (${ev.via === 'auction' ? 'lelang' : 'langsung'})`;
     return { text: msg, toast: msg };
   }
 
   if (ev.type === 'RentPaid') {
+    const prop = getPropertyAt(ev.tileId);
+    const label = prop ? prop.name : (lang === 'en' ? `tile #${ev.tileId}` : `petak #${ev.tileId}`);
     if (ev.blockedByInsurance) {
       const msg =
         lang === 'en'
-          ? `Insurance saved ${nameOf(ev.fromId)} from rent on tile ${ev.tileId}!`
-          : `Asuransi Sewa selamatkan ${nameOf(ev.fromId)} dari sewa petak ${ev.tileId}!`;
+          ? `Rent Insurance saved ${nameOf(ev.fromId)} on ${label}!`
+          : `Asuransi Sewa selamatkan ${nameOf(ev.fromId)} di ${label}!`;
       return { text: msg, toast: msg };
     }
-    return {
-      text:
-        lang === 'en'
-          ? `${nameOf(ev.fromId)} paid ${nameOf(ev.toId)} rent ${formatMoney(ev.amount)} (tile ${ev.tileId})`
-          : `${nameOf(ev.fromId)} bayar sewa ${formatMoney(ev.amount)} ke ${nameOf(ev.toId)} (pt.${ev.tileId})`,
-    };
+    const msg =
+      lang === 'en'
+        ? `${nameOf(ev.fromId)} paid ${nameOf(ev.toId)} ${formatMoney(ev.amount)} rent (${label})`
+        : `${nameOf(ev.fromId)} bayar sewa ${formatMoney(ev.amount)} ke ${nameOf(ev.toId)} (${label})`;
+    return { text: msg, toast: msg };
   }
 
   if (ev.type === 'HouseBuilt') {
-    return {
-      text:
-        lang === 'en'
-          ? `${nameOf(ev.playerId)} built ${ev.houses >= 5 ? 'a HOTEL' : `House #${ev.houses}`} on tile ${ev.tileId}`
-          : `${nameOf(ev.playerId)} bangun ${ev.houses >= 5 ? 'HOTEL' : `Rumah #${ev.houses}`} di pt.${ev.tileId}`,
-    };
+    const prop = getPropertyAt(ev.tileId);
+    const label = prop ? prop.name : `#${ev.tileId}`;
+    const msg =
+      lang === 'en'
+        ? `${nameOf(ev.playerId)} built ${ev.houses >= 5 ? 'a Grand HOTEL' : `Level ${ev.houses} Building`} on ${label}!`
+        : `${nameOf(ev.playerId)} bangun ${ev.houses >= 5 ? 'HOTEL Megah' : `Bangunan Lv.${ev.houses}`} di ${label}!`;
+    return { text: msg, toast: msg };
   }
 
   if (ev.type === 'HouseSold') {
@@ -587,14 +601,16 @@ export function formatEventFeedText(
       : lang === 'en'
         ? 'Community Chest'
         : 'Peti Kas';
-    return { text: `${deckName}: ${ev.text}`, toast: ev.text };
+    const cardBody = getLocalizedCardText(ev.cardId, ev.text, lang);
+    // CardDrawn already displays the dedicated Chance/Community Chest showcase card — don't duplicate as a toast!
+    return { text: `${deckName}: ${cardBody}` };
   }
 
   if (ev.type === 'WentToJail') {
     const msg =
       lang === 'en'
-        ? `${nameOf(ev.playerId)} was thrown in jail!`
-        : `${nameOf(ev.playerId)} masuk penjara!`;
+        ? `${nameOf(ev.playerId)} was sent straight to Jail!`
+        : `${nameOf(ev.playerId)} langsung masuk Penjara!`;
     return { text: msg, toast: msg };
   }
 
@@ -606,17 +622,16 @@ export function formatEventFeedText(
           : 'lempar dadu kembar'
         : ev.method === 'fine'
           ? lang === 'en'
-            ? 'paid the fine'
-            : 'bayar denda'
+            ? 'paid $1,000 bail'
+            : 'bayar jaminan $1.000'
           : lang === 'en'
-            ? 'used a card'
-            : 'pakai kartu';
-    return {
-      text:
-        lang === 'en'
-          ? `${nameOf(ev.playerId)} left jail (${how})`
-          : `${nameOf(ev.playerId)} keluar penjara (${how})`,
-    };
+            ? 'used Get Out of Jail card'
+            : 'pakai Kartu Bebas';
+    const msg =
+      lang === 'en'
+        ? `${nameOf(ev.playerId)} is free from Jail (${how})!`
+        : `${nameOf(ev.playerId)} bebas dari Penjara (${how})!`;
+    return { text: msg, toast: msg };
   }
 
   if (ev.type === 'AuctionStarted') {
@@ -1075,7 +1090,7 @@ const ID_STRINGS: Record<UiKey, string> = {
   howtoShopTitle: '4. Toko Doodle & Asuransi Sewa',
   howtoShopDesc: 'Beli item taktis di Toko Doodle sebelum lempar dadu (Roro si Dino diskon Rp1.000!). Item Asuransi Sewa otomatis menggratiskan 1 tagihan sewa mahal.',
   howtoSpecialTitle: '5. Kartu Kesempatan, Peti Kas, Parkir Bebas & Mini-Game',
-  howtoSpecialDesc: 'Petak Pajak & Denda mengisi Pot Parkir Bebas di petak 51. Petak Arena menantangmu mini-game cepat berhadiah uang tunai & kupon kombo!',
+  howtoSpecialDesc: 'Petak Pajak & Denda mengisi Pot Parkir Bebas di petak 21. Petak Arena menantangmu mini-game cepat berhadiah uang tunai & kupon kombo!',
   howtoItemTitle: 'Koleksi Item Taktis:',
   winnerBanner: 'Taipan Papan Crayon!',
   podiumTitle: 'Podium Taipan & Penghargaan',
@@ -1203,15 +1218,15 @@ const EN_STRINGS: Record<UiKey, string> = {
   languageSettingLabel: 'Language / Bahasa',
   howtoTitle: 'How to Play DodMono',
   howtoTurnTitle: '1. Doubles, START Salary & Jail',
-  howtoTurnDesc: 'Roll 2 dice each turn. Doubles earn an extra roll (3 consecutive doubles sends you to Jail!). Passing or landing on START pays Rp2,000.',
-  howtoTileTitle: '2. Buy Properties, Auctions & Build Houses',
-  howtoTileDesc: 'Buy unowned properties on arrival or send them to live Auction! Complete a full 4-tile color group to build up to 4 Houses and a Hotel!',
+  howtoTurnDesc: 'Roll 2 dice each turn. Doubles earn an extra roll (3 consecutive doubles sends you to Jail!). Passing or landing on START pays $2,000.',
+  howtoTileTitle: '2. Buy Properties, Auctions & Evolving 3D Buildings',
+  howtoTileDesc: 'Buy unowned world properties on arrival or send them to live Auction! Complete a full color group (2–3 cities) to upgrade from Cottage → Duplex → Townhouse → Tower → Grand Hotel!',
   howtoSnakeTitle: '3. Mortgage, Player Trades & Bankruptcy',
   howtoSnakeDesc: 'Short on cash? Mortgage unbuilt properties or propose a Trade (cash, deeds, Jail-Free cards) at the start of your turn! Players who cannot cover debts go Bankrupt.',
   howtoShopTitle: '4. Doodle Shop & Rent Insurance',
-  howtoShopDesc: 'Grab tactical items at the Doodle Shop before rolling (Roro the Dino pays Rp1,000 less!). Rent Insurance automatically waives your next rival rent bill.',
+  howtoShopDesc: 'Grab tactical items at the Doodle Shop before rolling (Roro the Dino pays $1,000 less!). Rent Insurance automatically waives your next rival rent bill.',
   howtoSpecialTitle: '5. Chance, Chest, Free Parking & Mini-Game Arenas',
-  howtoSpecialDesc: 'Taxes & fines fill the Free Parking Pot at tile 51. Challenge Arenas launch quick mini-games for cash & streak bonuses!',
+  howtoSpecialDesc: 'Taxes & fines fill the Free Parking Pot at tile 21. Challenge Arenas launch quick mini-games for cash & streak bonuses!',
   howtoItemTitle: 'Tactical Items:',
   winnerBanner: 'Board Tycoon Champion!',
   podiumTitle: 'Tycoon Podium & Awards',

@@ -2,7 +2,11 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 import {
   BOARD_LAYOUT,
+  FREE_PARKING_TILE,
+  JAIL_TILE,
+  PLAYER_COLORS,
   TILES,
+  createInitialGameState,
   formatMoneyShort,
   getPropertyAt,
   getTileGridCoord,
@@ -88,6 +92,101 @@ function createSafeWebGLRenderer(canvas: HTMLCanvasElement): THREE.WebGLRenderer
   return null;
 }
 
+/** Dispose a throwaway object tree (transient VFX only — never shared materials). */
+function disposeTransient(root: THREE.Object3D): void {
+  root.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (mesh.geometry) mesh.geometry.dispose();
+    const mat = mesh.material as THREE.Material | THREE.Material[] | undefined;
+    if (Array.isArray(mat)) mat.forEach((m) => m.dispose());
+    else mat?.dispose();
+  });
+}
+
+function createCardFaceTexture(deck: 'chance' | 'chest'): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 360;
+  const ctx = canvas.getContext('2d')!;
+  const bg = deck === 'chance' ? '#FF9DBB' : '#9BD8FF';
+  const accent = deck === 'chance' ? '#C2255C' : '#1864AB';
+  ctx.fillStyle = '#FFFDF7';
+  ctx.beginPath();
+  ctx.roundRect(0, 0, 256, 360, 22);
+  ctx.fill();
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.roundRect(10, 10, 236, 340, 16);
+  ctx.fill();
+  ctx.strokeStyle = '#2B2B33';
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  ctx.roundRect(10, 10, 236, 340, 16);
+  ctx.stroke();
+  ctx.fillStyle = '#2B2B33';
+  ctx.font = '800 26px "Baloo 2", "Trebuchet MS", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(deck === 'chance' ? 'CHANCE' : 'CHEST', 128, 52);
+  ctx.fillStyle = '#FFFDF7';
+  ctx.beginPath();
+  ctx.arc(128, 178, 74, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#2B2B33';
+  ctx.lineWidth = 8;
+  ctx.stroke();
+  ctx.fillStyle = accent;
+  ctx.font = '900 96px "Baloo 2", "Trebuchet MS", sans-serif';
+  ctx.fillText(deck === 'chance' ? '?' : '▣', 128, 182);
+  ctx.fillStyle = '#2B2B33';
+  ctx.font = '700 18px "Baloo 2", "Trebuchet MS", sans-serif';
+  ctx.fillText('DODMONO', 128, 312);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createCardBackTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 360;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#FFFDF7';
+  ctx.fillRect(0, 0, 256, 360);
+  ctx.strokeStyle = '#2B2B33';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(8, 8, 240, 344);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(16, 16, 224, 328);
+  ctx.clip();
+  ctx.strokeStyle = '#FFD43B';
+  ctx.lineWidth = 9;
+  for (let x = -360; x < 400; x += 34) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x + 360, 360);
+    ctx.stroke();
+  }
+  ctx.restore();
+  ctx.fillStyle = '#2B2B33';
+  ctx.beginPath();
+  ctx.arc(128, 180, 54, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#FFFDF7';
+  ctx.font = '900 54px "Baloo 2", "Trebuchet MS", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('D', 128, 184);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 export class DoodleSceneManager {
   private readonly canvasEl: HTMLCanvasElement;
   private readonly renderer: THREE.WebGLRenderer | null;
@@ -114,10 +213,11 @@ export class DoodleSceneManager {
   private externalPaused = false;
   private reducedMotion = false;
   private colorblindMode = false;
-  private language: AppLanguage = 'id';
+  private language: AppLanguage = 'en';
   private speedMultiplier = 1;
   private preferredCameraMode: 'overview' | 'follow' = 'follow';
   private showcaseMode = true;
+  private showcasePopulated = false;
   private maxDpr = 2.5;
   private lowFpsStrikes = 0;
   private idleShadowCounter = 0;
@@ -134,6 +234,9 @@ export class DoodleSceneManager {
   private onStatsUpdate?: (stats: SceneDebugStats) => void;
   private onSpeedChange?: (enabled: boolean) => void;
   private onTileClick?: (tileId: number) => void;
+  private onTileHover?: (tileId: number | null, clientX: number, clientY: number) => void;
+  private activePlayerColorHex: string = DOODLE_PALETTE.yellow;
+  private hoverTileId: number | null = null;
 
   constructor(canvas: HTMLCanvasElement, sound: DoodleSoundEngine) {
     this.canvasEl = canvas;
@@ -212,10 +315,88 @@ export class DoodleSceneManager {
 
     this.canvasEl.addEventListener('pointerdown', this.handleCanvasPointerDown);
     this.canvasEl.addEventListener('pointerup', this.handleCanvasPointerUp);
+    this.canvasEl.addEventListener('pointermove', this.handleCanvasPointerMove);
+    this.canvasEl.addEventListener('pointerleave', this.handleCanvasPointerLeave);
     window.addEventListener('resize', this.handleResize);
     document.addEventListener('visibilitychange', this.handleVisibility);
 
+    this.populateShowcaseDiorama();
     this.startLoop();
+  }
+
+  /**
+   * Populates the orbiting Splash/Menu 3D tabletop with all 6 characters and
+   * evolving 3D buildings (Lv.1 Cottage -> Lv.5 Grand Hotel) so the opening view
+   * immediately looks rich, lively, and inviting.
+   */
+  private populateShowcaseDiorama(): void {
+    if (this.showcasePopulated || this.latestGameState) return;
+    this.showcasePopulated = true;
+    const demoState = createInitialGameState({
+      matchSeed: 20260401,
+      board: BOARD_LAYOUT,
+      players: [
+        { id: 'demo_1', name: 'Mochi', pawn: 'kucing', color: 'pink', accessory: 'flower', isBot: false },
+        { id: 'demo_2', name: 'Koko', pawn: 'kodok', color: 'mint', accessory: 'scarf', isBot: true },
+        { id: 'demo_3', name: 'Wekwek', pawn: 'bebek', color: 'kuning', accessory: 'headset', isBot: true },
+        { id: 'demo_4', name: 'Boba', pawn: 'panda', color: 'biru', accessory: 'glasses', isBot: true },
+        { id: 'demo_5', name: 'Roro', pawn: 'dino', color: 'oranye', accessory: 'crown', isBot: true },
+        { id: 'demo_6', name: 'Toady', pawn: 'jamur', color: 'ungu', accessory: 'backpack', isBot: true },
+      ],
+    });
+    const demoSpots = [2, 8, 18, 24, 32, 38];
+    demoState.players.forEach((pl, i) => {
+      pl.position = demoSpots[i % demoSpots.length];
+    });
+    demoState.parkingPot = 4000;
+    // Show all 5 evolving architectural stages across iconic world districts
+    demoState.properties[2] = { ownerId: 'demo_1', houses: 1, mortgaged: false }; // Bali: Lv.1 Cottage
+    demoState.properties[4] = { ownerId: 'demo_1', houses: 1, mortgaged: false }; // Lombok: Lv.1 Cottage
+    demoState.properties[8] = { ownerId: 'demo_2', houses: 2, mortgaged: false }; // Bangkok: Lv.2 Duplex
+    demoState.properties[10] = { ownerId: 'demo_2', houses: 2, mortgaged: false }; // Hanoi: Lv.2 Duplex
+    demoState.properties[22] = { ownerId: 'demo_3', houses: 3, mortgaged: false }; // Rome: Lv.3 Townhouse
+    demoState.properties[24] = { ownerId: 'demo_3', houses: 3, mortgaged: false }; // Paris: Lv.3 Townhouse
+    demoState.properties[32] = { ownerId: 'demo_4', houses: 4, mortgaged: false }; // New York: Lv.4 Skyscraper
+    demoState.properties[33] = { ownerId: 'demo_4', houses: 4, mortgaged: false }; // Toronto: Lv.4 Skyscraper
+    demoState.properties[38] = { ownerId: 'demo_5', houses: 5, mortgaged: false }; // Tokyo: Lv.5 Grand Hotel
+    demoState.properties[40] = { ownerId: 'demo_5', houses: 5, mortgaged: false }; // Singapore: Lv.5 Grand Hotel
+    demoState.properties[6] = { ownerId: 'demo_6', houses: 0, mortgaged: false }; // Tokyo Station
+    demoState.properties[13] = { ownerId: 'demo_6', houses: 0, mortgaged: false }; // Electric Company
+
+    demoState.players.forEach((player, idx) => {
+      const pv = buildPawnVisual(
+        player.id,
+        player.pawn,
+        player.color,
+        this.outlineCtrl,
+        idx * 1.4,
+        player.name,
+        { accessory: player.accessory ?? 'none', showNameplate: false },
+      );
+      const pos = this.computeSlotWorldPosition(player.id, player.position, demoState.players);
+      pv.root.position.copy(pos);
+      pv.root.lookAt(0, pos.y, 0);
+      this.pawns.set(player.id, pv);
+      this.pawnSignatures.set(player.id, `demo:${player.id}`);
+      this.scene.add(pv.root);
+    });
+    this.monopolyVisuals.syncBoardState(demoState);
+    if (this.renderer) this.renderer.shadowMap.needsUpdate = true;
+  }
+
+  private clearShowcaseDiorama(): void {
+    if (!this.showcasePopulated) return;
+    this.showcasePopulated = false;
+    for (const [id, pv] of Array.from(this.pawns.entries())) {
+      if (id.startsWith('demo_')) {
+        this.scene.remove(pv.root);
+        this.pawns.delete(id);
+        this.pawnSignatures.delete(id);
+      }
+    }
+    if (!this.latestGameState) {
+      this.monopolyVisuals.syncBoardState(null);
+    }
   }
 
   public hasWebGL(): boolean {
@@ -232,6 +413,10 @@ export class DoodleSceneManager {
 
   public setTileClickCallback(cb: (tileId: number) => void): void {
     this.onTileClick = cb;
+  }
+
+  public setTileHoverCallback(cb: (tileId: number | null, clientX: number, clientY: number) => void): void {
+    this.onTileHover = cb;
   }
 
   public setSelectedTile(tileId: number | null): void {
@@ -261,6 +446,37 @@ export class DoodleSceneManager {
       this.board.setSelectedTile(tileId);
       this.onTileClick(tileId);
     }
+  };
+
+  private readonly handleCanvasPointerMove = (e: PointerEvent): void => {
+    if (this.showcaseMode) {
+      if (this.hoverTileId !== null) {
+        this.board.setHoverTile(null);
+        this.hoverTileId = null;
+        this.onTileHover?.(null, e.clientX, e.clientY);
+      }
+      this.canvasEl.style.cursor = 'default';
+      return;
+    }
+    const rect = this.canvasEl.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const ndc = new THREE.Vector2(
+      ((e.clientX - rect.left) / rect.width) * 2 - 1,
+      -((e.clientY - rect.top) / rect.height) * 2 + 1,
+    );
+    this.raycaster.setFromCamera(ndc, this.cameraRig.camera);
+    const tileId = this.board.pickTileAtRay(this.raycaster);
+    this.hoverTileId = tileId;
+    this.board.setHoverTile(tileId, this.activePlayerColorHex);
+    this.canvasEl.style.cursor = tileId !== null ? 'pointer' : 'grab';
+    this.onTileHover?.(tileId, e.clientX, e.clientY);
+  };
+
+  private readonly handleCanvasPointerLeave = (): void => {
+    this.hoverTileId = null;
+    this.board.setHoverTile(null);
+    this.canvasEl.style.cursor = '';
+    this.onTileHover?.(null, 0, 0);
   };
 
   public isSpeedUp(): boolean {
@@ -302,7 +518,11 @@ export class DoodleSceneManager {
       this.cameraRig.setMode('showcase');
       this.board.setPreviewTiles([]);
       this.board.setActiveTile(null);
+      this.board.setHoverTile(null);
+      this.hoverTileId = null;
+      this.populateShowcaseDiorama();
     } else {
+      this.clearShowcaseDiorama();
       this.cameraRig.setMode(this.preferredCameraMode);
     }
   }
@@ -390,6 +610,12 @@ export class DoodleSceneManager {
     this.board.setPreviewTiles([]);
     this.board.setActiveTile(null);
     this.board.setSelectedTile(null);
+    for (const pv of this.pawns.values()) {
+      this.scene.remove(pv.root);
+    }
+    this.pawns.clear();
+    this.pawnSignatures.clear();
+    this.showcasePopulated = false;
     this.monopolyVisuals.syncBoardState(null);
     this.latestGameState = null;
     this.latestPlayers = [];
@@ -453,11 +679,16 @@ export class DoodleSceneManager {
     const seen = new Set<number>();
     const markers: TilePreviewMarker[] = [];
     const maxDie = player.activeBrake ? 3 : 6;
-    for (let die = 1; die <= maxDie; die++) {
+    // If jailed, player can only move by rolling doubles (2, 4, 6, 8, 10, 12; or 2, 4, 6 with brake)
+    const candidateSteps =
+      player.jailTurns > 0
+        ? Array.from({ length: maxDie }, (_, i) => (i + 1) * 2)
+        : Array.from({ length: maxDie }, (_, i) => i + 1);
+    for (const stepVal of candidateSteps) {
       const p = previewDiceLanding(
         BOARD_LAYOUT,
         player.position,
-        die,
+        stepVal,
         player.activeTurbo,
         player.pawn,
       );
@@ -503,6 +734,13 @@ export class DoodleSceneManager {
     }
 
     const activeId = state.turnOrder[state.currentTurnIndex];
+    const activePlayer = state.players.find((p) => p.id === activeId);
+    this.activePlayerColorHex = activePlayer
+      ? PLAYER_COLORS[activePlayer.color]?.hex ?? DOODLE_PALETTE.yellow
+      : DOODLE_PALETTE.yellow;
+    if (this.hoverTileId !== null) {
+      this.board.setHoverTile(this.hoverTileId, this.activePlayerColorHex);
+    }
 
     state.players.forEach((player, idx) => {
       const acc = player.accessory ?? 'none';
@@ -527,6 +765,7 @@ export class DoodleSceneManager {
         this.scene.add(pv.root);
       }
       pv.setShieldVisible(player.shields > 0 || player.items.includes('shield'));
+      pv.setJailedVisible(player.jailTurns > 0 && !player.bankrupt);
       pv.setActiveTurn(player.id === activeId);
       pv.setComboStreak(player.challengeStreak ?? 0);
       if (!this.animatingPawns.has(player.id)) {
@@ -562,9 +801,41 @@ export class DoodleSceneManager {
     playerId: string,
     tileId: number,
     players: Player[],
+    forceJailed?: boolean,
   ): THREE.Vector3 {
     const base = this.board.getTileWorldTop(tileId);
-    const sameTile = players.filter((p) => p.position === tileId);
+    const me = players.find((p) => p.id === playerId);
+
+    // Tile 11 (Jail): clearly separate IN JAIL inmates inside the orange barred cell
+    // from JUST VISITING players in the outer visiting lane!
+    if (tileId === JAIL_TILE) {
+      const isJailed = forceJailed ?? Boolean(me && me.jailTurns > 0);
+      const cohort = players.filter(
+        (p) => !p.bankrupt && p.position === JAIL_TILE && (p.jailTurns > 0) === isJailed,
+      );
+      const idx = Math.max(0, cohort.findIndex((p) => p.id === playerId));
+      if (isJailed) {
+        const cellOffsets: Array<[number, number]> = [
+          [0.14, -0.18],
+          [0.44, -0.18],
+          [0.14, 0.14],
+          [0.44, 0.14],
+        ];
+        const [ox, oz] = cellOffsets[idx % cellOffsets.length];
+        return new THREE.Vector3(base.x + ox, base.y, base.z + oz);
+      }
+      const visitOffsets: Array<[number, number]> = [
+        [-0.48, 0.56],
+        [0.08, 0.62],
+        [0.54, 0.62],
+        [-0.58, 0.08],
+        [-0.58, -0.44],
+      ];
+      const [vx, vz] = visitOffsets[idx % visitOffsets.length];
+      return new THREE.Vector3(base.x + vx, base.y, base.z + vz);
+    }
+
+    const sameTile = players.filter((p) => !p.bankrupt && p.position === tileId);
     if (sameTile.length <= 1) return base;
 
     const coord = getTileGridCoord(tileId);
@@ -699,6 +970,296 @@ export class DoodleSceneManager {
       .to(sprite.material, { opacity: 0, duration: 0.25 }, duration * 0.65);
   }
 
+  /** Heavy 3D steel jail cage that drops from above with red/blue police flash & shockwave ring. */
+  private spawnJailCage(pos: THREE.Vector3): void {
+    const cage = new THREE.Group();
+    const barMat = new THREE.MeshBasicMaterial({ color: '#3A4256', transparent: true, opacity: 0.96 });
+    const glowMat = new THREE.MeshBasicMaterial({
+      color: '#FF4D5E',
+      transparent: true,
+      opacity: 0,
+      toneMapped: false,
+      side: THREE.DoubleSide,
+    });
+    const blueGlowMat = new THREE.MeshBasicMaterial({
+      color: '#4DA6FF',
+      transparent: true,
+      opacity: 0,
+      toneMapped: false,
+      side: THREE.DoubleSide,
+    });
+    const radius = 0.44;
+    for (let i = 0; i < 8; i++) {
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.94, 6), barMat);
+      const a = (i / 8) * Math.PI * 2;
+      bar.position.set(Math.cos(a) * radius, 0.47, Math.sin(a) * radius);
+      cage.add(bar);
+    }
+    const topRing = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.028, 6, 22), barMat);
+    topRing.rotation.x = Math.PI / 2;
+    topRing.position.y = 0.94;
+    cage.add(topRing);
+
+    const flashRing = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.72, 28), glowMat);
+    flashRing.rotation.x = -Math.PI / 2;
+    flashRing.position.y = 0.04;
+    cage.add(flashRing);
+
+    const sirenRing = new THREE.Mesh(new THREE.RingGeometry(0.68, 0.86, 28), blueGlowMat);
+    sirenRing.rotation.x = -Math.PI / 2;
+    sirenRing.position.y = 0.045;
+    cage.add(sirenRing);
+
+    cage.position.set(pos.x, pos.y + 3.2, pos.z);
+    this.scene.add(cage);
+
+    const tl = gsap.timeline({
+      onComplete: () => {
+        this.scene.remove(cage);
+        disposeTransient(cage);
+      },
+    });
+    tl.to(cage.position, { y: pos.y, duration: 0.28, ease: 'power3.in' }, 0)
+      .call(() => {
+        this.cameraRig.triggerShake(0.28, 0.34);
+        this.particles.spawnDustPuff(pos, this.reducedMotion);
+      })
+      .to(glowMat, { opacity: 0.9, duration: 0.14, yoyo: true, repeat: 3 }, 0.24)
+      .to(blueGlowMat, { opacity: 0.85, duration: 0.14, yoyo: true, repeat: 3 }, 0.34)
+      .to(flashRing.scale, { x: 1.65, y: 1.65, duration: 0.55, ease: 'power2.out' }, 0.26)
+      .to(barMat, { opacity: 0, duration: 0.35 }, 0.95)
+      .to(glowMat, { opacity: 0, duration: 0.3 }, 0.95)
+      .to(blueGlowMat, { opacity: 0, duration: 0.3 }, 0.95);
+  }
+
+  /** Shattering golden unlock & lifting jail bars burst when released from Jail. */
+  private spawnJailBreakEffect(pos: THREE.Vector3): void {
+    const group = new THREE.Group();
+    const barMat = new THREE.MeshBasicMaterial({ color: '#455066', transparent: true, opacity: 0.95 });
+    const goldMat = new THREE.MeshBasicMaterial({
+      color: '#FFD43B',
+      transparent: true,
+      opacity: 0.95,
+      toneMapped: false,
+      side: THREE.DoubleSide,
+    });
+    const bars: THREE.Mesh[] = [];
+    const radius = 0.42;
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.86, 6), barMat);
+      bar.position.set(Math.cos(a) * radius, 0.43, Math.sin(a) * radius);
+      bar.userData.angle = a;
+      group.add(bar);
+      bars.push(bar);
+    }
+    const waveRing = new THREE.Mesh(new THREE.RingGeometry(0.35, 0.55, 28), goldMat);
+    waveRing.rotation.x = -Math.PI / 2;
+    waveRing.position.y = 0.05;
+    group.add(waveRing);
+    group.position.copy(pos);
+    this.scene.add(group);
+    this.particles.spawnConfetti(pos, this.reducedMotion, 28);
+
+    const tl = gsap.timeline({
+      onComplete: () => {
+        this.scene.remove(group);
+        disposeTransient(group);
+      },
+    });
+    bars.forEach((bar) => {
+      const a = bar.userData.angle as number;
+      tl.to(
+        bar.position,
+        {
+          x: Math.cos(a) * 1.45,
+          y: 2.1,
+          z: Math.sin(a) * 1.45,
+          duration: 0.65,
+          ease: 'power2.out',
+        },
+        0,
+      );
+      tl.to(bar.rotation, { x: Math.cos(a) * 2.2, z: Math.sin(a) * 2.2, duration: 0.65 }, 0);
+    });
+    tl.to(waveRing.scale, { x: 2.4, y: 2.4, duration: 0.55, ease: 'power2.out' }, 0)
+      .to(barMat, { opacity: 0, duration: 0.35 }, 0.35)
+      .to(goldMat, { opacity: 0, duration: 0.4 }, 0.25);
+  }
+
+  /** Floating 3D Prohibition / Skip emblem ring hovering & pulsing above a skipped pawn. */
+  private spawnSkipEmblem(pos: THREE.Vector3): void {
+    const group = new THREE.Group();
+    const ringMat = new THREE.MeshBasicMaterial({ color: '#FF5A5F', transparent: true, opacity: 0.96, toneMapped: false });
+    const freezeMat = new THREE.MeshBasicMaterial({
+      color: '#7CC6FE',
+      transparent: true,
+      opacity: 0.72,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+    });
+    const signGroup = new THREE.Group();
+    signGroup.position.y = 1.48;
+    const outer = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.055, 8, 22), ringMat);
+    const slash = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.09, 0.08), ringMat);
+    slash.rotation.z = -Math.PI / 4;
+    signGroup.add(outer, slash);
+    group.add(signGroup);
+
+    const iceRing = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.68, 24), freezeMat);
+    iceRing.rotation.x = -Math.PI / 2;
+    iceRing.position.y = 0.05;
+    group.add(iceRing);
+
+    group.position.copy(pos);
+    signGroup.scale.setScalar(0.01);
+    this.scene.add(group);
+
+    const tl = gsap.timeline({
+      onComplete: () => {
+        this.scene.remove(group);
+        disposeTransient(group);
+      },
+    });
+    tl.to(signGroup.scale, { x: 1.15, y: 1.15, z: 1.15, duration: 0.24, ease: 'back.out(2.6)' }, 0)
+      .to(signGroup.rotation, { y: Math.PI * 2, duration: 0.95, ease: 'power1.inOut' }, 0.1)
+      .to(iceRing.scale, { x: 1.5, y: 1.5, duration: 0.65, ease: 'power2.out' }, 0.05)
+      .to(ringMat, { opacity: 0, duration: 0.3 }, 0.85)
+      .to(freezeMat, { opacity: 0, duration: 0.35 }, 0.7);
+  }
+
+  /** Staggered 3D golden coin stream arcing from payer to receiver on rent / magnet transfers. */
+  private spawnCoinTransfer(from: THREE.Vector3, to: THREE.Vector3, count = 5): void {
+    const coinGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.04, 12);
+    coinGeo.rotateX(Math.PI / 2);
+    for (let i = 0; i < count; i++) {
+      const coinMat = new THREE.MeshBasicMaterial({ color: '#FFD43B', toneMapped: false });
+      const coin = new THREE.Mesh(coinGeo.clone(), coinMat);
+      coin.position.set(from.x, from.y + 0.55, from.z);
+      this.scene.add(coin);
+
+      const proxy = { t: 0 };
+      const arcH = 2.0 + (i % 3) * 0.45;
+      gsap.to(proxy, {
+        t: 1,
+        delay: i * 0.065,
+        duration: 0.52,
+        ease: 'power1.inOut',
+        onUpdate: () => {
+          const p = proxy.t;
+          coin.position.x = THREE.MathUtils.lerp(from.x, to.x, p);
+          coin.position.z = THREE.MathUtils.lerp(from.z, to.z, p);
+          coin.position.y = THREE.MathUtils.lerp(from.y + 0.55, to.y + 0.55, p) + Math.sin(p * Math.PI) * arcH;
+          coin.rotation.y += 0.38;
+        },
+        onComplete: () => {
+          this.scene.remove(coin);
+          coin.geometry.dispose();
+          coinMat.dispose();
+        },
+      });
+    }
+    coinGeo.dispose();
+  }
+
+  /** Expanding glowing energy ring for item activations & insurance shield blocks. */
+  private spawnAuraWave(pos: THREE.Vector3, colorHex: string, maxScale = 2.4): void {
+    const mat = new THREE.MeshBasicMaterial({
+      color: colorHex,
+      transparent: true,
+      opacity: 0.92,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+    });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.32, 0.52, 28), mat);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(pos.x, pos.y + 0.06, pos.z);
+    this.scene.add(ring);
+    gsap.timeline({
+      onComplete: () => {
+        this.scene.remove(ring);
+        ring.geometry.dispose();
+        mat.dispose();
+      },
+    })
+      .to(ring.scale, { x: maxScale, y: maxScale, duration: 0.55, ease: 'power2.out' }, 0)
+      .to(ring.position, { y: pos.y + 0.65, duration: 0.55, ease: 'power1.out' }, 0)
+      .to(mat, { opacity: 0, duration: 0.42 }, 0.16);
+  }
+
+  /** Floating 3D card launching directly from the center Chance/Chest deck, arcing above the pawn & flipping 180°. */
+  private spawnCardFlip(deck: 'chance' | 'chest', targetPos: THREE.Vector3): void {
+    const deckOrigin = deck === 'chance'
+      ? new THREE.Vector3(4.75, 0.55, 4.75)
+      : new THREE.Vector3(-4.75, 0.55, -4.75);
+    const faceTex = createCardFaceTexture(deck);
+    const backTex = createCardBackTexture();
+    const edgeMat = new THREE.MeshBasicMaterial({ color: '#FFFDF7', toneMapped: false });
+    const faceMat = new THREE.MeshBasicMaterial({ map: faceTex, toneMapped: false });
+    const backMat = new THREE.MeshBasicMaterial({ map: backTex, toneMapped: false });
+    const card = new THREE.Mesh(new THREE.BoxGeometry(0.76, 1.08, 0.022), [
+      edgeMat,
+      edgeMat,
+      edgeMat,
+      edgeMat,
+      faceMat,
+      backMat,
+    ]);
+    card.position.copy(deckOrigin);
+    card.rotation.set(-Math.PI / 2, Math.PI, Math.PI / 4);
+    card.scale.setScalar(0.55);
+    this.scene.add(card);
+
+    const haloMat = new THREE.MeshBasicMaterial({
+      color: deck === 'chance' ? '#FF8FB1' : '#7CC6FE',
+      transparent: true,
+      opacity: 0,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+    });
+    const halo = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.8, 28), haloMat);
+    halo.rotation.x = -Math.PI / 2;
+    halo.position.set(targetPos.x, targetPos.y + 0.06, targetPos.z);
+    this.scene.add(halo);
+
+    const arcProxy = { t: 0 };
+    const apex = new THREE.Vector3(targetPos.x, targetPos.y + 2.05, targetPos.z);
+
+    const tl = gsap.timeline({
+      onComplete: () => {
+        this.scene.remove(card);
+        this.scene.remove(halo);
+        faceTex.dispose();
+        backTex.dispose();
+        disposeTransient(card);
+        halo.geometry.dispose();
+        haloMat.dispose();
+      },
+    });
+    tl.to(arcProxy, {
+      t: 1,
+      duration: 0.44,
+      ease: 'power2.out',
+      onUpdate: () => {
+        const p = arcProxy.t;
+        card.position.x = THREE.MathUtils.lerp(deckOrigin.x, apex.x, p);
+        card.position.z = THREE.MathUtils.lerp(deckOrigin.z, apex.z, p);
+        card.position.y = THREE.MathUtils.lerp(deckOrigin.y, apex.y, p) + Math.sin(p * Math.PI) * 1.6;
+      },
+    }, 0)
+      .to(card.rotation, { x: 0, z: 0, duration: 0.36, ease: 'power2.out' }, 0.06)
+      .to(card.scale, { x: 1.15, y: 1.15, z: 1.15, duration: 0.36, ease: 'back.out(2)' }, 0.1)
+      .to(card.rotation, { y: 0, duration: 0.48, ease: 'power2.inOut' }, 0.36)
+      .call(() => {
+        this.particles.spawnStarBurst(apex, this.reducedMotion);
+      }, undefined, 0.62)
+      .to(haloMat, { opacity: 0.85, duration: 0.25 }, 0.45)
+      .to(halo.scale, { x: 1.9, y: 1.9, duration: 0.65, ease: 'power2.out' }, 0.45)
+      .to(card.position, { y: apex.y + 0.35, duration: 0.42, ease: 'power1.out' }, 0.85)
+      .to(card.scale, { x: 0.01, y: 0.01, z: 0.01, duration: 0.28, ease: 'power2.in' }, 1.25)
+      .to(haloMat, { opacity: 0, duration: 0.35 }, 1.1);
+  }
+
   private playSingleEvent(ev: GameEvent): Promise<void> {
     return new Promise((resolve) => {
       let settled = false;
@@ -824,6 +1385,8 @@ export class DoodleSceneManager {
           )
           .call(() => {
             this.sound.playDiceLand();
+            this.particles.spawnDustPuff(landing, this.reducedMotion);
+            if (hasTwoPhysicalDice) this.particles.spawnDustPuff(landing2, this.reducedMotion);
             this.particles.spawnStarBurst(centerSpot, this.reducedMotion);
             const isDouble = !isDual && pair0.length >= 2 && pair0[0] === pair0[1];
             const label = isDual
@@ -943,49 +1506,104 @@ export class DoodleSceneManager {
         return;
       }
 
+      if (ev.type === 'MoneyChanged' && (ev.reason === 'salary' || ev.reason === 'tax')) {
+        const pv = this.pawns.get(ev.playerId);
+        if (pv) {
+          if (ev.reason === 'salary' && ev.delta > 0) {
+            this.sound.playCashGain();
+            this.spawnAuraWave(pv.root.position, DOODLE_PALETTE.yellow, 2.6);
+            this.particles.spawnConfetti(pv.root.position, this.reducedMotion, 18);
+            this.showCallout(
+              this.language === 'en'
+                ? `+${formatMoneyShort(ev.delta)} SALARY!`
+                : `+${formatMoneyShort(ev.delta)} GAJI!`,
+              pv.root.position,
+              DOODLE_PALETTE.mint,
+              1.1,
+            );
+            tl.to(pv.bodyGroup.position, { y: 0.36, yoyo: true, repeat: 1, duration: 0.16 });
+            return;
+          }
+          if (ev.reason === 'tax' && ev.delta < 0) {
+            this.sound.playCashPay();
+            const potPos = this.board.getTileWorldTop(FREE_PARKING_TILE);
+            this.spawnCoinTransfer(pv.root.position, potPos, 5);
+            this.spawnAuraWave(pv.root.position, DOODLE_PALETTE.coral, 2.0);
+            this.showCallout(
+              `-${formatMoneyShort(Math.abs(ev.delta))} ${this.language === 'en' ? 'TAX' : 'PAJAK'}`,
+              pv.root.position,
+              DOODLE_PALETTE.coral,
+              1.05,
+            );
+            tl.to({}, { duration: 0.42 });
+            return;
+          }
+        }
+      }
+
       if (ev.type === 'PropertyBought') {
         if (this.latestGameState) this.monopolyVisuals.syncBoardState(this.latestGameState);
         const pv = this.pawns.get(ev.playerId);
+        const buyer = this.latestPlayers.find((p) => p.id === ev.playerId);
+        const buyHex = buyer ? PLAYER_COLORS[buyer.color]?.hex ?? DOODLE_PALETTE.mint : DOODLE_PALETTE.mint;
+        const tilePos = this.board.getTileWorldTop(ev.tileId);
+        this.spawnAuraWave(tilePos, buyHex, 2.3);
         if (!pv) {
-          tl.to({}, { duration: 0.05 });
+          tl.to({}, { duration: 0.08 });
           return;
         }
         this.sound.playCashPay();
         const endPos = pv.root.position;
-        this.particles.spawnConfetti(endPos, this.reducedMotion, 20);
+        this.particles.spawnConfetti(endPos, this.reducedMotion, 22);
         this.showCallout(
           this.language === 'en' ? `Bought -${formatMoneyShort(ev.price)}` : `Beli -${formatMoneyShort(ev.price)}`,
           endPos,
           DOODLE_PALETTE.mint,
-          0.95,
+          1.0,
         );
         tl.to(pv.bodyGroup.position, {
-          y: 0.4,
+          y: 0.44,
           yoyo: true,
           repeat: 1,
           duration: 0.18,
           ease: 'power2.out',
-        });
+        }).to(pv.bodyGroup.rotation, { y: Math.PI * 2, duration: 0.36, ease: 'power1.out' }, 0)
+          .call(() => {
+            pv.bodyGroup.rotation.y = 0;
+          });
         return;
       }
 
       if (ev.type === 'HouseBuilt') {
         if (this.latestGameState) this.monopolyVisuals.syncBoardState(this.latestGameState);
         this.monopolyVisuals.animateHousePop(ev.tileId);
+        this.focusTile(ev.tileId);
         this.sound.playBuildHouse();
         const pos = this.board.getTileWorldTop(ev.tileId);
-        this.particles.spawnStarBurst(pos, this.reducedMotion);
-        this.showCallout(
+        this.spawnAuraWave(pos, ev.houses >= 5 ? DOODLE_PALETTE.yellow : DOODLE_PALETTE.mint, ev.houses >= 5 ? 2.8 : 2.1);
+        if (ev.houses >= 5) {
+          this.particles.spawnConfetti(pos, this.reducedMotion, 36);
+        } else {
+          this.particles.spawnStarBurst(pos, this.reducedMotion);
+        }
+        const en = this.language === 'en';
+        const tierLabel =
           ev.houses >= 5
-            ? 'HOTEL!'
-            : this.language === 'en'
-              ? `+House #${ev.houses}`
-              : `+Rumah #${ev.houses}`,
+            ? en ? 'GRAND HOTEL!' : 'HOTEL MEGAH!'
+            : ev.houses === 4
+              ? en ? 'SKYSCRAPER!' : 'GEDUNG TINGGI!'
+              : ev.houses === 3
+                ? en ? 'TOWNHOUSE!' : 'RUKO 3 LANTAI!'
+                : ev.houses === 2
+                  ? en ? 'DUPLEX!' : 'VILA 2 LANTAI!'
+                  : en ? 'COTTAGE!' : 'RUMAH BARU!';
+        this.showCallout(
+          tierLabel,
           pos,
-          DOODLE_PALETTE.mint,
-          0.95,
+          ev.houses >= 5 ? DOODLE_PALETTE.yellow : DOODLE_PALETTE.mint,
+          1.1,
         );
-        tl.to({}, { duration: 0.35 });
+        tl.to({}, { duration: 0.46 });
         return;
       }
 
@@ -1038,17 +1656,18 @@ export class DoodleSceneManager {
         }
         if (ev.blockedByInsurance) {
           this.sound.playItemUse();
+          this.spawnAuraWave(payer.root.position, DOODLE_PALETTE.blue, 2.5);
           this.showCallout(
-            this.language === 'en' ? 'Insurance!' : 'Asuransi!',
+            this.language === 'en' ? 'Shield Blocked!' : 'Ditahan Asuransi!',
             payer.root.position,
             DOODLE_PALETTE.blue,
-            1.0,
+            1.1,
           );
           tl.to(payer.shieldBubble.scale, {
-            x: 1.5,
-            y: 1.5,
-            z: 1.5,
-            duration: 0.25,
+            x: 1.55,
+            y: 1.55,
+            z: 1.55,
+            duration: 0.28,
             yoyo: true,
             repeat: 1,
           });
@@ -1059,12 +1678,15 @@ export class DoodleSceneManager {
           `-${formatMoneyShort(ev.amount)}`,
           payer.root.position,
           DOODLE_PALETTE.coral,
-          0.95,
+          1.0,
         );
         if (receiver) {
-          this.showCallout(`+${formatMoneyShort(ev.amount)}`, receiver.root.position, DOODLE_PALETTE.mint, 0.95);
+          this.spawnCoinTransfer(payer.root.position, receiver.root.position, 5);
+          this.showCallout(`+${formatMoneyShort(ev.amount)}`, receiver.root.position, DOODLE_PALETTE.mint, 1.05);
+          this.particles.spawnStarBurst(receiver.root.position, this.reducedMotion);
         }
-        tl.to(payer.bodyGroup.position, { y: 0.3, yoyo: true, repeat: 1, duration: 0.14 });
+        tl.to(payer.bodyGroup.position, { y: 0.3, yoyo: true, repeat: 1, duration: 0.16 })
+          .to({}, { duration: 0.34 });
         return;
       }
 
@@ -1075,45 +1697,88 @@ export class DoodleSceneManager {
           return;
         }
         this.animatingPawns.add(ev.playerId);
-        const endPos = this.computeSlotWorldPosition(ev.playerId, 26, this.latestPlayers);
+        const startPos = pv.root.position.clone();
+        const endPos = this.computeSlotWorldPosition(ev.playerId, JAIL_TILE, this.latestPlayers, true);
         const jailProxy = { t: 0, spin: 0 };
         this.sound.playJailSlam();
+        this.spawnAuraWave(startPos, '#FF4D5E', 2.2);
 
         tl.to(jailProxy, {
           spin: Math.PI * 2,
-          duration: 0.6,
+          duration: 0.38,
           ease: 'power2.in',
           onUpdate: () => {
             pv.bodyGroup.rotation.y = jailProxy.spin;
-            pv.root.position.y = 0.2 + Math.sin(jailProxy.spin) * 0.35;
-          },
-          onComplete: () => {
-            this.cameraRig.triggerShake(0.25, 0.32);
+            pv.root.position.y = startPos.y + Math.sin(jailProxy.spin * 0.5) * 0.55;
           },
         })
           .to(jailProxy, {
             t: 1,
-            duration: 0.55,
-            ease: 'power1.inOut',
+            duration: 0.62,
+            ease: 'power2.inOut',
             onUpdate: () => {
               const p = jailProxy.t;
-              pv.root.position.lerpVectors(pv.root.position.clone(), endPos, 0.2 + 0.8 * p);
-              pv.root.position.y = (1 - p) * 0.5;
+              pv.root.position.x = THREE.MathUtils.lerp(startPos.x, endPos.x, p);
+              pv.root.position.z = THREE.MathUtils.lerp(startPos.z, endPos.z, p);
+              pv.root.position.y = THREE.MathUtils.lerp(startPos.y, endPos.y, p) + Math.sin(p * Math.PI) * 3.1;
+              pv.bodyGroup.rotation.y = p * Math.PI * 4;
+              this.cameraRig.setFollowPoint(pv.root.position);
             },
             onComplete: () => {
               pv.bodyGroup.rotation.y = 0;
               pv.root.position.copy(endPos);
+              pv.setJailedVisible(true);
               pv.setDizzyVisible(true);
               this.animatingPawns.delete(ev.playerId);
               this.showCallout(
-                this.language === 'en' ? 'Jail!' : 'Penjara!',
+                this.language === 'en' ? 'LOCKED UP!' : 'MASUK PENJARA!',
                 endPos,
                 DOODLE_PALETTE.coral,
-                1.0,
+                1.2,
               );
-              setTimeout(() => pv.setDizzyVisible(false), 2400);
+              this.spawnJailCage(endPos);
+              setTimeout(() => pv.setDizzyVisible(false), 2600);
             },
-          });
+          })
+          .to({}, { duration: 0.42 });
+        return;
+      }
+
+      if (ev.type === 'ReleasedFromJail') {
+        const pv = this.pawns.get(ev.playerId);
+        if (!pv) {
+          tl.to({}, { duration: 0.08 });
+          return;
+        }
+        this.animatingPawns.add(ev.playerId);
+        const fromPos = pv.root.position.clone();
+        const visitPos = this.computeSlotWorldPosition(ev.playerId, JAIL_TILE, this.latestPlayers, false);
+        this.sound.playConfettiFanfare();
+        pv.setJailedVisible(false);
+        this.spawnJailBreakEffect(fromPos);
+        this.showCallout(
+          this.language === 'en' ? 'FREE!' : 'BEBAS!',
+          fromPos,
+          DOODLE_PALETTE.mint,
+          1.15,
+        );
+        const hopProxy = { t: 0 };
+        tl.to(hopProxy, {
+          t: 1,
+          duration: 0.45,
+          ease: 'power2.out',
+          onUpdate: () => {
+            const p = hopProxy.t;
+            pv.root.position.x = THREE.MathUtils.lerp(fromPos.x, visitPos.x, p);
+            pv.root.position.z = THREE.MathUtils.lerp(fromPos.z, visitPos.z, p);
+            pv.root.position.y = THREE.MathUtils.lerp(fromPos.y, visitPos.y, p) + Math.sin(p * Math.PI) * 0.72;
+            this.cameraRig.setFollowPoint(pv.root.position);
+          },
+          onComplete: () => {
+            pv.root.position.copy(visitPos);
+            this.animatingPawns.delete(ev.playerId);
+          },
+        }).to({}, { duration: 0.2 });
         return;
       }
 
@@ -1122,14 +1787,45 @@ export class DoodleSceneManager {
         if (pv) {
           this.sound.playCardDraw();
           this.showCallout(
-            ev.deck === 'chance' ? '?' : '▣',
+            ev.deck === 'chance'
+              ? this.language === 'en'
+                ? 'CHANCE!'
+                : 'KESEMPATAN!'
+              : this.language === 'en'
+                ? 'CHEST!'
+                : 'PETI KAS!',
             pv.root.position,
             ev.deck === 'chance' ? DOODLE_PALETTE.pink : DOODLE_PALETTE.blue,
-            0.95,
+            1.15,
           );
-          tl.to(pv.bodyGroup.position, { y: 0.34, yoyo: true, repeat: 1, duration: 0.15 });
+          this.spawnCardFlip(ev.deck, pv.root.position);
+          tl.to(pv.bodyGroup.position, { y: 0.38, yoyo: true, repeat: 1, duration: 0.16 })
+            .to({}, { duration: 0.72 });
         } else {
-          tl.to({}, { duration: 0.12 });
+          tl.to({}, { duration: 0.14 });
+        }
+        return;
+      }
+
+      if (ev.type === 'TurnSkipped') {
+        const pv = this.pawns.get(ev.playerId);
+        if (pv) {
+          this.sound.playChallengeFail();
+          this.cameraRig.setFollowPoint(pv.root.position);
+          this.spawnSkipEmblem(pv.root.position);
+          this.showCallout(
+            this.language === 'en' ? 'SKIPPED!' : 'LEWAT!',
+            pv.root.position,
+            DOODLE_PALETTE.coral,
+            1.15,
+          );
+          pv.setDizzyVisible(true);
+          tl.to(pv.bodyGroup.rotation, { z: 0.24, duration: 0.08, yoyo: true, repeat: 5 }, 0)
+            .to(pv.bodyGroup.position, { y: 0.14, duration: 0.1, yoyo: true, repeat: 3 }, 0)
+            .call(() => pv.setDizzyVisible(false))
+            .to({}, { duration: 0.45 });
+        } else {
+          tl.to({}, { duration: 0.15 });
         }
         return;
       }
@@ -1156,22 +1852,28 @@ export class DoodleSceneManager {
       if (ev.type === 'PlayerBankrupt') {
         const pv = this.pawns.get(ev.playerId);
         if (pv) {
-          this.cameraRig.triggerShake(0.2, 0.28);
+          this.cameraRig.triggerShake(0.28, 0.34);
+          this.spawnAuraWave(pv.root.position, DOODLE_PALETTE.coral, 2.8);
+          this.particles.spawnDustPuff(pv.root.position, this.reducedMotion);
           this.showCallout(
-            this.language === 'en' ? 'Bankrupt!' : 'Bangkrut!',
+            this.language === 'en' ? 'BANKRUPT!' : 'BANGKRUT!',
             pv.root.position,
             DOODLE_PALETTE.coral,
-            1.2,
+            1.25,
           );
-          tl.to(pv.bodyGroup.rotation, {
-            z: Math.PI,
-            duration: 0.5,
-            ease: 'power2.in',
-            onComplete: () => {
-              pv.root.visible = false;
-              pv.bodyGroup.rotation.z = 0;
-            },
-          });
+          tl.to(pv.bodyGroup.rotation, { z: Math.PI, y: Math.PI * 2, duration: 0.55, ease: 'power2.in' }, 0)
+            .to(pv.bodyGroup.scale, {
+              x: 0.05,
+              y: 0.05,
+              z: 0.05,
+              duration: 0.55,
+              ease: 'power2.in',
+              onComplete: () => {
+                pv.root.visible = false;
+                pv.bodyGroup.rotation.set(0, 0, 0);
+                pv.bodyGroup.scale.set(1, 1, 1);
+              },
+            }, 0);
         } else {
           tl.to({}, { duration: 0.3 });
         }
@@ -1264,6 +1966,23 @@ export class DoodleSceneManager {
         if (pv) {
           this.sound.playItemUse();
           this.particles.spawnStarBurst(pv.root.position, this.reducedMotion);
+          const auraColor =
+            ev.item === 'shield'
+              ? DOODLE_PALETTE.blue
+              : ev.item === 'brake' || ev.item === 'rival_brake'
+                ? DOODLE_PALETTE.coral
+                : ev.item === 'magnet_star'
+                  ? DOODLE_PALETTE.purple
+                  : DOODLE_PALETTE.yellow;
+          this.spawnAuraWave(pv.root.position, auraColor, 2.2);
+          if (ev.item === 'magnet_star' && ev.targetPlayerId) {
+            const victim = this.pawns.get(ev.targetPlayerId);
+            if (victim) this.spawnCoinTransfer(victim.root.position, pv.root.position, 4);
+          }
+          if (ev.item === 'rival_brake' && ev.targetPlayerId) {
+            const victim = this.pawns.get(ev.targetPlayerId);
+            if (victim) this.spawnAuraWave(victim.root.position, DOODLE_PALETTE.coral, 2.0);
+          }
           const en = this.language === 'en';
           const tag =
             ev.item === 'shield'
@@ -1293,8 +2012,9 @@ export class DoodleSceneManager {
                           : en
                             ? 'Mystery!'
                             : 'Kejutan!';
-          this.showCallout(tag, pv.root.position, DOODLE_PALETTE.yellow, 0.85);
-          tl.to(pv.bodyGroup.scale, { y: 1.18, x: 0.9, z: 0.9, yoyo: true, repeat: 1, duration: 0.14 });
+          this.showCallout(tag, pv.root.position, DOODLE_PALETTE.yellow, 0.95);
+          tl.to(pv.bodyGroup.scale, { y: 1.2, x: 0.88, z: 0.88, yoyo: true, repeat: 1, duration: 0.16 })
+            .to({}, { duration: 0.22 });
         } else {
           tl.to({}, { duration: 0.1 });
         }
@@ -1432,6 +2152,8 @@ export class DoodleSceneManager {
     if (this.rafId !== null) cancelAnimationFrame(this.rafId);
     this.canvasEl.removeEventListener('pointerdown', this.handleCanvasPointerDown);
     this.canvasEl.removeEventListener('pointerup', this.handleCanvasPointerUp);
+    this.canvasEl.removeEventListener('pointermove', this.handleCanvasPointerMove);
+    this.canvasEl.removeEventListener('pointerleave', this.handleCanvasPointerLeave);
     window.removeEventListener('resize', this.handleResize);
     document.removeEventListener('visibilitychange', this.handleVisibility);
     this.canvasEl.removeEventListener('webglcontextlost', this.handleContextLost);

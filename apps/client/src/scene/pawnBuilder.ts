@@ -16,6 +16,8 @@ export interface BuildPawnVisualOptions {
   accessory?: AccessoryId;
   showNameplate?: boolean;
   colorblindMode?: boolean;
+  /** When true (e.g. separate WebGLRenderer preview), never reuse module-level cached geometries/materials. */
+  isolatedResources?: boolean;
 }
 
 export interface PawnVisual {
@@ -27,8 +29,10 @@ export interface PawnVisual {
   shadowDisc: THREE.Mesh;
   shieldBubble: THREE.Mesh;
   dizzyStars: THREE.Group;
+  jailCage: THREE.Group;
   setShieldVisible: (visible: boolean) => void;
   setDizzyVisible: (visible: boolean) => void;
+  setJailedVisible: (jailed: boolean) => void;
   setActiveTurn: (active: boolean) => void;
   setComboStreak: (streak: number) => void;
   updateIdle: (elapsedSec: number, dtSec: number, isAnimating: boolean, reducedMotion: boolean) => void;
@@ -40,8 +44,8 @@ let cachedTurnRingGeo: THREE.RingGeometry | null = null;
 let cachedShieldGeo: THREE.SphereGeometry | null = null;
 let cachedStarGeo: THREE.OctahedronGeometry | null = null;
 
-function createSoftShadowDisc(): THREE.Mesh {
-  if (!cachedShadowGeo || !cachedShadowMat) {
+function createSoftShadowDisc(isolated = false): THREE.Mesh {
+  const buildFresh = () => {
     const canvas = document.createElement('canvas');
     canvas.width = 64;
     canvas.height = 64;
@@ -53,9 +57,23 @@ function createSoftShadowDisc(): THREE.Mesh {
     ctx.fillRect(0, 0, 64, 64);
 
     const tex = new THREE.CanvasTexture(canvas);
-    cachedShadowGeo = new THREE.PlaneGeometry(0.95, 0.95);
-    cachedShadowGeo.rotateX(-Math.PI / 2);
-    cachedShadowMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false });
+    const geo = new THREE.PlaneGeometry(0.95, 0.95);
+    geo.rotateX(-Math.PI / 2);
+    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false });
+    return { geo, mat };
+  };
+  if (isolated) {
+    const { geo, mat } = buildFresh();
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.y = 0.015;
+    return mesh;
+  }
+  if (!cachedShadowGeo || !cachedShadowMat) {
+    const { geo, mat } = buildFresh();
+    geo.userData.shared = true;
+    mat.userData.shared = true;
+    cachedShadowGeo = geo;
+    cachedShadowMat = mat;
   }
   const mesh = new THREE.Mesh(cachedShadowGeo, cachedShadowMat);
   mesh.position.y = 0.015;
@@ -73,25 +91,31 @@ function addCuteEyes(
   spread: number,
   outlineMat: THREE.Material,
   eyeSize = 0.088,
+  isolated = false,
 ): THREE.Group {
   const eyesGroup = new THREE.Group();
-  const whiteMat = createDoodleToonMaterial({ color: '#FFFFFF' });
+  const whiteMat = createDoodleToonMaterial({ color: '#FFFFFF', unique: isolated });
   const pupilMat = new THREE.MeshBasicMaterial({ color: DOODLE_PALETTE.ink });
   const sparkleMat = new THREE.MeshBasicMaterial({ color: '#FFFFFF' });
 
-  let eyeGeo = eyeGeoCache.get(eyeSize);
-  if (!eyeGeo) {
+  let eyeGeo: THREE.SphereGeometry;
+  let pupilGeo: THREE.SphereGeometry;
+  let sparkleGeo: THREE.SphereGeometry;
+  if (isolated) {
     eyeGeo = new THREE.SphereGeometry(eyeSize, 14, 10);
-    eyeGeoCache.set(eyeSize, eyeGeo);
-  }
-  let pupilGeo = pupilGeoCache.get(eyeSize);
-  if (!pupilGeo) {
     pupilGeo = new THREE.SphereGeometry(eyeSize * 0.58, 12, 10);
-    pupilGeoCache.set(eyeSize, pupilGeo);
-  }
-  let sparkleGeo = sparkleGeoCache.get(eyeSize);
-  if (!sparkleGeo) {
     sparkleGeo = new THREE.SphereGeometry(eyeSize * 0.22, 8, 8);
+  } else {
+    eyeGeo = eyeGeoCache.get(eyeSize) ?? new THREE.SphereGeometry(eyeSize, 14, 10);
+    eyeGeo.userData.shared = true;
+    eyeGeoCache.set(eyeSize, eyeGeo);
+
+    pupilGeo = pupilGeoCache.get(eyeSize) ?? new THREE.SphereGeometry(eyeSize * 0.58, 12, 10);
+    pupilGeo.userData.shared = true;
+    pupilGeoCache.set(eyeSize, pupilGeo);
+
+    sparkleGeo = sparkleGeoCache.get(eyeSize) ?? new THREE.SphereGeometry(eyeSize * 0.22, 8, 8);
+    sparkleGeo.userData.shared = true;
     sparkleGeoCache.set(eyeSize, sparkleGeo);
   }
 
@@ -113,6 +137,37 @@ function addCuteEyes(
   }
   parent.add(eyesGroup);
   return eyesGroup;
+}
+
+function addCuteSmile(
+  parent: THREE.Group,
+  y: number,
+  z: number,
+  inkMat: THREE.Material,
+  radius = 0.055,
+): void {
+  const smileGeo = new THREE.TorusGeometry(radius, 0.013, 6, 12, Math.PI);
+  const smile = new THREE.Mesh(smileGeo, inkMat);
+  smile.position.set(0, y, z);
+  smile.rotation.z = Math.PI;
+  parent.add(smile);
+}
+
+function addChibiFeet(
+  parent: THREE.Group,
+  footMat: THREE.Material,
+  outlineMat: THREE.Material,
+  spread = 0.145,
+): void {
+  const geo = new THREE.SphereGeometry(0.095, 12, 8);
+  for (const side of [-1, 1]) {
+    const foot = new THREE.Mesh(geo, footMat);
+    foot.position.set(side * spread, 0.06, 0.075);
+    foot.scale.set(0.95, 0.62, 1.32);
+    foot.castShadow = true;
+    addOutlineMesh(foot, outlineMat);
+    parent.add(foot);
+  }
 }
 
 function addRosyCheeks(
@@ -620,16 +675,18 @@ export function buildPawnVisual(
   const bodyGroup = new THREE.Group();
   root.add(bodyGroup);
 
+  const isolated = Boolean(options.isolatedResources);
   const outlineMat = outlineCtrl.material;
   const mainHex = PLAYER_HEX_MAP[colorId];
-  const mainMat = createDoodleToonMaterial({ color: mainHex });
-  const creamMat = createDoodleToonMaterial({ color: '#FFF6E5' });
-  const inkMat = createDoodleToonMaterial({ color: DOODLE_PALETTE.ink });
-  const accentMat = createDoodleToonMaterial({ color: DOODLE_PALETTE.yellow });
-  const blushMat = createDoodleToonMaterial({ color: '#FF9BB8' });
-  const mintMat = createDoodleToonMaterial({ color: DOODLE_PALETTE.mint });
-  const pinkMat = createDoodleToonMaterial({ color: DOODLE_PALETTE.pink });
-  const orangeMat = createDoodleToonMaterial({ color: DOODLE_PALETTE.orange });
+  // Always create unique mainMat per pawn so material mutations elsewhere can NEVER shift a pawn's color!
+  const mainMat = createDoodleToonMaterial({ color: mainHex, unique: true });
+  const creamMat = createDoodleToonMaterial({ color: '#FFF6E5', unique: isolated });
+  const inkMat = createDoodleToonMaterial({ color: DOODLE_PALETTE.ink, unique: isolated });
+  const accentMat = createDoodleToonMaterial({ color: DOODLE_PALETTE.yellow, unique: isolated });
+  const blushMat = createDoodleToonMaterial({ color: '#FF9BB8', unique: isolated });
+  const mintMat = createDoodleToonMaterial({ color: DOODLE_PALETTE.mint, unique: isolated });
+  const pinkMat = createDoodleToonMaterial({ color: DOODLE_PALETTE.pink, unique: isolated });
+  const orangeMat = createDoodleToonMaterial({ color: DOODLE_PALETTE.orange, unique: isolated });
 
   const makePart = (geo: THREE.BufferGeometry, mat: THREE.Material, x = 0, y = 0, z = 0) => {
     const mesh = new THREE.Mesh(geo, mat);
@@ -670,15 +727,18 @@ export function buildPawnVisual(
     const tail = makePart(new THREE.CapsuleGeometry(0.055, 0.24, 6, 10), mainMat, 0.12, 0.28, -0.29);
     tail.rotation.set(-0.75, 0, -0.45);
 
-    // Cute nose + cheeks + shiny eyes
+    // Cute nose + smile + cheeks + shiny eyes + paws
+    addChibiFeet(bodyGroup, mainMat, outlineMat, 0.14);
     makePart(new THREE.SphereGeometry(0.036, 8, 8), pinkMat, 0, 0.54, 0.33);
+    addCuteSmile(bodyGroup, 0.505, 0.315, inkMat, 0.048);
     addRosyCheeks(bodyGroup, 0.51, 0.27, 0.19, blushMat);
-    eyesGroup = addCuteEyes(bodyGroup, 0.6, 0.27, 0.13, outlineMat, 0.088);
+    eyesGroup = addCuteEyes(bodyGroup, 0.6, 0.27, 0.13, outlineMat, 0.088, isolated);
   } else if (pawnId === 'kodok') {
     // Koko si Kodok: Plump frog + cream belly + lil hands + lilypad cap with lotus bud
     makePart(new THREE.SphereGeometry(0.32, 18, 14), mainMat, 0, 0.24, 0).scale.set(1.12, 0.82, 1.05);
     makePart(new THREE.SphereGeometry(0.22, 14, 10), creamMat, 0, 0.23, 0.16).scale.set(1.05, 0.8, 0.72);
     addChibiArms(bodyGroup, mainMat, outlineMat, 0.23, 0.32, 0.7);
+    addChibiFeet(bodyGroup, mainMat, outlineMat, 0.165);
     makePart(new THREE.SphereGeometry(0.29, 20, 16), mainMat, 0, 0.55, 0.02).scale.set(1.12, 0.9, 1.0);
 
     // Lilypad hat + cute yellow lotus flower bud
@@ -687,16 +747,18 @@ export function buildPawnVisual(
     makePart(new THREE.SphereGeometry(0.075, 10, 8), accentMat, 0.07, 0.87, 0.02);
     makePart(new THREE.SphereGeometry(0.055, 10, 8), pinkMat, -0.05, 0.85, 0.04);
 
-    // Frog eye sockets + blush
+    // Frog eye sockets + wide happy frog smile + blush
     for (const side of [-1, 1]) {
       makePart(new THREE.SphereGeometry(0.115, 14, 10), mainMat, side * 0.15, 0.75, 0.13);
     }
+    addCuteSmile(bodyGroup, 0.52, 0.31, inkMat, 0.082);
     addRosyCheeks(bodyGroup, 0.5, 0.28, 0.2, blushMat);
-    eyesGroup = addCuteEyes(bodyGroup, 0.76, 0.19, 0.15, outlineMat, 0.09);
+    eyesGroup = addCuteEyes(bodyGroup, 0.76, 0.19, 0.15, outlineMat, 0.09, isolated);
   } else if (pawnId === 'bebek') {
     // Wekwek si Bebek: Plump duck + wings + tufted hair + polka scarf + plump orange beak
     makePart(new THREE.SphereGeometry(0.3, 18, 14), mainMat, 0, 0.25, 0).scale.set(1.04, 0.9, 1.08);
     makePart(new THREE.SphereGeometry(0.19, 14, 10), creamMat, 0, 0.24, 0.15).scale.set(1.0, 0.88, 0.7);
+    addChibiFeet(bodyGroup, orangeMat, outlineMat, 0.145);
     for (const side of [-1, 1]) {
       const wing = makePart(new THREE.SphereGeometry(0.13, 12, 10), mainMat, side * 0.29, 0.26, -0.02);
       wing.scale.set(0.55, 0.88, 1.18);
@@ -717,12 +779,13 @@ export function buildPawnVisual(
     const beak = makePart(new THREE.SphereGeometry(0.12, 14, 10), orangeMat, 0, 0.53, 0.27);
     beak.scale.set(1.25, 0.62, 1.12);
     addRosyCheeks(bodyGroup, 0.55, 0.23, 0.19, blushMat);
-    eyesGroup = addCuteEyes(bodyGroup, 0.64, 0.23, 0.12, outlineMat, 0.082);
+    eyesGroup = addCuteEyes(bodyGroup, 0.64, 0.23, 0.12, outlineMat, 0.082, isolated);
   } else if (pawnId === 'panda') {
     // Boba si Panda: Cream body + ink shoulder saddle + patches + round glasses + bamboo sprout
     makePart(new THREE.SphereGeometry(0.3, 18, 14), creamMat, 0, 0.25, 0).scale.set(1.05, 0.92, 1.0);
     makePart(new THREE.TorusGeometry(0.2, 0.075, 8, 16), inkMat, 0, 0.38, 0).rotation.x = Math.PI / 2;
     addChibiArms(bodyGroup, inkMat, outlineMat, 0.25, 0.29, 0.58);
+    addChibiFeet(bodyGroup, inkMat, outlineMat, 0.15);
     makePart(new THREE.SphereGeometry(0.32, 20, 16), creamMat, 0, 0.59, 0).scale.set(1.06, 0.96, 1.0);
 
     // Fluffy ink ears + tail puff
@@ -746,13 +809,15 @@ export function buildPawnVisual(
     leaf.rotation.z = 0.4;
 
     makePart(new THREE.SphereGeometry(0.04, 8, 8), inkMat, 0, 0.55, 0.33);
+    addCuteSmile(bodyGroup, 0.505, 0.315, inkMat, 0.05);
     addRosyCheeks(bodyGroup, 0.52, 0.27, 0.2, blushMat);
-    eyesGroup = addCuteEyes(bodyGroup, 0.61, 0.27, 0.13, outlineMat, 0.075);
+    eyesGroup = addCuteEyes(bodyGroup, 0.61, 0.27, 0.13, outlineMat, 0.075, isolated);
   } else if (pawnId === 'dino') {
     // Roro si Dino: Chubby body + cream tummy + snout + tail + dorsal spikes + golden crown
     makePart(new THREE.SphereGeometry(0.3, 18, 14), mainMat, 0, 0.24, 0).scale.set(1.05, 0.9, 1.05);
     makePart(new THREE.SphereGeometry(0.19, 14, 10), creamMat, 0, 0.23, 0.16).scale.set(1.0, 0.95, 0.72);
     addChibiArms(bodyGroup, mainMat, outlineMat, 0.26, 0.27, 0.65);
+    addChibiFeet(bodyGroup, mainMat, outlineMat, 0.155);
 
     // Head + cute rounded dino snout
     makePart(new THREE.SphereGeometry(0.3, 20, 16), mainMat, 0, 0.58, 0.01);
@@ -776,11 +841,12 @@ export function buildPawnVisual(
     }
 
     addRosyCheeks(bodyGroup, 0.55, 0.24, 0.2, blushMat);
-    eyesGroup = addCuteEyes(bodyGroup, 0.64, 0.25, 0.13, outlineMat, 0.086);
+    eyesGroup = addCuteEyes(bodyGroup, 0.64, 0.25, 0.13, outlineMat, 0.086, isolated);
   } else {
     // Toady si Jamur: Squishy mushroom stem + arms + grand dotted domed cap + star badge
     makePart(new THREE.CylinderGeometry(0.2, 0.26, 0.42, 18), creamMat, 0, 0.22, 0);
     addChibiArms(bodyGroup, creamMat, outlineMat, 0.23, 0.25, 0.6);
+    addChibiFeet(bodyGroup, creamMat, outlineMat, 0.135);
 
     const cap = makePart(
       new THREE.SphereGeometry(0.42, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.58),
@@ -799,8 +865,9 @@ export function buildPawnVisual(
     makePart(new THREE.SphereGeometry(0.085, 12, 10), creamMat, -0.02, 0.84, -0.15);
     makePart(new THREE.OctahedronGeometry(0.075, 0), accentMat, 0, 0.66, 0.41);
 
+    addCuteSmile(bodyGroup, 0.26, 0.23, inkMat, 0.045);
     addRosyCheeks(bodyGroup, 0.27, 0.22, 0.16, blushMat);
-    eyesGroup = addCuteEyes(bodyGroup, 0.34, 0.21, 0.1, outlineMat, 0.074);
+    eyesGroup = addCuteEyes(bodyGroup, 0.34, 0.21, 0.1, outlineMat, 0.074, isolated);
   }
 
   attachWearableAccessory(
@@ -828,13 +895,21 @@ export function buildPawnVisual(
   }
 
   // Soft ink shadow disc underneath
-  const shadowDisc = createSoftShadowDisc();
+  const shadowDisc = createSoftShadowDisc(isolated);
   root.add(shadowDisc);
 
   // Active-turn colored halo under the active pawn
-  if (!cachedTurnRingGeo) {
-    cachedTurnRingGeo = new THREE.RingGeometry(0.36, 0.48, 18);
-    cachedTurnRingGeo.rotateX(-Math.PI / 2);
+  let turnRingGeo: THREE.RingGeometry;
+  if (isolated) {
+    turnRingGeo = new THREE.RingGeometry(0.36, 0.48, 18);
+    turnRingGeo.rotateX(-Math.PI / 2);
+  } else {
+    if (!cachedTurnRingGeo) {
+      cachedTurnRingGeo = new THREE.RingGeometry(0.36, 0.48, 18);
+      cachedTurnRingGeo.rotateX(-Math.PI / 2);
+      cachedTurnRingGeo.userData.shared = true;
+    }
+    turnRingGeo = cachedTurnRingGeo;
   }
   const turnHaloMat = new THREE.MeshBasicMaterial({
     color: mainHex,
@@ -843,7 +918,7 @@ export function buildPawnVisual(
     side: THREE.DoubleSide,
     depthWrite: false,
   });
-  const turnHalo = new THREE.Mesh(cachedTurnRingGeo, turnHaloMat);
+  const turnHalo = new THREE.Mesh(turnRingGeo, turnHaloMat);
   turnHalo.position.y = 0.028;
   turnHalo.visible = false;
   root.add(turnHalo);
@@ -856,15 +931,22 @@ export function buildPawnVisual(
     side: THREE.DoubleSide,
     depthWrite: false,
   });
-  const comboRing = new THREE.Mesh(cachedTurnRingGeo, comboMat);
+  const comboRing = new THREE.Mesh(turnRingGeo, comboMat);
   comboRing.position.y = 0.56;
   comboRing.rotation.x = Math.PI * 0.44;
   comboRing.visible = false;
   root.add(comboRing);
 
-  // Protective anti-snake shield bubble
-  if (!cachedShieldGeo) {
-    cachedShieldGeo = new THREE.SphereGeometry(0.62, 12, 10);
+  // Protective rent insurance shield bubble
+  let shieldGeo: THREE.SphereGeometry;
+  if (isolated) {
+    shieldGeo = new THREE.SphereGeometry(0.62, 12, 10);
+  } else {
+    if (!cachedShieldGeo) {
+      cachedShieldGeo = new THREE.SphereGeometry(0.62, 12, 10);
+      cachedShieldGeo.userData.shared = true;
+    }
+    shieldGeo = cachedShieldGeo;
   }
   const shieldMat = new THREE.MeshToonMaterial({
     color: DOODLE_PALETTE.blue,
@@ -872,21 +954,59 @@ export function buildPawnVisual(
     opacity: 0.32,
     depthWrite: false,
   });
-  const shieldBubble = new THREE.Mesh(cachedShieldGeo, shieldMat);
+  const shieldBubble = new THREE.Mesh(shieldGeo, shieldMat);
   shieldBubble.position.y = 0.5;
   shieldBubble.visible = false;
   root.add(shieldBubble);
 
-  // Dizzy stars ring (shown after snake bite!)
+  // Persistent 3D iron jail cage shown around pawn while player.jailTurns > 0
+  const jailCage = new THREE.Group();
+  const cageBarMat = createDoodleToonMaterial({ color: '#455066', unique: isolated });
+  const cageLockMat = createDoodleToonMaterial({ color: DOODLE_PALETTE.yellow, unique: isolated });
+  const cageRadius = 0.41;
+  const barGeo = new THREE.CylinderGeometry(0.02, 0.02, 0.88, 6);
+  for (let b = 0; b < 6; b++) {
+    const a = (b / 6) * Math.PI * 2;
+    const bar = new THREE.Mesh(barGeo, cageBarMat);
+    bar.position.set(Math.cos(a) * cageRadius, 0.44, Math.sin(a) * cageRadius);
+    addOutlineMesh(bar, outlineMat);
+    jailCage.add(bar);
+  }
+  const cageTopRing = new THREE.Mesh(new THREE.TorusGeometry(cageRadius, 0.026, 6, 20), cageBarMat);
+  cageTopRing.rotation.x = Math.PI / 2;
+  cageTopRing.position.y = 0.88;
+  addOutlineMesh(cageTopRing, outlineMat);
+  jailCage.add(cageTopRing);
+
+  const cageBotRing = new THREE.Mesh(new THREE.TorusGeometry(cageRadius, 0.024, 6, 20), cageBarMat);
+  cageBotRing.rotation.x = Math.PI / 2;
+  cageBotRing.position.y = 0.05;
+  jailCage.add(cageBotRing);
+
+  const lockBody = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.05), cageLockMat);
+  lockBody.position.set(0, 0.46, cageRadius + 0.02);
+  addOutlineMesh(lockBody, outlineMat);
+  jailCage.add(lockBody);
+  jailCage.visible = false;
+  root.add(jailCage);
+
+  // Dizzy stars ring (shown after skip / jail!)
   const dizzyStars = new THREE.Group();
   dizzyStars.position.y = 1.05;
   dizzyStars.visible = false;
-  if (!cachedStarGeo) {
-    cachedStarGeo = new THREE.OctahedronGeometry(0.08, 0);
+  let starGeo: THREE.OctahedronGeometry;
+  if (isolated) {
+    starGeo = new THREE.OctahedronGeometry(0.08, 0);
+  } else {
+    if (!cachedStarGeo) {
+      cachedStarGeo = new THREE.OctahedronGeometry(0.08, 0);
+      cachedStarGeo.userData.shared = true;
+    }
+    starGeo = cachedStarGeo;
   }
   for (let i = 0; i < 3; i++) {
     const angle = (i * Math.PI * 2) / 3;
-    const star = new THREE.Mesh(cachedStarGeo, accentMat);
+    const star = new THREE.Mesh(starGeo, accentMat);
     star.position.set(Math.cos(angle) * 0.32, 0, Math.sin(angle) * 0.32);
     addOutlineMesh(star, outlineMat);
     dizzyStars.add(star);
@@ -905,11 +1025,15 @@ export function buildPawnVisual(
     shadowDisc,
     shieldBubble,
     dizzyStars,
+    jailCage,
     setShieldVisible: (visible: boolean) => {
       shieldBubble.visible = visible;
     },
     setDizzyVisible: (visible: boolean) => {
       dizzyStars.visible = visible;
+    },
+    setJailedVisible: (jailed: boolean) => {
+      jailCage.visible = jailed;
     },
     setActiveTurn: (active: boolean) => {
       turnHalo.visible = active;

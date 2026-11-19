@@ -204,6 +204,70 @@ export function renderAccessorySvg(accessoryId: string, tintHex = '#FF86AD', siz
   }
 }
 
+export function renderCountryFlagSvg(code?: string, width = 22, height = 15): string {
+  if (!code) return '';
+  const w = width;
+  const h = height;
+  let body = `<rect width="24" height="16" fill="#FFD166"/>`;
+  switch (code) {
+    case 'ID':
+      body = `<rect width="24" height="8" fill="#CE1126"/><rect y="8" width="24" height="8" fill="#FFFFFF"/>`;
+      break;
+    case 'JP':
+      body = `<rect width="24" height="16" fill="#FFFFFF"/><circle cx="12" cy="8" r="4.6" fill="#BC002D"/>`;
+      break;
+    case 'TH':
+      body = `<rect width="24" height="16" fill="#A51931"/><rect y="2.6" width="24" height="10.8" fill="#FFFFFF"/><rect y="5.2" width="24" height="5.6" fill="#2D2A4A"/>`;
+      break;
+    case 'VN':
+      body = `<rect width="24" height="16" fill="#DA251D"/><polygon points="12,4 13.3,7.3 16.8,7.3 14,9.3 15.1,12.6 12,10.5 8.9,12.6 10,9.3 7.2,7.3 10.7,7.3" fill="#FFCD00"/>`;
+      break;
+    case 'PH':
+      body = `<rect width="24" height="8" fill="#0038A8"/><rect y="8" width="24" height="8" fill="#CE1126"/><polygon points="0,0 10,8 0,16" fill="#FFFFFF"/><circle cx="3.8" cy="8" r="2.2" fill="#FCD116"/>`;
+      break;
+    case 'MY':
+      body = `<rect width="24" height="16" fill="#FFFFFF"/><rect y="0" width="24" height="2.4" fill="#CC0001"/><rect y="4.8" width="24" height="2.4" fill="#CC0001"/><rect y="9.6" width="24" height="2.4" fill="#CC0001"/><rect y="14" width="24" height="2" fill="#CC0001"/><rect width="12" height="9" fill="#010066"/><circle cx="5.8" cy="4.5" r="2.2" fill="#FFCC00"/>`;
+      break;
+    case 'AE':
+      body = `<rect width="24" height="5.4" fill="#00732F"/><rect y="5.4" width="24" height="5.2" fill="#FFFFFF"/><rect y="10.6" width="24" height="5.4" fill="#111111"/><rect width="6.5" height="16" fill="#FF0000"/>`;
+      break;
+    case 'EG':
+      body = `<rect width="24" height="5.4" fill="#CE1126"/><rect y="5.4" width="24" height="5.2" fill="#FFFFFF"/><rect y="10.6" width="24" height="5.4" fill="#111111"/><rect x="10.5" y="6.5" width="3" height="3" fill="#C09300"/>`;
+      break;
+    case 'IT':
+      body = `<rect width="8" height="16" fill="#009246"/><rect x="8" width="8" height="16" fill="#FFFFFF"/><rect x="16" width="8" height="16" fill="#CE2B37"/>`;
+      break;
+    case 'FR':
+      body = `<rect width="8" height="16" fill="#002395"/><rect x="8" width="8" height="16" fill="#FFFFFF"/><rect x="16" width="8" height="16" fill="#ED2939"/>`;
+      break;
+    case 'GB':
+      body = `<rect width="24" height="16" fill="#012169"/><path d="M0,0 L24,16 M24,0 L0,16" stroke="#FFFFFF" stroke-width="3"/><path d="M0,8 H24 M12,0 V16" stroke="#FFFFFF" stroke-width="4.5"/><path d="M0,8 H24 M12,0 V16" stroke="#C8102E" stroke-width="2.5"/>`;
+      break;
+    case 'DE':
+      body = `<rect width="24" height="5.4" fill="#111111"/><rect y="5.4" width="24" height="5.2" fill="#DD0000"/><rect y="10.6" width="24" height="5.4" fill="#FFCE00"/>`;
+      break;
+    case 'ES':
+      body = `<rect width="24" height="16" fill="#AA151B"/><rect y="4" width="24" height="8" fill="#F1BF00"/>`;
+      break;
+    case 'US':
+      body = `<rect width="24" height="16" fill="#FFFFFF"/><rect y="0" width="24" height="2.4" fill="#B22234"/><rect y="4.8" width="24" height="2.4" fill="#B22234"/><rect y="9.6" width="24" height="2.4" fill="#B22234"/><rect y="14" width="24" height="2" fill="#B22234"/><rect width="11" height="9" fill="#3C3B6E"/>`;
+      break;
+    case 'CA':
+      body = `<rect width="6.5" height="16" fill="#FF0000"/><rect x="6.5" width="11" height="16" fill="#FFFFFF"/><rect x="17.5" width="6.5" height="16" fill="#FF0000"/><circle cx="12" cy="8" r="2.6" fill="#FF0000"/>`;
+      break;
+    case 'SG':
+      body = `<rect width="24" height="8" fill="#EF3340"/><rect y="8" width="24" height="8" fill="#FFFFFF"/><circle cx="6.2" cy="4.2" r="2.3" fill="#FFFFFF"/><circle cx="7.4" cy="4.2" r="1.9" fill="#EF3340"/>`;
+      break;
+    case 'EL':
+      body = `<rect width="24" height="16" fill="#FFE066"/><path d="M13,2 L7,9 H11.5 L10,14 L17,7 H12.5 Z" fill="#E8590C"/>`;
+      break;
+    case 'WW':
+      body = `<rect width="24" height="16" fill="#A5D8FF"/><path d="M12,2.5 C16,7.5 16.5,13 12,13.5 C7.5,13 8,7.5 12,2.5 Z" fill="#1C7ED6"/>`;
+      break;
+  }
+  return `<svg class="country-flag-svg" viewBox="0 0 24 16" width="${w}" height="${h}" aria-hidden="true"><defs><clipPath id="fl-${code}"><rect width="24" height="16" rx="2.6"/></clipPath></defs><g clip-path="url(#fl-${code})">${body}</g><rect x="0.7" y="0.7" width="22.6" height="14.6" rx="2.2" fill="none" stroke="#24222D" stroke-width="1.5"/></svg>`;
+}
+
 export function renderPawnAvatarSvg(
   pawnId: string,
   tintHex = '#FF86AD',
@@ -213,7 +277,12 @@ export function renderPawnAvatarSvg(
   const s = size;
   const overlay = renderPawnAccessoryOverlay(pawnId, accessory);
   const wrap = (inner: string) =>
-    `<svg viewBox="0 0 64 64" width="${s}" height="${s}" aria-hidden="true">${inner}${overlay}</svg>`;
+    `<svg class="pawn-sticker-svg" viewBox="0 0 64 64" width="${s}" height="${s}" aria-hidden="true">
+      <ellipse cx="32" cy="57" rx="18" ry="4" fill="rgba(36,34,45,0.16)"/>
+      ${inner}
+      <ellipse cx="24" cy="24" rx="6" ry="3" transform="rotate(-24 24 24)" fill="rgba(255,255,255,0.34)"/>
+      ${overlay}
+    </svg>`;
   switch (pawnId) {
     case 'kucing':
       return wrap(`

@@ -141,7 +141,7 @@ export const QUIZ_BANK: QuizQuestion[] = [
   { id: 124, category: 'lucu', difficulty: 4, question: 'Sebelum Gunung Everest ditemukan, gunung apa yang paling tinggi di dunia?', options: ['Kilimanjaro', 'Tetap Gunung Everest, cuma belum ditemukan!', 'Fuji', 'Semeru'], correctIndex: 1 },
   { id: 125, category: 'lucu', difficulty: 4, question: 'Angka berapa yang kalau dibalik tetap sama nilainya?', options: ['69', '88', '12', '45'], correctIndex: 1 },
   { id: 126, category: 'lucu', difficulty: 1, question: 'Pion di game Monopoli DodMono melaju mengelilingi papan berbentuk...', options: ['Segitiga', '10x10 Zigzag Lingkar', 'Lingkaran', 'Satu garis lurus'], correctIndex: 1 },
-  { id: 127, category: 'lucu', difficulty: 2, question: 'Berapa jumlah total petak di papan Monopoli DodMono ini?', options: ['64', '80', '100', '120'], correctIndex: 2 },
+  { id: 127, category: 'lucu', difficulty: 2, question: 'Berapa jumlah total petak di papan Monopoli DodMono ini?', options: ['24', '32', '40', '52'], correctIndex: 2 },
   { id: 128, category: 'lucu', difficulty: 3, question: 'Kalau dua dadumu muncul angka kembar (misal 4 & 4), di DodMono kamu boleh...', options: ['Tidur', 'Lempar dadu lagi (kecuali 3x kembar!)', 'Mundur 4 langkah', 'Keluar room'], correctIndex: 1 },
   { id: 129, category: 'lucu', difficulty: 1, question: 'Siapakah nama pion kucing berpita merah muda di Doodle Dash?', options: ['Mochi', 'Milo', 'Boba', 'Roro'], correctIndex: 0 },
   { id: 130, category: 'lucu', difficulty: 1, question: 'Siapakah nama pion kodok bertopi daun teratai di Doodle Dash?', options: ['Wekwek', 'Koko', 'Toady', 'Mochi'], correctIndex: 1 },

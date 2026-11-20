@@ -919,7 +919,14 @@ export class DoodleSceneManager {
       };
       this.activeBatchFinishers.add(finishBatch);
 
-      const maxWaitMs = document.hidden ? 900 : Math.max(5500, events.length * 3200);
+      // Watchdog budget is derived from the real animation length (long dice rolls / many-step hops
+      // were previously cut off at 5.5s, teleporting the pawn "past" tiles). Slow pace stretches it.
+      const estimateSec = events.reduce((acc, ev) => {
+        if (ev.type === 'PawnMoved') return acc + ev.path.length * 0.7 + 2.5;
+        return acc + 3.2;
+      }, 3);
+      const paceSlack = 1 / Math.max(0.5, Math.min(1, this.speedMultiplier));
+      const maxWaitMs = document.hidden ? 900 : Math.max(8000, estimateSec * 1000 * 1.6 * paceSlack);
       watchdogId = setTimeout(() => {
         if (settled) return;
         this.skipCurrentAnimation(true);
@@ -1186,6 +1193,45 @@ export class DoodleSceneManager {
       .to(ring.scale, { x: maxScale, y: maxScale, duration: 0.55, ease: 'power2.out' }, 0)
       .to(ring.position, { y: pos.y + 0.65, duration: 0.55, ease: 'power1.out' }, 0)
       .to(mat, { opacity: 0, duration: 0.42 }, 0.16);
+  }
+
+  /** Translucent light pillar that shoots up from a tile (purchase / construction celebration). */
+  private spawnLightPillar(pos: THREE.Vector3, colorHex: string, height = 2.6, radius = 0.34): void {
+    if (this.reducedMotion) return;
+    const mat = new THREE.MeshBasicMaterial({
+      color: colorHex,
+      transparent: true,
+      opacity: 0.55,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      toneMapped: false,
+    });
+    const geo = new THREE.CylinderGeometry(radius * 0.6, radius, height, 20, 1, true);
+    const pillar = new THREE.Mesh(geo, mat);
+    pillar.position.set(pos.x, pos.y + height / 2, pos.z);
+    pillar.scale.set(0.2, 0.01, 0.2);
+    this.scene.add(pillar);
+    gsap.timeline({
+      onComplete: () => {
+        this.scene.remove(pillar);
+        geo.dispose();
+        mat.dispose();
+      },
+    })
+      .to(pillar.scale, { x: 1, y: 1, z: 1, duration: 0.32, ease: 'power3.out' }, 0)
+      .to(pillar.rotation, { y: Math.PI, duration: 0.9, ease: 'none' }, 0)
+      .to(mat, { opacity: 0, duration: 0.5, ease: 'power1.in' }, 0.35)
+      .to(pillar.scale, { x: 0.15, z: 0.15, duration: 0.5, ease: 'power2.in' }, 0.35);
+  }
+
+  /** Spawns a few staggered dust clouds around a tile to sell a "construction site" feel. */
+  private spawnConstructionDust(pos: THREE.Vector3, count = 3): void {
+    for (let i = 0; i < count; i += 1) {
+      const a = (i / count) * Math.PI * 2 + Math.random();
+      const p = new THREE.Vector3(pos.x + Math.cos(a) * 0.3, pos.y + 0.1, pos.z + Math.sin(a) * 0.3);
+      gsap.delayedCall(i * 0.09, () => this.particles.spawnDustPuff(p, this.reducedMotion));
+    }
   }
 
   /** Floating 3D card launching directly from the center Chance/Chest deck, arcing above the pawn & flipping 180°. */
@@ -1548,6 +1594,7 @@ export class DoodleSceneManager {
         const buyHex = buyer ? PLAYER_COLORS[buyer.color]?.hex ?? DOODLE_PALETTE.mint : DOODLE_PALETTE.mint;
         const tilePos = this.board.getTileWorldTop(ev.tileId);
         this.spawnAuraWave(tilePos, buyHex, 2.3);
+        this.spawnLightPillar(tilePos, buyHex, 2.2);
         if (!pv) {
           tl.to({}, { duration: 0.08 });
           return;
@@ -1581,6 +1628,13 @@ export class DoodleSceneManager {
         this.sound.playBuildHouse();
         const pos = this.board.getTileWorldTop(ev.tileId);
         this.spawnAuraWave(pos, ev.houses >= 5 ? DOODLE_PALETTE.yellow : DOODLE_PALETTE.mint, ev.houses >= 5 ? 2.8 : 2.1);
+        this.spawnConstructionDust(pos, 2 + Math.min(ev.houses, 5));
+        this.spawnLightPillar(
+          pos,
+          ev.houses >= 5 ? DOODLE_PALETTE.yellow : DOODLE_PALETTE.mint,
+          1.6 + ev.houses * 0.45,
+          ev.houses >= 5 ? 0.5 : 0.36,
+        );
         if (ev.houses >= 5) {
           this.particles.spawnConfetti(pos, this.reducedMotion, 36);
         } else {

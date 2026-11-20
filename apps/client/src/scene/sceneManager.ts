@@ -1315,10 +1315,36 @@ export class DoodleSceneManager {
     const arcProxy = { t: 0 };
     const apex = new THREE.Vector3(targetPos.x, targetPos.y + 2.05, targetPos.z);
 
+    // Radiant "reveal" rays that burst behind the card once it flips face-up
+    const rayMat = new THREE.MeshBasicMaterial({
+      color: deck === 'chance' ? '#FFD1E0' : '#CBE7FF',
+      transparent: true,
+      opacity: 0,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      toneMapped: false,
+    });
+    const rayGeo = new THREE.CircleGeometry(1.5, 24, 0, Math.PI / 9);
+    const rays = new THREE.Group();
+    for (let i = 0; i < 9; i += 1) {
+      const wedge = new THREE.Mesh(rayGeo, rayMat);
+      wedge.rotation.z = (i / 9) * Math.PI * 2;
+      rays.add(wedge);
+    }
+    rays.position.set(apex.x, apex.y, apex.z - 0.05);
+    rays.scale.setScalar(0.1);
+    // Face the board camera direction (camera looks down from +Z side)
+    rays.rotation.x = -0.35;
+    this.scene.add(rays);
+
     const tl = gsap.timeline({
       onComplete: () => {
         this.scene.remove(card);
         this.scene.remove(halo);
+        this.scene.remove(rays);
+        rayGeo.dispose();
+        rayMat.dispose();
         faceTex.dispose();
         backTex.dispose();
         disposeTransient(card);
@@ -1340,6 +1366,12 @@ export class DoodleSceneManager {
       .to(card.rotation, { x: 0, z: 0, duration: 0.36, ease: 'power2.out' }, 0.06)
       .to(card.scale, { x: 1.15, y: 1.15, z: 1.15, duration: 0.36, ease: 'back.out(2)' }, 0.1)
       .to(card.rotation, { y: 0, duration: 0.48, ease: 'power2.inOut' }, 0.36)
+      // Anticipation wobble, then rays burst out as the face is revealed
+      .to(card.rotation, { z: 0.12, duration: 0.09, yoyo: true, repeat: 3, ease: 'sine.inOut' }, 0.84)
+      .to(rayMat, { opacity: 0.55, duration: 0.2 }, 0.7)
+      .to(rays.scale, { x: 1.3, y: 1.3, z: 1.3, duration: 0.9, ease: 'power2.out' }, 0.7)
+      .to(rays.rotation, { z: Math.PI / 3, duration: 1.0, ease: 'none' }, 0.7)
+      .to(rayMat, { opacity: 0, duration: 0.4 }, 1.15)
       .call(() => {
         this.particles.spawnStarBurst(apex, this.reducedMotion);
       }, undefined, 0.62)
@@ -1704,7 +1736,7 @@ export class DoodleSceneManager {
         );
         if (ev.houses >= 5) {
           // Cinematic low-angle orbit around the freshly built grand hotel
-          this.cameraRig.playCinematic(pos, 2.0);
+          this.cameraRig.playCinematic(pos, 2.0 / Math.max(0.5, this.speedMultiplier));
           this.cameraRig.triggerShake(0.3, 0.18);
           tl.to({}, { duration: 2.1 });
           return;

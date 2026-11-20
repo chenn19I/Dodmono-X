@@ -1259,6 +1259,7 @@ export class DoodleAppShell {
                 : (this.lang === 'en' ? 'COMMUNITY CHEST' : 'PETI KAS');
               const dismissLabel = this.lang === 'en' ? 'Hover to pause • Click to close' : 'Arahkan untuk jeda • Klik untuk tutup';
               return `<div class="card-drawn-banner ${isChance ? 'is-chance' : 'is-chest'} ${card.paused ? 'is-paused' : ''}" id="card-drawn-banner" role="status" aria-live="assertive" title="${dismissLabel}">
+                <span class="card-drawn-shine"></span>
                 <span class="card-drawn-corner card-drawn-corner-tl">${deckIcon}</span>
                 <span class="card-drawn-corner card-drawn-corner-tr">${deckIcon}</span>
                 <button type="button" class="card-drawn-close" id="btn-close-drawn-card" aria-label="${this.lang === 'en' ? 'Close' : 'Tutup'}">×</button>

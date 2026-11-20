@@ -26,6 +26,7 @@ import { buildMonopolyVisuals, type MonopolyVisuals } from './monopolyVisuals.js
 import { buildPawnVisual, type PawnVisual } from './pawnBuilder.js';
 import { buildDiceVisual, type DiceVisual } from './diceMesh.js';
 import { DoodleParticleSystem } from './particleSystem.js';
+import { AmbientSparkles } from './ambientSparkles.js';
 import { DoodleCameraRig } from './cameraRig.js';
 import type { DoodleSoundEngine } from '../audio/soundEngine.js';
 import type { AppLanguage } from '../i18n/translations.js';
@@ -201,6 +202,7 @@ export class DoodleSceneManager {
   private readonly dice: DiceVisual;
   private readonly diceSecondary: DiceVisual;
   private readonly particles: DoodleParticleSystem;
+  private readonly sparkles: AmbientSparkles;
   private readonly pawns = new Map<string, PawnVisual>();
   private readonly pawnSignatures = new Map<string, string>();
   private readonly animatingPawns = new Set<string>();
@@ -215,7 +217,6 @@ export class DoodleSceneManager {
   private reducedMotion = false;
   private colorblindMode = false;
   private language: AppLanguage = 'en';
-  private speedMultiplier = 1;
   private preferredCameraMode: 'overview' | 'follow' = 'follow';
   private showcaseMode = true;
   private showcasePopulated = false;
@@ -233,7 +234,6 @@ export class DoodleSceneManager {
   private latestGameState: GameState | null = null;
   private fpsSamples: number[] = [];
   private onStatsUpdate?: (stats: SceneDebugStats) => void;
-  private onSpeedChange?: (enabled: boolean) => void;
   private onTileClick?: (tileId: number) => void;
   private onTileHover?: (tileId: number | null, clientX: number, clientY: number) => void;
   private activePlayerColorHex: string = DOODLE_PALETTE.yellow;
@@ -313,6 +313,8 @@ export class DoodleSceneManager {
 
     this.particles = new DoodleParticleSystem();
     this.scene.add(this.particles.mesh);
+    this.sparkles = new AmbientSparkles();
+    this.scene.add(this.sparkles.points);
 
     this.canvasEl.addEventListener('pointerdown', this.handleCanvasPointerDown);
     this.canvasEl.addEventListener('pointerup', this.handleCanvasPointerUp);
@@ -408,10 +410,6 @@ export class DoodleSceneManager {
     this.onStatsUpdate = cb;
   }
 
-  public setSpeedChangeCallback(cb: (enabled: boolean) => void): void {
-    this.onSpeedChange = cb;
-  }
-
   public setTileClickCallback(cb: (tileId: number) => void): void {
     this.onTileClick = cb;
   }
@@ -479,10 +477,6 @@ export class DoodleSceneManager {
     this.canvasEl.style.cursor = '';
     this.onTileHover?.(null, 0, 0);
   };
-
-  public isSpeedUp(): boolean {
-    return this.speedMultiplier > 1;
-  }
 
   public setReducedMotion(reduced: boolean): void {
     this.reducedMotion = reduced;
@@ -569,22 +563,6 @@ export class DoodleSceneManager {
     }
   }
 
-  public getPaceScale(): number {
-    return this.speedMultiplier;
-  }
-
-  public setPaceScale(scale: number): void {
-    const clamped = Math.max(0.5, Math.min(2.5, scale));
-    this.speedMultiplier = clamped;
-    // Scale every GSAP tween/timeline (dice, pawn hops, camera, cards), not only the active event timeline
-    gsap.globalTimeline.timeScale(this.speedMultiplier);
-    this.onSpeedChange?.(this.speedMultiplier > 1);
-  }
-
-  public toggleSpeedUp(enable: boolean): void {
-    this.setPaceScale(enable ? 2 : 1);
-  }
-
   private resolveActiveEvent(): void {
     const resolve = this.activeEventResolve;
     this.activeEventResolve = null;
@@ -619,9 +597,6 @@ export class DoodleSceneManager {
     this.monopolyVisuals.syncBoardState(null);
     this.latestGameState = null;
     this.latestPlayers = [];
-    this.speedMultiplier = 1;
-    gsap.globalTimeline.timeScale(1);
-    this.onSpeedChange?.(false);
     this.resolveActiveEvent();
     const finishers = Array.from(this.activeBatchFinishers);
     this.activeBatchFinishers.clear();
@@ -926,8 +901,7 @@ export class DoodleSceneManager {
         if (ev.type === 'PawnMoved') return acc + ev.path.length * 0.7 + 2.5;
         return acc + 3.2;
       }, 3);
-      const paceSlack = 1 / Math.max(0.5, Math.min(1, this.speedMultiplier));
-      const maxWaitMs = document.hidden ? 900 : Math.max(8000, estimateSec * 1000 * 1.6 * paceSlack);
+      const maxWaitMs = document.hidden ? 900 : Math.max(8000, estimateSec * 1000 * 1.6);
       watchdogId = setTimeout(() => {
         if (settled) return;
         this.skipCurrentAnimation(true);
@@ -1736,7 +1710,7 @@ export class DoodleSceneManager {
         );
         if (ev.houses >= 5) {
           // Cinematic low-angle orbit around the freshly built grand hotel
-          this.cameraRig.playCinematic(pos, 2.0 / Math.max(0.5, this.speedMultiplier));
+          this.cameraRig.playCinematic(pos, 2.0);
           this.cameraRig.triggerShake(0.3, 0.18);
           tl.to({}, { duration: 2.1 });
           return;
@@ -2218,6 +2192,7 @@ export class DoodleSceneManager {
         pv.updateIdle(this.elapsedSec, dtSec, this.animatingPawns.has(id), this.reducedMotion);
       }
       this.particles.update(dtSec);
+      this.sparkles.update(dtSec, this.elapsedSec, this.reducedMotion);
       this.cameraRig.update(dtSec, this.elapsedSec, this.reducedMotion);
 
       // Update directional shadow map on motion, dice rolls, or every 10th idle frame

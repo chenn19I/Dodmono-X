@@ -21,7 +21,7 @@ function renderStartupError(uiRoot: HTMLElement | null, error: unknown): void {
 }
 
 function attachCameraControls(canvas: HTMLCanvasElement, scene: DoodleSceneManager): void {
-  // Smooth tabletop camera drag-to-orbit, wheel zoom & double-click reset; short tap skips/speeds active anim
+  // Smooth tabletop camera drag-to-orbit, wheel zoom & double-click reset
   let isDraggingCamera = false;
   let dragMovedPx = 0;
   let lastPointerX = 0;

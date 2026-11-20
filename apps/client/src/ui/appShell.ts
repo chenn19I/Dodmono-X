@@ -180,8 +180,6 @@ export class DoodleAppShell {
   private feedOpen = false;
   private minimapOpen = false;
   private hudCompact = false;
-  private speed2x = false;
-  private pacePreset: 'santai' | 'normal' | 'cepat' = 'normal';
   private isAnimating = false;
   private lastDiceChip: {
     playerName: string;
@@ -325,11 +323,6 @@ export class DoodleAppShell {
     this.modalLayer = this.root.querySelector<HTMLElement>('#layer-modals')!;
 
     this.setupResilientTurnHandlers();
-
-    this.scene.setSpeedChangeCallback((enabled) => {
-      this.speed2x = enabled;
-      this.renderOverlaysOnly();
-    });
 
     this.scene.setTileClickCallback((tileId) => {
       if (this.screen === 'game' && this.gameState) {
@@ -860,8 +853,6 @@ export class DoodleAppShell {
 
     this.animatingCount = 0;
     this.isAnimating = false;
-    this.speed2x = false;
-    this.pacePreset = 'normal';
     this.scene.abortAnimationsOnExit();
     this.scene.setExternalPause(false);
     this.scene.setPreferredCameraMode('follow');
@@ -1121,15 +1112,6 @@ export class DoodleAppShell {
     }
 
     if (this.isAnimating) {
-      if (e.key === 'f' || e.key === 'F') {
-        e.preventDefault();
-        this.speed2x = !this.scene.isSpeedUp();
-        this.pacePreset = this.speed2x ? 'cepat' : 'normal';
-        this.scene.toggleSpeedUp(this.speed2x);
-        this.sound.playUiClick();
-        this.renderMainLayer();
-        this.renderOverlaysOnly();
-      }
       return;
     }
 
@@ -1314,15 +1296,6 @@ export class DoodleAppShell {
                 ${dc.isDoubles ? `<span class="dice-chip-dbl">${this.lang === 'en' ? 'DOUBLES!' : 'KEMBAR!'}</span>` : ''}
               </div>`;
             })()
-          : ''
-      }
-      ${
-        this.isAnimating
-          ? `<div class="anim-controls-pill">
-               <button class="doodle-btn ${this.speed2x ? 'doodle-btn-mint' : ''}" id="btn-speed-2x" title="[F]">
-                 <span class="ui-ico-row">${renderUiIconSvg('play', 14)}<span>${this.speed2x ? (this.lang === 'en' ? '2x Active' : '2x Aktif') : this.t('speed2x')}</span></span>
-               </button>
-             </div>`
           : ''
       }
     `;
@@ -2282,13 +2255,6 @@ export class DoodleAppShell {
     return false;
   }
 
-  private cyclePacePreset(): void {
-    this.pacePreset = this.pacePreset === 'normal' ? 'santai' : this.pacePreset === 'santai' ? 'cepat' : 'normal';
-    const scale = this.pacePreset === 'santai' ? 0.75 : this.pacePreset === 'cepat' ? 2 : 1;
-    this.speed2x = this.pacePreset === 'cepat';
-    this.scene.setPaceScale(scale);
-  }
-
   /** Renders an interactive 11x11 2D Monopoly perimeter radar map for quick overview & tile jump. */
   private renderMiniMapHtml(state: GameState): string {
     const en = this.lang === 'en';
@@ -2511,7 +2477,6 @@ export class DoodleAppShell {
         <div class="hud-actions-top">
           <div class="player-pill tabular-num" id="hud-turn-timer" style="display:none;font-weight:700"></div>
           <div class="hud-utility-dock">
-            <button class="doodle-btn hud-pace-pill tabular-num ${this.pacePreset === 'santai' ? 'is-on' : this.pacePreset === 'cepat' ? 'is-fast' : ''}" id="btn-hud-pace" title="${en ? 'Change Game Animation Pace (0.75x / 1x / 2x)' : 'Atur Kecepatan Animasi (0.75x / 1x / 2x)'}">${this.pacePreset === 'santai' ? '0.75x' : this.pacePreset === 'cepat' ? '2x' : '1x'}</button>
             <button class="doodle-btn hud-icon-btn ${this.minimapOpen ? 'is-on' : ''}" id="btn-hud-minimap" title="${en ? 'World Board Mini-Map [M]' : 'Mini-Map Papan Dunia [M]'}">${renderUiIconSvg('globe', 16)}</button>
             <button class="doodle-btn hud-icon-btn" id="btn-hud-cam" title="${camOverview ? (en ? 'Follow Pawn [C]' : 'Mode Ikuti Pion [C]') : (en ? 'Overview Camera [C]' : 'Mode Lihat Penuh [C]')}">${renderUiIconSvg('camera', 16)}</button>
             <button class="doodle-btn hud-icon-btn" id="btn-hud-reset-cam" title="${en ? 'Reset Camera' : 'Kembalikan Sudut Kamera'}">${renderUiIconSvg('reset', 16)}</button>
@@ -3685,11 +3650,6 @@ export class DoodleAppShell {
         this.renderModalsLayer();
       };
     });
-    q('#btn-hud-pace')?.addEventListener('click', () => {
-      this.sound.playUiClick();
-      this.cyclePacePreset();
-      this.renderMainLayer();
-    });
     this.mainLayer.querySelectorAll<HTMLElement>('[data-inspect-tile]').forEach((el) => {
       el.onclick = () => {
         const tid = Number(el.dataset.inspectTile);
@@ -4219,14 +4179,6 @@ export class DoodleAppShell {
   }
 
   private bindTransientEvents(): void {
-    this.overlayLayer.querySelector('#btn-speed-2x')?.addEventListener('click', () => {
-      this.speed2x = !this.scene.isSpeedUp();
-      this.pacePreset = this.speed2x ? 'cepat' : 'normal';
-      this.scene.toggleSpeedUp(this.speed2x);
-      this.sound.playUiClick();
-      this.renderMainLayer();
-      this.renderOverlaysOnly();
-    });
     const cardEl = this.overlayLayer.querySelector<HTMLElement>('#card-drawn-banner');
     if (cardEl) {
       cardEl.addEventListener('mouseenter', () => {

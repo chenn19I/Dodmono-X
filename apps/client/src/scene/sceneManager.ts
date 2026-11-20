@@ -8,6 +8,7 @@ import {
   TILES,
   createInitialGameState,
   formatMoneyShort,
+  getPropertiesInGroup,
   getPropertyAt,
   getTileGridCoord,
   previewDiceLanding,
@@ -1738,6 +1739,7 @@ export class DoodleSceneManager {
           this.spawnCoinTransfer(payer.root.position, receiver.root.position, 5);
           this.showCallout(`+${formatMoneyShort(ev.amount)}`, receiver.root.position, DOODLE_PALETTE.mint, 1.05);
           this.particles.spawnStarBurst(receiver.root.position, this.reducedMotion);
+          this.spawnLightPillar(receiver.root.position, DOODLE_PALETTE.mint, 1.4, 0.26);
         }
         tl.to(payer.bodyGroup.position, { y: 0.3, yoyo: true, repeat: 1, duration: 0.16 })
           .to({}, { duration: 0.34 });
@@ -1940,6 +1942,17 @@ export class DoodleSceneManager {
         this.sound.playMonopolyComplete();
         const burstOrigin = pv ? pv.root.position : new THREE.Vector3(0, 0.5, 0);
         this.particles.spawnConfetti(burstOrigin, this.reducedMotion, 44);
+        // Golden light pillars sweep across every deed of the completed color set
+        const owner = this.latestPlayers.find((p) => p.id === ev.playerId);
+        const setHex = owner ? PLAYER_COLORS[owner.color]?.hex ?? DOODLE_PALETTE.yellow : DOODLE_PALETTE.yellow;
+        getPropertiesInGroup(ev.groupId).forEach((gp, i) => {
+          const gpos = this.board.getTileWorldTop(gp.tileId);
+          gsap.delayedCall(i * 0.18, () => {
+            this.spawnAuraWave(gpos, DOODLE_PALETTE.yellow, 2.4);
+            this.spawnLightPillar(gpos, i % 2 === 0 ? DOODLE_PALETTE.yellow : setHex, 3.2, 0.4);
+            this.particles.spawnStarBurst(gpos, this.reducedMotion);
+          });
+        });
         this.showCallout(
           this.language === 'en' ? `MONOPOLY! ${ev.groupName}` : `MONOPOLI! ${ev.groupName}`,
           burstOrigin,

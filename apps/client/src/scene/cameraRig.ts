@@ -10,6 +10,9 @@ export class DoodleCameraRig {
   private readonly tmpDesiredPos = new THREE.Vector3();
   private mode: CameraMode = 'showcase';
   private shakeTime = 0;
+  private cinematicTime = 0;
+  private cinematicDuration = 1.9;
+  private readonly cinematicTarget = new THREE.Vector3();
   private shakeDuration = 0.25;
   private shakeIntensity = 0.28;
   private victoryOrbitAngle = 0;
@@ -69,7 +72,37 @@ export class DoodleCameraRig {
     this.shakeIntensity = intensity;
   }
 
+  /** Short cinematic low-angle orbit around a world point (e.g. when a grand hotel is built). */
+  public playCinematic(target: THREE.Vector3, durationSec = 1.9): void {
+    this.cinematicTarget.copy(target);
+    this.cinematicTime = durationSec;
+    this.cinematicDuration = durationSec;
+  }
+
+  public isCinematicActive(): boolean {
+    return this.cinematicTime > 0;
+  }
+
   public update(dtSec: number, elapsedSec: number, reducedMotion: boolean): void {
+    if (reducedMotion) this.cinematicTime = 0;
+    if (this.cinematicTime > 0) {
+      this.cinematicTime = Math.max(0, this.cinematicTime - dtSec);
+      const prog = 1 - this.cinematicTime / this.cinematicDuration;
+      const ease = Math.sin(prog * Math.PI); // 0 -> 1 -> 0 so the move blends in and out
+      const angle = -0.9 + prog * 1.9;
+      const dist = THREE.MathUtils.lerp(9.6, 4.6, ease);
+      const height = THREE.MathUtils.lerp(13.2, 3.4, ease);
+      this.desiredTarget.set(this.cinematicTarget.x, 0.5 + ease * 0.7, this.cinematicTarget.z);
+      this.currentTarget.lerp(this.desiredTarget, 1 - Math.exp(-dtSec / 0.12));
+      this.tmpDesiredPos.set(
+        this.currentTarget.x + Math.sin(angle) * dist,
+        this.currentTarget.y + height,
+        this.currentTarget.z + Math.cos(angle) * dist,
+      );
+      this.camera.position.lerp(this.tmpDesiredPos, 1 - Math.exp(-dtSec / 0.14));
+      this.camera.lookAt(this.currentTarget);
+      return;
+    }
     const aspectPullback = this.camera.aspect < 0.85 ? 1.24 : 1.0;
 
     let baseDist = 14.2 * aspectPullback;

@@ -1235,6 +1235,48 @@ export class DoodleSceneManager {
     }
   }
 
+  /** Golden coin shower falling over a pawn (passing / landing on START). */
+  private spawnCoinRain(pos: THREE.Vector3, count = 30): void {
+    if (this.reducedMotion) {
+      this.particles.spawnConfetti(pos, true, 12);
+      return;
+    }
+    const geo = new THREE.CylinderGeometry(0.13, 0.13, 0.035, 14);
+    geo.rotateX(Math.PI / 2);
+    const mats = [new THREE.MeshBasicMaterial({ color: '#FFD43B', toneMapped: false, transparent: true }),
+      new THREE.MeshBasicMaterial({ color: '#FFB703', toneMapped: false, transparent: true })];
+    let alive = count;
+    for (let i = 0; i < count; i += 1) {
+      const mat = mats[i % 2];
+      const coin = new THREE.Mesh(geo, mat);
+      const a = Math.random() * Math.PI * 2;
+      const r = Math.random() * 1.5;
+      const x = pos.x + Math.cos(a) * r;
+      const z = pos.z + Math.sin(a) * r;
+      const groundY = pos.y + 0.07;
+      coin.position.set(x, groundY + 4.2 + Math.random() * 1.8, z);
+      coin.rotation.set(Math.random() * 3, Math.random() * 3, 0);
+      this.scene.add(coin);
+      const spinX = (Math.random() < 0.5 ? -1 : 1) * (6 + Math.random() * 6);
+      gsap.timeline({
+        delay: Math.random() * 0.7,
+        onComplete: () => {
+          this.scene.remove(coin);
+          alive -= 1;
+          if (alive === 0) {
+            geo.dispose();
+            mats.forEach((m) => m.dispose());
+          }
+        },
+      })
+        .to(coin.position, { y: groundY, duration: 0.55 + Math.random() * 0.2, ease: 'power2.in' }, 0)
+        .to(coin.rotation, { x: `+=${spinX}`, duration: 0.7, ease: 'none' }, 0)
+        .to(coin.position, { y: groundY + 0.28, duration: 0.14, ease: 'power2.out' })
+        .to(coin.position, { y: groundY, duration: 0.14, ease: 'power2.in' })
+        .to(mat, { opacity: 0, duration: 0.4 }, '+=0.25');
+    }
+  }
+
   /** Floating 3D card launching directly from the center Chance/Chest deck, arcing above the pawn & flipping 180°. */
   private spawnCardFlip(deck: 'chance' | 'chest', targetPos: THREE.Vector3): void {
     const deckOrigin = deck === 'chance'
@@ -1559,6 +1601,7 @@ export class DoodleSceneManager {
           if (ev.reason === 'salary' && ev.delta > 0) {
             this.sound.playCashGain();
             this.spawnAuraWave(pv.root.position, DOODLE_PALETTE.yellow, 2.6);
+            this.spawnCoinRain(pv.root.position, 34);
             this.particles.spawnConfetti(pv.root.position, this.reducedMotion, 18);
             this.showCallout(
               this.language === 'en'
@@ -1568,7 +1611,8 @@ export class DoodleSceneManager {
               DOODLE_PALETTE.mint,
               1.1,
             );
-            tl.to(pv.bodyGroup.position, { y: 0.36, yoyo: true, repeat: 1, duration: 0.16 });
+            tl.to(pv.bodyGroup.position, { y: 0.36, yoyo: true, repeat: 1, duration: 0.16 })
+              .to({}, { duration: 0.9 });
             return;
           }
           if (ev.reason === 'tax' && ev.delta < 0) {
@@ -1658,6 +1702,13 @@ export class DoodleSceneManager {
           ev.houses >= 5 ? DOODLE_PALETTE.yellow : DOODLE_PALETTE.mint,
           1.1,
         );
+        if (ev.houses >= 5) {
+          // Cinematic low-angle orbit around the freshly built grand hotel
+          this.cameraRig.playCinematic(pos, 2.0);
+          this.cameraRig.triggerShake(0.3, 0.18);
+          tl.to({}, { duration: 2.1 });
+          return;
+        }
         tl.to({}, { duration: 0.46 });
         return;
       }

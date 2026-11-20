@@ -29,7 +29,7 @@ import {
 } from '@doodle-dash/shared';
 import { renderCountryFlagSvg, renderItemSvg, renderPawnAvatarSvg, renderUiIconSvg } from '../challenges/doodleIcons.js';
 import { getItemMeta, getTileKindLabel, type AppLanguage } from '../i18n/translations.js';
-import { renderBuildingThumbHtml } from '../scene/buildingSnapshot.js';
+import { getBuildingSnapshot, renderBuildingThumbHtml } from '../scene/buildingSnapshot.js';
 
 function renderBuildingStripHtml(en: boolean, current: number, next: number): string {
   const thumbs: string[] = [];
@@ -619,6 +619,11 @@ export function renderPortfolioModal(
       <div class="portfolio-row ${ps.mortgaged ? 'is-mortgaged' : ''} ${fullGrp ? 'is-monopoly' : ''}">
         <div class="portfolio-row-info" data-inspect-tile="${prop.tileId}">
           <span class="trade-color-dot" style="background:${hex}"></span>
+          ${
+            prop.kind === 'street' && ps.houses > 0 && getBuildingSnapshot(ps.houses)
+              ? `<img class="portfolio-bldg-img${ps.mortgaged ? ' is-mortgaged' : ''}" src="${getBuildingSnapshot(ps.houses)}" alt="Lv.${ps.houses}" width="38" height="38" draggable="false" />`
+              : ''
+          }
           <div>
             <b>#${prop.tileId} ${escapeHtml(prop.name)}</b>
             <small class="tabular-num portfolio-meta-row">

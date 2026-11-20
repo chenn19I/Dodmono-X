@@ -29,6 +29,15 @@ import {
 } from '@doodle-dash/shared';
 import { renderCountryFlagSvg, renderItemSvg, renderPawnAvatarSvg, renderUiIconSvg } from '../challenges/doodleIcons.js';
 import { getItemMeta, getTileKindLabel, type AppLanguage } from '../i18n/translations.js';
+import { renderBuildingThumbHtml } from '../scene/buildingSnapshot.js';
+
+function renderBuildingStripHtml(en: boolean, current: number, next: number): string {
+  const thumbs: string[] = [];
+  for (let lv = 1; lv <= 5; lv += 1) {
+    thumbs.push(renderBuildingThumbHtml(lv, en, lv === current || lv === next));
+  }
+  return `<div class="bldg-strip" aria-label="${en ? '3D building preview' : 'Pratinjau bangunan 3D'}">${thumbs.join('')}</div>`;
+}
 
 export interface TradeDraftState {
   targetId: string;
@@ -143,6 +152,7 @@ export function renderBuyDecisionModal(
             ? `<div class="deed-set-pill tabular-num">${en ? 'Your Set Progress' : 'Koleksi Grup'}: <b>${groupOwned}/${groupTotal}</b></div>`
             : ''
         }
+        ${prop.kind === 'street' ? `<div class="bldg-strip-label">${en ? 'Build up your property:' : 'Bangun propertimu:'}</div>${renderBuildingStripHtml(en, 0, 1)}` : ''}
         ${renderDeedRentTable(prop, en)}
         <div class="deed-balance-preview tabular-num">
           <span>${en ? 'Price' : 'Harga'}: <b>${formatMoney(prop.price)}</b></span>
@@ -832,6 +842,7 @@ export function renderTileInspectorModal(
                    ? `<div class="elite-district-banner">${renderUiIconSvg('trophy', 14)} <span>${en ? 'Elite District Active: +15% Luxury Hotel Rent!' : 'Distrik Elite Aktif: +15% Sewa Mewah Semua Hotel!'}</span></div>`
                    : ''
                }
+               ${prop.kind === 'street' ? renderBuildingStripHtml(en, ps?.houses ?? 0, canBuildHere ? (ps?.houses ?? 0) + 1 : 0) : ''}
                ${renderDeedRentTable(prop, en, activeRentTier)}
                <div class="deed-balance-preview tabular-num">
                  <span>${en ? 'Purchase Price' : 'Harga Beli'}: <b>${formatMoney(prop.price)}</b></span>

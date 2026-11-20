@@ -53,9 +53,6 @@ function attachCameraControls(canvas: HTMLCanvasElement, scene: DoodleSceneManag
     if (canvas.hasPointerCapture(e.pointerId)) {
       canvas.releasePointerCapture(e.pointerId);
     }
-    if (dragMovedPx <= 5 && scene.hasActiveAnimation()) {
-      scene.toggleSpeedUp(!scene.isSpeedUp());
-    }
   };
 
   canvas.addEventListener('pointerup', stopDrag);

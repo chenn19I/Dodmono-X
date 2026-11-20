@@ -575,9 +575,8 @@ export class DoodleSceneManager {
   public setPaceScale(scale: number): void {
     const clamped = Math.max(0.5, Math.min(2.5, scale));
     this.speedMultiplier = clamped;
-    if (this.activeTimeline) {
-      this.activeTimeline.timeScale(this.speedMultiplier);
-    }
+    // Scale every GSAP tween/timeline (dice, pawn hops, camera, cards), not only the active event timeline
+    gsap.globalTimeline.timeScale(this.speedMultiplier);
     this.onSpeedChange?.(this.speedMultiplier > 1);
   }
 
@@ -620,6 +619,8 @@ export class DoodleSceneManager {
     this.latestGameState = null;
     this.latestPlayers = [];
     this.speedMultiplier = 1;
+    gsap.globalTimeline.timeScale(1);
+    this.onSpeedChange?.(false);
     this.resolveActiveEvent();
     const finishers = Array.from(this.activeBatchFinishers);
     this.activeBatchFinishers.clear();
@@ -1280,7 +1281,6 @@ export class DoodleSceneManager {
           settle();
         },
       });
-      tl.timeScale(this.speedMultiplier);
       this.activeTimeline = tl;
 
       if (ev.type === 'TurnStarted') {

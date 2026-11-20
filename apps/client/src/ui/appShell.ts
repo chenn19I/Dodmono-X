@@ -1121,10 +1121,7 @@ export class DoodleAppShell {
     }
 
     if (this.isAnimating) {
-      if (e.key === 's' || e.key === 'S') {
-        e.preventDefault();
-        this.scene.skipCurrentAnimation();
-      } else if (e.key === 'f' || e.key === 'F') {
+      if (e.key === 'f' || e.key === 'F') {
         e.preventDefault();
         this.speed2x = !this.scene.isSpeedUp();
         this.pacePreset = this.speed2x ? 'cepat' : 'normal';
@@ -1323,9 +1320,6 @@ export class DoodleAppShell {
           ? `<div class="anim-controls-pill">
                <button class="doodle-btn ${this.speed2x ? 'doodle-btn-mint' : ''}" id="btn-speed-2x" title="[F]">
                  <span class="ui-ico-row">${renderUiIconSvg('play', 14)}<span>${this.speed2x ? (this.lang === 'en' ? '2x Active' : '2x Aktif') : this.t('speed2x')}</span></span>
-               </button>
-               <button class="doodle-btn" id="btn-skip-anim" title="[S]">
-                 <span class="ui-ico-row">${renderUiIconSvg('skip', 14)}<span>${this.t('skip')}</span></span>
                </button>
              </div>`
           : ''
@@ -4231,10 +4225,6 @@ export class DoodleAppShell {
       this.sound.playUiClick();
       this.renderMainLayer();
       this.renderOverlaysOnly();
-    });
-    this.overlayLayer.querySelector('#btn-skip-anim')?.addEventListener('click', () => {
-      this.sound.playUiClick();
-      this.scene.skipCurrentAnimation();
     });
     const cardEl = this.overlayLayer.querySelector<HTMLElement>('#card-drawn-banner');
     if (cardEl) {

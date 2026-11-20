@@ -38,7 +38,7 @@ interface PropertyVisualSlot {
   popTimer: number;
 }
 
-interface BuildingMats {
+export interface BuildingMats {
   wall: THREE.Material;
   wallWarm: THREE.Material;
   wallHotel: THREE.Material;
@@ -271,7 +271,26 @@ function buildGrandHotel(mats: BuildingMats): THREE.Group {
   return g;
 }
 
-function buildBuildingLevel(level: number, mats: BuildingMats): THREE.Group {
+export function createBuildingMats(outline: THREE.Material): BuildingMats {
+  return {
+    wall: createDoodleToonMaterial({ color: '#FFFDF7' }),
+    wallWarm: createDoodleToonMaterial({ color: '#FFF3D9' }),
+    wallHotel: createDoodleToonMaterial({ color: '#D93B48' }),
+    roof: createDoodleToonMaterial({ color: '#2FBE86' }),
+    roofVilla: createDoodleToonMaterial({ color: '#3A86C8' }),
+    roofHotel: createDoodleToonMaterial({ color: '#9E1F2E' }),
+    accent: createDoodleToonMaterial({ color: DOODLE_PALETTE.coral }),
+    gold: createDoodleToonMaterial({ color: DOODLE_PALETTE.yellow }),
+    glass: createDoodleToonMaterial({ color: '#7ED3F7' }),
+    glassWarm: new THREE.MeshBasicMaterial({ color: '#FFE999', toneMapped: false }),
+    door: createDoodleToonMaterial({ color: '#6B4B3A' }),
+    base: createDoodleToonMaterial({ color: '#E4E9F2' }),
+    lawn: createDoodleToonMaterial({ color: '#70D6A3' }),
+    outline,
+  };
+}
+
+export function buildBuildingLevel(level: number, mats: BuildingMats): THREE.Group {
   switch (level) {
     case 1:
       return buildCottage(mats);
@@ -299,22 +318,7 @@ export function buildMonopolyVisuals(
   const group = new THREE.Group();
   const propertySlots = new Map<number, PropertyVisualSlot>();
 
-  const buildingMats: BuildingMats = {
-    wall: createDoodleToonMaterial({ color: '#FFFDF7' }),
-    wallWarm: createDoodleToonMaterial({ color: '#FFF3D9' }),
-    wallHotel: createDoodleToonMaterial({ color: '#D93B48' }),
-    roof: createDoodleToonMaterial({ color: '#2FBE86' }),
-    roofVilla: createDoodleToonMaterial({ color: '#3A86C8' }),
-    roofHotel: createDoodleToonMaterial({ color: '#9E1F2E' }),
-    accent: createDoodleToonMaterial({ color: DOODLE_PALETTE.coral }),
-    gold: createDoodleToonMaterial({ color: DOODLE_PALETTE.yellow }),
-    glass: createDoodleToonMaterial({ color: '#7ED3F7' }),
-    glassWarm: new THREE.MeshBasicMaterial({ color: '#FFE999', toneMapped: false }),
-    door: createDoodleToonMaterial({ color: '#6B4B3A' }),
-    base: createDoodleToonMaterial({ color: '#E4E9F2' }),
-    lawn: createDoodleToonMaterial({ color: '#70D6A3' }),
-    outline: outlineCtrl.material,
-  };
+  const buildingMats = createBuildingMats(outlineCtrl.material);
 
   const mortgageMat = createDoodleToonMaterial({ color: '#6E7488' });
   const poleMat = createDoodleToonMaterial({ color: DOODLE_PALETTE.ink });

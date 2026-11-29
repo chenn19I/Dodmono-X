@@ -1,7 +1,12 @@
 import {
   encodeConfidentialBalanceOfCalldata,
+  encodeDrawMysteryCardCalldata,
   encodeFaucetMintCalldata,
+  encodeNextMatchIdCalldata,
+  encodeOpenMysteryBoxCalldata,
+  encodeRollEncryptedDiceCalldata,
   encodeSetOperatorCalldata,
+  encodeStartSoloMatchCalldata,
   isValidEthAddress,
 } from './abi.js';
 import {
@@ -250,4 +255,75 @@ export async function readSepoliaBalanceHandle(
     'latest',
   ]);
   return result;
+}
+
+/** Reads `DodMonoConfidentialArena.nextMatchId()` from Ethereum Sepolia. */
+export async function readSepoliaNextMatchId(
+  arenaAddress: string,
+  rpcUrl = ZAMA_SEPOLIA_INFRA.rpcUrls[0],
+): Promise<number> {
+  if (!isValidEthAddress(arenaAddress) || arenaAddress.toLowerCase() === ZERO_ADDRESS) {
+    throw new Error('DodMonoConfidentialArena Sepolia address is not configured.');
+  }
+  const hex = await jsonRpcCall<string>(rpcUrl, 'eth_call', [
+    { to: arenaAddress, data: encodeNextMatchIdCalldata() },
+    'latest',
+  ]);
+  return Number.parseInt(hex, 16);
+}
+
+async function sendSepoliaArenaTx(arenaAddress: string, fromAddress: string, data: string): Promise<string> {
+  const { provider } = getInjectedProvider();
+  if (!provider) throw new Error('Wallet provider not available');
+  if (!isValidEthAddress(arenaAddress) || arenaAddress.toLowerCase() === ZERO_ADDRESS) {
+    throw new Error('DodMonoConfidentialArena Sepolia address is not configured yet.');
+  }
+  return (await provider.request({
+    method: 'eth_sendTransaction',
+    params: [{ from: fromAddress, to: arenaAddress, data }],
+  })) as string;
+}
+
+/** Starts a 1-wallet solo confidential match on Sepolia (mints encrypted ERC-7984 bankroll + Secret Mission). */
+export async function sendSepoliaStartSoloMatchTx(
+  arenaAddress: string,
+  fromAddress: string,
+  startingBankroll = 15_000,
+): Promise<string> {
+  return sendSepoliaArenaTx(arenaAddress, fromAddress, encodeStartSoloMatchCalldata(startingBankroll));
+}
+
+/** Rolls threshold-encrypted `FHE.randEuint8()` dice on Sepolia. */
+export async function sendSepoliaRollDiceTx(
+  arenaAddress: string,
+  fromAddress: string,
+  matchId: number,
+): Promise<string> {
+  return sendSepoliaArenaTx(arenaAddress, fromAddress, encodeRollEncryptedDiceCalldata(matchId));
+}
+
+/** Opens a provable-odds (5%/15%/30%/50%) Confidential Mystery Box on Sepolia with private ERC-7984 mint. */
+export async function sendSepoliaOpenMysteryBoxTx(
+  arenaAddress: string,
+  fromAddress: string,
+  matchId: number,
+): Promise<string> {
+  return sendSepoliaArenaTx(arenaAddress, fromAddress, encodeOpenMysteryBoxCalldata(matchId));
+}
+
+/** Deals a private owner-ACL Mystery Vault Card (`euint8`) on Sepolia. */
+export async function sendSepoliaDrawCardTx(
+  arenaAddress: string,
+  fromAddress: string,
+  matchId: number,
+): Promise<string> {
+  return sendSepoliaArenaTx(arenaAddress, fromAddress, encodeDrawMysteryCardCalldata(matchId));
+}
+
+export function getSepoliaTxUrl(txHash: string): string {
+  return `${ZAMA_SEPOLIA_INFRA.explorerBaseUrl}/tx/${txHash}`;
+}
+
+export function getSepoliaAddressUrl(address: string): string {
+  return `${ZAMA_SEPOLIA_INFRA.explorerBaseUrl}/address/${address}`;
 }

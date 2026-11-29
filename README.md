@@ -1,12 +1,13 @@
 # DodMono X — Confidential 3D Multiplayer Monopoly
 
 > **Built on the Zama Protocol (FHEVM)**  
-> **Network:** Ethereum Sepolia (`Chain ID 11155111`) • **Confidentiality Layer:** Zama FHEVM (`@fhevm/solidity` + `ERC-7984`) • **Tests:** `109 / 109` Passing (`15` FHEVM Hardhat + `7` FHE SDK + `64` Shared Engine + `23` Multiplayer Server)
+> **Live Demo:** [`https://dodmono-x.vercel.app`](https://dodmono-x.vercel.app) • **Network:** Ethereum Sepolia (`Chain ID 11155111`) • **Confidentiality Layer:** Zama FHEVM (`@fhevm/solidity` + `ERC-7984`) • **Tests:** `109 / 109` Passing (`15` FHEVM Hardhat + `7` FHE SDK + `64` Shared Engine + `23` Multiplayer Server)
 
 > [!WARNING]
 > **Disclaimer:** This project is not audited, endorsed or operated by Zama. Use at your own risk.
 
-[![Zama FHEVM](https://img.shields.io/badge/Zama-FHEVM%20Sepolia-FFD208?style=for-the-badge&logoColor=black)](https://docs.zama.org/)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-dodmono--x.vercel.app-FFD208?style=for-the-badge&logo=vercel&logoColor=black)](https://dodmono-x.vercel.app)
+[![Zama FHEVM](https://img.shields.io/badge/Zama-FHEVM%20Sepolia-1E293B?style=for-the-badge&logoColor=white)](https://docs.zama.org/)
 [![ERC-7984](https://img.shields.io/badge/Token-ERC--7984%20cDOD-2DD4BF?style=for-the-badge)](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts)
 [![Solidity 0.8.27](https://img.shields.io/badge/Solidity-0.8.27%20Cancun-A78BFA?style=for-the-badge)](./contracts)
 [![Tests Passing](https://img.shields.io/badge/Tests-109%20%2F%20109%20Passing-34D399?style=for-the-badge)](#3-run-all-automated-tests-109--109-passing)

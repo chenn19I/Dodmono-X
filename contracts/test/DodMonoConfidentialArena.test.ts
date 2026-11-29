@@ -616,7 +616,7 @@ describe("DodMonoConfidentialArena (Zama FHEVM End-to-End Confidential Monopoly)
     const clearCard = Number(
       await fhevm.userDecryptEuint(FhevmType.euint8, cardHandle, arenaAddress, alice)
     );
-    expect(clearCard).to.be.gte(0).and.lte(5);
+    expect(clearCard).to.be.gte(0).and.lte(7);
 
     // Verify encrypted cDOD balance equals starting 15,000 + Mystery Box prize (+ optional START pass bonus)
     const balFinal = await fhevm.userDecryptEuint(

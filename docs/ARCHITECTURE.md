@@ -9,7 +9,7 @@ This document explains how **DodMono X** cleanly bridges a real-time **3D Three.
 ```mermaid
 flowchart LR
     subgraph PlayerBrowser["Player Browser"]
-        Three["Three.js 3D Engine<br/>Zama Cipher Vault Board<br/>Spinning Golden FHE Core"]
+        Three["Three.js 3D Engine<br/>Cipher Vault Board<br/>Spinning Golden FHE Core"]
         AppShell["DoodleAppShell<br/>Game HUD, Masked cDOD Cards,<br/>26 Mini-Game Arenas"]
         ZamaUI["ZamaUiController<br/>FHE Lab, Vault & Traps,<br/>Live FHE Proof Inspector"]
     end
@@ -143,8 +143,8 @@ stateDiagram-v2
 |---|---|---|
 | `contracts/` (`@dodmono/contracts`) | Solidity `0.8.27` (Cancun), Hardhat, `@fhevm/solidity@0.11.1`, `@openzeppelin/confidential-contracts@0.5.3` | Authoritative Zama FHEVM on-chain contracts (`ConfidentialDodToken`, `DodMonoConfidentialArena`), Sepolia deploy script, and `13` FHEVM mock integration tests. Isolated from root ESM workspaces to prevent CJS/ESM hoisting conflicts. |
 | `packages/fhe/` (`@dodmono/fhe`) | Pure TypeScript (ESM, zero runtime deps) | Typed ABIs, verified Zama Sepolia infra addresses (`ACL`, `FHEVMExecutor`, `KMSVerifier`, `Relayer`), live Sepolia EIP-1193 wallet bridge, and `LocalFheCoprocessor` simulator enforcing identical ACL/Vickrey/Trap semantics for zero-wallet instant play. |
-| `packages/shared/` (`@doodle-dash/shared`) | TypeScript + Zod | Deterministic 40-tile Monopoly engine, `zama_vault` confidential rule preset (`+$3K` cDOD, 100 turns, Zama market waves), 40 Zama Cipher Vault tile overlays, smart Bot AI, and `26` validated mini-game archetypes (including `cipher_auction` and `acl_keymaster`). |
-| `apps/client/` (`@doodle-dash/client`) | Vite 6 + Three.js + GSAP | Real-time 3D **Zama Cipher Vault** tabletop (obsidian + Zama Gold + spinning Golden FHE Lattice Core pulsing on every ciphertext op) + instant Classic Doodle toggle, masked rival `cDOD` HUD pills, `zamaPanels.ts` (FHE Lab + Live Proof Inspector), and 26 mini-game renderers. |
+| `packages/shared/` (`@doodle-dash/shared`) | TypeScript + Zod | Deterministic 40-tile Monopoly engine, `zama_vault` confidential rule preset (`+$3K` cDOD, 100 turns, FHE market waves), 40 Cipher Vault tile overlays, smart Bot AI, and `26` validated mini-game archetypes (including `cipher_auction` and `acl_keymaster`). |
+| `apps/client/` (`@doodle-dash/client`) | Vite 6 + Three.js + GSAP | Real-time 3D **Cipher Vault** tabletop (obsidian + gold + spinning Golden FHE Lattice Core pulsing on every ciphertext op) + instant Classic Doodle toggle, masked rival `cDOD` HUD pills, `zamaPanels.ts` (FHE Lab + Live Proof Inspector), and 26 mini-game renderers. |
 | `apps/server/` (`@doodle-dash/server`) | Node.js + Express + Socket.IO | Authoritative online multiplayer rooms (2–6 players + spectators), challenge parameter redaction (`hiddenRivalBid` & `correctAnswer` stripped before broadcast), anti-cheat rate limits, and reconnect tokens. |
 
 ---
@@ -154,7 +154,7 @@ stateDiagram-v2
 Most Web3 games lose judges and players at the wallet modal before they ever see gameplay. **DodMono X** solves this cleanly with a two-tier FHE bridge:
 
 1. **Instant Zero-Wallet Play (`LocalFheCoprocessor`)**:
-   - Opens straight onto the interactive 3D Zama Cipher Vault board — zero wallet wall, zero gas prompt.
+   - Opens straight onto the interactive 3D Cipher Vault board — zero wallet wall, zero gas prompt.
    - Mirrors the exact Solidity contract handles (`euint8`, `euint64`, `ebool`), strict ACL isolation (`ACL_DENIED` on rival decryption attempts), anti-revert-oracle bluff clamping, Vickrey 2nd-price settlement, and Fog-of-War 1-bit trap probes.
    - Simultaneously probes live Ethereum Sepolia RPCs in the background to verify live Zama FHEVM ACL/Executor/KMS contract bytecode (`Sepolia #<block> • Zama ACL ✓`).
 2. **Live Ethereum Sepolia FHEVM Mode (`sepoliaClient.ts`)**:

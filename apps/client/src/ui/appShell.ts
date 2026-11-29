@@ -2087,6 +2087,7 @@ export class DoodleAppShell {
             <button class="doodle-btn" id="btn-menu-support">${renderZamaIconSvg('shield', 15)} ${this.t('supportBtn')}</button>
           </div>
           <div class="showcase-hint">${en ? 'Drag the 3D board to orbit the Zama Cipher Vault' : 'Tarik papan 3D untuk mengintip Zama Cipher Vault'}</div>
+          <div class="zama-menu-disclaimer">This project is not audited, endorsed or operated by Zama. Use at your own risk.</div>
         </div>
       </div>
     `;
@@ -3318,6 +3319,7 @@ export class DoodleAppShell {
 • Fog-of-War Traps: Encrypted euint8 tile + 1-bit FHE.eq probe
 • Private Cards &amp; Missions: Owner-only FHE.allow() userDecrypt</div>
             <p class="support-note" style="margin:0;">${escapeHtml(this.t('supportNote'))}</p>
+            <p class="zama-menu-disclaimer" style="text-align:left;margin:4px 0 0;">This project is not audited, endorsed or operated by Zama. Use at your own risk.</p>
           </div>
           <div style="display:flex;gap:8px;width:100%;">
             <button class="doodle-btn doodle-btn-yellow" id="btn-support-open-lab" style="flex:1;">${en ? 'Open FHE Lab' : 'Buka FHE Lab'}</button>

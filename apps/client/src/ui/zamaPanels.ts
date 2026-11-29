@@ -9,10 +9,17 @@ import {
   ZERO_ADDRESS,
   connectSepoliaWallet,
   getDefaultSepoliaAddresses,
+  getSepoliaAddressUrl,
+  getSepoliaTxUrl,
   isValidEthAddress,
   probeSepoliaZamaInfra,
+  readSepoliaNextMatchId,
+  sendSepoliaDrawCardTx,
   sendSepoliaFaucetMintTx,
+  sendSepoliaOpenMysteryBoxTx,
+  sendSepoliaRollDiceTx,
   sendSepoliaSetOperatorTx,
+  sendSepoliaStartSoloMatchTx,
   type EncryptedTrapState,
   type FheOperationRecord,
   type SealedAuctionSettlement,
@@ -119,7 +126,8 @@ export class ZamaUiController {
   private infraLoading = false;
   private wallet: SepoliaWalletState;
   private walletBusy = false;
-  private walletMessage: { text: string; tone: 'ok' | 'err' | 'gold' } | null = null;
+  private walletMessage: { text: string; tone: 'ok' | 'err' | 'gold'; txHash?: string } | null = null;
+  private sepoliaMatchId = 1;
 
   // Tab 1: Interactive Sealed-Bid Vickrey FHE Lab State
   private labTileId = 38;
@@ -328,7 +336,7 @@ export class ZamaUiController {
           ${renderZamaIconSvg('shield', 13)} <span>${en ? 'FHE Proofs' : 'Bukti FHE'} (${opsCount})</span>
         </button>
         <button class="zama-top-btn" id="btn-zama-theme" title="Switch 3D Board Theme">
-          ${renderZamaIconSvg('theme', 13)} <span>${this.theme === 'zama' ? 'Zama Vault' : 'Classic'}</span>
+          ${renderZamaIconSvg('theme', 13)} <span>${this.theme === 'zama' ? 'Cipher Vault' : 'Classic'}</span>
         </button>
         <button class="zama-top-btn ${this.wallet.connected ? 'is-gold' : ''}" id="btn-zama-wallet">
           ${renderZamaIconSvg('wallet', 13)} <span>${escapeHtml(walletLabel)}</span>
@@ -460,7 +468,7 @@ export class ZamaUiController {
       <div class="zama-modal-backdrop" id="zama-modal-backdrop">
         <div class="zama-modal" role="dialog" aria-modal="true" aria-label="Zama FHEVM Interactive Lab">
           <div class="zama-modal-header">
-            <h3 class="zama-modal-title">${renderZamaIconSvg('lock', 18)} DodMono X • Zama FHEVM Confidential Lab</h3>
+            <h3 class="zama-modal-title">${renderZamaIconSvg('lock', 18)} DodMono X • FHEVM Confidential Lab</h3>
             <button class="zama-top-btn" id="btn-zama-modal-close">✕ ${en ? 'Close' : 'Tutup'}</button>
           </div>
           <div class="zama-modal-tabs">
@@ -520,7 +528,7 @@ export class ZamaUiController {
           <div class="zama-field-row">
             <label>${en ? 'Property Tile' : 'Petak Properti'}</label>
             <select class="zama-input" id="inp-lab-tile">
-              <option value="38" ${this.labTileId === 38 ? 'selected' : ''}>#38 Zama Citadel (Tokyo) — $3,200</option>
+              <option value="38" ${this.labTileId === 38 ? 'selected' : ''}>#38 Cipher Citadel (Tokyo) — $3,200</option>
               <option value="40" ${this.labTileId === 40 ? 'selected' : ''}>#40 Mainnet Heights (Singapore) — $3,200</option>
               <option value="32" ${this.labTileId === 32 ? 'selected' : ''}>#32 cDOD Mint Spire (New York) — $2,800</option>
               <option value="12" ${this.labTileId === 12 ? 'selected' : ''}>#12 AllowThis Court (Jakarta) — $1,400</option>
@@ -776,9 +784,37 @@ highestBid = FHE.select(beatsTop, validBid, highestBid);
               ERC7984.setOperator(Arena)
             </button>
           </div>
+          <div style="border-top:1px solid rgba(148,163,184,0.16);padding-top:8px;margin-top:4px;display:flex;flex-direction:column;gap:6px;">
+            <div style="font-size:0.74rem;color:var(--zama-gold);font-weight:700;">
+              ${en ? `Live Sepolia On-Chain Round (Match #${this.sepoliaMatchId})` : `Ronde On-Chain Sepolia (Match #${this.sepoliaMatchId})`}
+            </div>
+            <div class="zama-field-row">
+              <button class="zama-btn zama-btn-gold" id="btn-sepolia-solo-match" ${!this.wallet.connected || this.walletBusy ? 'disabled' : ''}>
+                1. startSoloMatch()
+              </button>
+              <button class="zama-btn zama-btn-cyan" id="btn-sepolia-roll" ${!this.wallet.connected || this.walletBusy ? 'disabled' : ''}>
+                2. rollEncryptedDice()
+              </button>
+            </div>
+            <div class="zama-field-row">
+              <button class="zama-btn" id="btn-sepolia-mystery-box" ${!this.wallet.connected || this.walletBusy ? 'disabled' : ''}>
+                3. openMysteryBox()
+              </button>
+              <button class="zama-btn" id="btn-sepolia-draw-card" ${!this.wallet.connected || this.walletBusy ? 'disabled' : ''}>
+                4. drawVaultCard()
+              </button>
+            </div>
+          </div>
           ${
             this.walletMessage
-              ? `<div class="zama-alert ${this.walletMessage.tone === 'err' ? 'is-denied' : this.walletMessage.tone === 'gold' ? 'is-gold' : ''}">${escapeHtml(this.walletMessage.text)}</div>`
+              ? `<div class="zama-alert ${this.walletMessage.tone === 'err' ? 'is-denied' : this.walletMessage.tone === 'gold' ? 'is-gold' : ''}">
+                  ${escapeHtml(this.walletMessage.text)}
+                  ${
+                    this.walletMessage.txHash
+                      ? `<br/><a href="${escapeHtml(getSepoliaTxUrl(this.walletMessage.txHash))}" target="_blank" rel="noopener noreferrer" style="color:#ffd208;text-decoration:underline;font-family:var(--zama-mono);font-size:0.72rem;">View on Sepolia Etherscan ↗</a>`
+                      : ''
+                  }
+                </div>`
               : ''
           }
         </div>
@@ -803,6 +839,11 @@ highestBid = FHE.select(beatsTop, validBid, highestBid);
           <div class="zama-field-row">
             <button class="zama-btn" id="btn-save-addrs">${en ? 'Save & Verify Bytecode' : 'Simpan & Verifikasi'}</button>
             <button class="zama-btn zama-btn-cyan" id="btn-refresh-sepolia">${en ? 'Re-Probe Sepolia' : 'Cek Ulang Sepolia'}</button>
+            ${
+              this.wallet.arenaAddress !== ZERO_ADDRESS
+                ? `<a class="zama-btn" href="${escapeHtml(getSepoliaAddressUrl(this.wallet.arenaAddress))}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">Etherscan ↗</a>`
+                : ''
+            }
           </div>
         </div>
       </div>
@@ -1006,6 +1047,7 @@ highestBid = FHE.select(beatsTop, validBid, highestBid);
         this.walletMessage = {
           text: `Sent cDOD.faucetMint() tx: ${shortHex(txHash, 14, 8)}`,
           tone: 'gold',
+          txHash,
         };
       } catch (err) {
         this.walletMessage = { text: err instanceof Error ? err.message : String(err), tone: 'err' };
@@ -1029,6 +1071,93 @@ highestBid = FHE.select(beatsTop, validBid, highestBid);
         this.walletMessage = {
           text: `Authorized Arena ERC-7984 operator tx: ${shortHex(txHash, 14, 8)}`,
           tone: 'gold',
+          txHash,
+        };
+      } catch (err) {
+        this.walletMessage = { text: err instanceof Error ? err.message : String(err), tone: 'err' };
+      } finally {
+        this.walletBusy = false;
+        this.renderModal();
+      }
+    });
+
+    this.modalEl.querySelector('#btn-sepolia-solo-match')?.addEventListener('click', async () => {
+      if (!this.wallet.address) return;
+      this.hooks.playClick();
+      this.walletBusy = true;
+      this.renderModal();
+      try {
+        const nextId = await readSepoliaNextMatchId(this.wallet.arenaAddress).catch(() => this.sepoliaMatchId);
+        const txHash = await sendSepoliaStartSoloMatchTx(this.wallet.arenaAddress, this.wallet.address, 15_000);
+        this.sepoliaMatchId = Math.max(1, nextId);
+        this.walletMessage = {
+          text: `Started Solo Sepolia Match #${this.sepoliaMatchId} (ERC-7984 + Secret Mission): ${shortHex(txHash, 14, 8)}`,
+          tone: 'gold',
+          txHash,
+        };
+      } catch (err) {
+        this.walletMessage = { text: err instanceof Error ? err.message : String(err), tone: 'err' };
+      } finally {
+        this.walletBusy = false;
+        this.renderModal();
+      }
+    });
+
+    this.modalEl.querySelector('#btn-sepolia-roll')?.addEventListener('click', async () => {
+      if (!this.wallet.address) return;
+      this.hooks.playClick();
+      this.walletBusy = true;
+      this.renderModal();
+      try {
+        const txHash = await sendSepoliaRollDiceTx(this.wallet.arenaAddress, this.wallet.address, this.sepoliaMatchId);
+        this.walletMessage = {
+          text: `Rolled FHE.randEuint8() dice on Match #${this.sepoliaMatchId}: ${shortHex(txHash, 14, 8)}`,
+          tone: 'gold',
+          txHash,
+        };
+      } catch (err) {
+        this.walletMessage = { text: err instanceof Error ? err.message : String(err), tone: 'err' };
+      } finally {
+        this.walletBusy = false;
+        this.renderModal();
+      }
+    });
+
+    this.modalEl.querySelector('#btn-sepolia-mystery-box')?.addEventListener('click', async () => {
+      if (!this.wallet.address) return;
+      this.hooks.playClick();
+      this.walletBusy = true;
+      this.renderModal();
+      try {
+        const txHash = await sendSepoliaOpenMysteryBoxTx(
+          this.wallet.arenaAddress,
+          this.wallet.address,
+          this.sepoliaMatchId,
+        );
+        this.walletMessage = {
+          text: `Opened Confidential Mystery Box on Match #${this.sepoliaMatchId}: ${shortHex(txHash, 14, 8)}`,
+          tone: 'gold',
+          txHash,
+        };
+      } catch (err) {
+        this.walletMessage = { text: err instanceof Error ? err.message : String(err), tone: 'err' };
+      } finally {
+        this.walletBusy = false;
+        this.renderModal();
+      }
+    });
+
+    this.modalEl.querySelector('#btn-sepolia-draw-card')?.addEventListener('click', async () => {
+      if (!this.wallet.address) return;
+      this.hooks.playClick();
+      this.walletBusy = true;
+      this.renderModal();
+      try {
+        const txHash = await sendSepoliaDrawCardTx(this.wallet.arenaAddress, this.wallet.address, this.sepoliaMatchId);
+        this.walletMessage = {
+          text: `Dealt Private Mystery Vault Card on Match #${this.sepoliaMatchId}: ${shortHex(txHash, 14, 8)}`,
+          tone: 'gold',
+          txHash,
         };
       } catch (err) {
         this.walletMessage = { text: err instanceof Error ? err.message : String(err), tone: 'err' };

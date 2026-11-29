@@ -770,7 +770,7 @@ body[data-theme='zama'] .deed-banner {
   pointer-events: auto;
 }
 
-body:has(.menu-card) #zama-disclaimer-bar {
+body:has(.menu-box) #zama-disclaimer-bar {
   display: none;
 }
 

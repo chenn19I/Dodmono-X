@@ -3,41 +3,33 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <meta name="theme-color" content="#FFF7E8" />
-    <meta name="description" content="DodMono: Classic 3D Sketchbook Monopoly with 40 iconic world properties, evolving 3D houses & hotels, live auctions, trades, mini-games, 3D Character Studio, smart bots, and online multiplayer." />
-    <meta property="og:title" content="DodMono — Classic 3D Monopoly" />
-    <meta property="og:site_name" content="DodMono" />
+    <meta name="theme-color" content="#080A0F" />
+    <meta
+      name="description"
+      content="DodMono X: Confidential 3D Multiplayer Monopoly powered by Zama FHEVM on Ethereum Sepolia — ERC-7984 cDOD banknotes, Zero-Leak Sealed-Bid Vickrey auctions, FHE.randEuint8 dice, Fog-of-War encrypted Shadow Traps, and 26 interactive mini-games."
+    />
+    <meta property="og:title" content="DodMono X — Confidential 3D Monopoly on Zama FHEVM" />
+    <meta property="og:site_name" content="DodMono X" />
     <meta property="og:type" content="website" />
-    <meta property="og:description" content="Play Classic 3D Monopoly with friends or smart bots on a lively tabletop board packed with world cities, evolving 3D buildings, auctions, and challenges!" />
+    <meta
+      property="og:description"
+      content="Confidential 3D Monopoly impossible on transparent blockchains: hidden ERC-7984 bankrolls, sealed-bid Vickrey auctions, encrypted shadow traps & verifiable FHE dice on Zama Protocol."
+    />
     <link
       rel="icon"
       type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='6' y='6' width='52' height='52' rx='16' fill='%23FFC94A' stroke='%232B2838' stroke-width='5'/%3E%3Ccircle cx='22' cy='22' r='5' fill='%232B2838'/%3E%3Ccircle cx='42' cy='22' r='5' fill='%232B2838'/%3E%3Ccircle cx='22' cy='42' r='5' fill='%232B2838'/%3E%3Ccircle cx='42' cy='42' r='5' fill='%232B2838'/%3E%3Ccircle cx='32' cy='32' r='5.5' fill='%23FF7FA7' stroke='%232B2838' stroke-width='2.5'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='5' y='5' width='54' height='54' rx='14' fill='%230B0F1A' stroke='%23FFD208' stroke-width='4'/%3E%3Cpolygon points='32,12 50,32 32,52 14,32' fill='%23FFD208'/%3E%3Cpolygon points='32,20 42,32 32,44 22,32' fill='%230B0F1A'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%232DD4BF'/%3E%3C/svg%3E"
     />
-    <title>DodMono — Monopoly Doodle 3D</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Patrick+Hand&display=swap"
-      rel="stylesheet"
-      media="print"
-      onload="this.media='all'"
-    />
-    <noscript>
-      <link
-        href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Patrick+Hand&display=swap"
-        rel="stylesheet"
-      />
-    </noscript>
+    <title>DodMono X — Confidential 3D Monopoly (Zama FHEVM)</title>
     <style>
       html, body, #app {
         margin: 0;
         padding: 0;
         width: 100%;
         height: 100%;
-        background: #FFF6E5;
-        color: #24222D;
-        font-family: 'Patrick Hand', 'Comic Sans MS', cursive, sans-serif;
+        background: #080A0F;
+        color: #F8FAFC;
+        font-family: 'Segoe UI', 'Trebuchet MS', system-ui, -apple-system, sans-serif;
       }
       .boot-fallback {
         position: fixed;
@@ -48,31 +40,33 @@
         padding: 20px;
       }
       .boot-fallback-card {
-        max-width: 360px;
+        max-width: 380px;
         width: 100%;
-        background: #FFF6E5;
-        border: 3.5px solid #24222D;
-        border-radius: 22px;
-        box-shadow: 0 6px 0 #24222D;
-        padding: 20px;
+        background: #111625;
+        border: 2px solid #FFD208;
+        border-radius: 18px;
+        box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+        padding: 22px;
         text-align: center;
       }
       .boot-fallback-title {
         font-size: 1.65rem;
-        font-weight: 700;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        color: #FFD208;
         margin: 0 0 6px;
       }
     </style>
   </head>
-  <body>
+  <body data-theme="zama">
     <div id="app">
       <canvas id="game-canvas"></canvas>
       <div id="paper-vignette"></div>
       <div id="ui-root">
         <div class="boot-fallback">
           <div class="boot-fallback-card">
-            <div class="boot-fallback-title">DodMono</div>
-            <div>Preparing 3D Monopoly tabletop...</div>
+            <div class="boot-fallback-title">DODMONO X</div>
+            <div style="color:#94A3B8;font-size:0.92rem;">Initializing Zama FHEVM Cipher Vault 3D Tabletop...</div>
           </div>
         </div>
       </div>

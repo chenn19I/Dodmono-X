@@ -31,7 +31,7 @@ export const AccessoryIdSchema = z.enum([
   'backpack',
 ]);
 export const BotDifficultySchema = z.enum(['santai', 'pintar', 'juara']);
-export const GameModePresetSchema = z.enum(['klasik', 'kilat', 'pesta_item']);
+export const GameModePresetSchema = z.enum(['klasik', 'kilat', 'pesta_item', 'zama_vault']);
 export const EmoteIdSchema = z.enum(['jempol', 'ketawa', 'kaget', 'nangis', 'api', 'mahkota']);
 export const ItemTypeSchema = z.enum([
   'shield',

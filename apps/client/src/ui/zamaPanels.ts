@@ -1,8 +1,10 @@
 import {
   LocalFheCoprocessor,
+  MYSTERY_BOX_ODDS,
   MYSTERY_VAULT_CARDS,
   SECRET_MISSION_CATALOG,
   SEPOLIA_CHAIN_ID,
+  ZAMA_DISCLAIMER,
   ZAMA_SEPOLIA_INFRA,
   ZERO_ADDRESS,
   connectSepoliaWallet,
@@ -105,6 +107,7 @@ export class ZamaUiController {
   private readonly topbarEl: HTMLElement;
   private readonly drawerEl: HTMLElement;
   private readonly modalEl: HTMLElement;
+  private readonly disclaimerEl: HTMLElement;
   private readonly hooks: ZamaControllerHooks;
 
   private theme: BoardThemeId;
@@ -162,9 +165,15 @@ export class ZamaUiController {
     this.modalEl = document.createElement('div');
     this.modalEl.id = 'zama-modal-slot';
 
+    this.disclaimerEl = document.createElement('div');
+    this.disclaimerEl.id = 'zama-disclaimer-bar';
+    this.disclaimerEl.setAttribute('role', 'note');
+    this.disclaimerEl.textContent = ZAMA_DISCLAIMER;
+
     rootHost.appendChild(this.topbarEl);
     rootHost.appendChild(this.drawerEl);
     rootHost.appendChild(this.modalEl);
+    rootHost.appendChild(this.disclaimerEl);
 
     document.body.dataset.theme = this.theme;
     this.hooks.onThemeChange(this.theme);
@@ -466,6 +475,7 @@ export class ZamaUiController {
             </button>
           </div>
           <div class="zama-modal-body">${bodyHtml}</div>
+          <div class="zama-modal-disclaimer">${escapeHtml(ZAMA_DISCLAIMER)}</div>
         </div>
       </div>
     `;
@@ -586,7 +596,9 @@ highestBid = FHE.select(beatsTop, validBid, highestBid);
     const ctx = this.hooks.getCurrentPlayerContext();
     const traps = this.coprocessor.getActiveTraps();
     const myCards = this.coprocessor.getPlayerVaultCards(ctx.playerId);
+    const myBoxes = this.coprocessor.getPlayerMysteryBoxes(ctx.playerId);
     const myMission = this.coprocessor.getPlayerMission(ctx.playerId);
+    const oddsLabel = MYSTERY_BOX_ODDS.map((o) => `${o.label} ${o.probabilityPct}% (+$${o.prizeCdod.toLocaleString()})`).join(' • ');
 
     return `
       <div class="zama-grid-2">
@@ -649,12 +661,46 @@ highestBid = FHE.select(beatsTop, validBid, highestBid);
           </p>
           <div class="zama-field-row">
             <button class="zama-btn zama-btn-cyan" id="btn-draw-vault-card" style="flex:1;">
-              ${renderZamaIconSvg('spark', 14)} ${en ? 'Draw Encrypted Vault Card' : 'Tarik Kartu Brankas Rahasia'}
+              ${renderZamaIconSvg('spark', 14)} ${en ? 'Draw Private Card' : 'Tarik Kartu Privat'}
+            </button>
+            <button class="zama-btn zama-btn-gold" id="btn-open-mystery-box" style="flex:1;">
+              ${renderZamaIconSvg('lock', 14)} ${en ? 'Open Mystery Box' : 'Buka Kotak Misteri'}
             </button>
             <button class="zama-btn" id="btn-decrypt-mission" style="flex:1;">
-              ${renderZamaIconSvg('eye', 14)} ${en ? 'Decrypt Secret Mission' : 'Dekripsi Misi Rahasia'}
+              ${renderZamaIconSvg('eye', 14)} ${en ? 'Secret Mission' : 'Misi Rahasia'}
             </button>
           </div>
+          <div style="font-size:0.7rem;color:var(--zama-muted);font-family:var(--zama-mono);">
+            Provable Odds: ${escapeHtml(oddsLabel)} — Result strictly private (owner ACL only)!
+          </div>
+          ${
+            myBoxes.length > 0
+              ? myBoxes
+                  .slice(-2)
+                  .reverse()
+                  .map((b) => {
+                    const tierInfo =
+                      b.decryptedTier !== undefined
+                        ? MYSTERY_BOX_ODDS.find((o) => o.tier === b.decryptedTier)
+                        : null;
+                    return `
+                      <div class="zama-proof-card is-private">
+                        <div class="zama-proof-row">
+                          <span class="zama-op-tag">Mystery Box #${b.boxId}</span>
+                          <span class="zama-privacy-tag is-secret">PROVABLE ODDS · PRIVATE RESULT 🔒</span>
+                        </div>
+                        ${
+                          tierInfo && b.decryptedPayout !== undefined
+                            ? `<div class="zama-proof-summary">🔓 <b style="color:${tierInfo.color};">${tierInfo.label} (${tierInfo.probabilityPct}%)</b> — Obliviously minted <b>+$${b.decryptedPayout.toLocaleString()} cDOD</b> (rivals denied ACL!)</div>`
+                            : `<div class="zama-handle-box">payout: ${escapeHtml(shortHex(b.payoutHandle, 16, 6))}</div>
+                               <button class="zama-btn zama-btn-gold" data-decrypt-box="${b.boxId}" style="padding:5px 10px;font-size:0.74rem;align-self:flex-start;">EIP-712 userDecrypt Prize</button>`
+                        }
+                      </div>
+                    `;
+                  })
+                  .join('')
+              : ''
+          }
           ${
             this.decryptedMissionBanner
               ? `<div class="zama-alert is-gold">${escapeHtml(this.decryptedMissionBanner)}</div>`
@@ -858,6 +904,23 @@ highestBid = FHE.select(beatsTop, validBid, highestBid);
       const ctx = this.hooks.getCurrentPlayerContext();
       this.coprocessor.drawMysteryVaultCard(ctx.playerId, ctx.playerName);
       this.renderModal();
+    });
+
+    this.modalEl.querySelector('#btn-open-mystery-box')?.addEventListener('click', () => {
+      this.hooks.playClick();
+      const ctx = this.hooks.getCurrentPlayerContext();
+      this.coprocessor.openConfidentialMysteryBox(ctx.playerId, ctx.playerName);
+      this.renderModal();
+    });
+
+    this.modalEl.querySelectorAll<HTMLButtonElement>('[data-decrypt-box]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.hooks.playClick();
+        const ctx = this.hooks.getCurrentPlayerContext();
+        const boxId = Number(btn.dataset.decryptBox);
+        this.coprocessor.decryptOwnMysteryBox(boxId, ctx.playerId);
+        this.renderModal();
+      });
     });
 
     this.modalEl.querySelector('#btn-decrypt-mission')?.addEventListener('click', () => {

@@ -1,10 +1,10 @@
 {
   "network": "sepolia",
   "chainId": 11155111,
-  "deployedAt": null,
-  "deployer": null,
-  "ConfidentialDodToken": "0x0000000000000000000000000000000000000000",
-  "DodMonoConfidentialArena": "0x0000000000000000000000000000000000000000",
+  "deployedAt": "2026-11-29T16:08:02.047Z",
+  "deployer": "0xB1DA57329671D878c00d1984Aa3462f4d3cD728D",
+  "ConfidentialDodToken": "0x48B36bdd898C047477B24A85afF0e96e15F04d6a",
+  "DodMonoConfidentialArena": "0xeC3f240Fa905e2CDeAD8815F38e0b7084f788E4f",
   "zamaInfra": {
     "acl": "0xf0Ffdc93b7E186bC2f8CB3dAA75D86d1930A433D",
     "fhevmExecutor": "0x92C920834Ec8941d2C77D188936E1f7A6f49c127",

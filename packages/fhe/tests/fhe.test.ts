@@ -127,4 +127,26 @@ describe('@dodmono/fhe — Local Zama FHE Coprocessor & ABI SDK', () => {
     expect(encodeConfidentialBalanceOfCalldata(ZAMA_SEPOLIA_INFRA.contracts.acl)).toHaveLength(74);
     expect(encodeSetOperatorCalldata(ZAMA_SEPOLIA_INFRA.contracts.kmsVerifier, 1900000000)).toHaveLength(138);
   });
+
+  it('evaluates provable Mystery Box odds (5%/15%/30%/50%) with strictly private owner-only results', () => {
+    const fhe = new LocalFheCoprocessor();
+
+    // Roll 2 -> Legendary (5%, +5,000 cDOD)
+    const leg = fhe.openConfidentialMysteryBox('p1', 'Alice', 2);
+    expect(() => fhe.userDecrypt(leg.payoutHandle, 'p2')).toThrow(/ACL_DENIED/);
+    expect(() => fhe.publicDecrypt(leg.payoutHandle)).toThrow(/NOT_PUBLICLY_DECRYPTABLE/);
+    const decLeg = fhe.decryptOwnMysteryBox(leg.boxId, 'p1');
+    expect(decLeg.tier).toBe(3);
+    expect(decLeg.payout).toBe(5_000);
+
+    // Roll 15 -> Epic (15%, +2,500), Roll 35 -> Rare (30%, +1,200), Roll 80 -> Common (50%, +500)
+    const epic = fhe.openConfidentialMysteryBox('p1', 'Alice', 15);
+    expect(fhe.decryptOwnMysteryBox(epic.boxId, 'p1').payout).toBe(2_500);
+
+    const rare = fhe.openConfidentialMysteryBox('p1', 'Alice', 35);
+    expect(fhe.decryptOwnMysteryBox(rare.boxId, 'p1').payout).toBe(1_200);
+
+    const common = fhe.openConfidentialMysteryBox('p1', 'Alice', 80);
+    expect(fhe.decryptOwnMysteryBox(common.boxId, 'p1').payout).toBe(500);
+  });
 });

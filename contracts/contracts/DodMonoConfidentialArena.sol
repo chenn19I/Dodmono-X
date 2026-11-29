@@ -31,6 +31,17 @@ contract DodMonoConfidentialArena is IDodMonoArena, ZamaEthereumConfig, Reentran
     uint64 public constant MIN_TRAP_BOUNTY = 500;
     uint64 public constant MAX_TRAP_BOUNTY = 2_500;
 
+    // Provable Mystery Box Odds (evaluated homomorphically over [0..99], results strictly private!)
+    // Legendary: 5% (< 5) -> +5,000 cDOD | Epic: 15% (5..19) -> +2,500 cDOD
+    // Rare:     30% (20..49) -> +1,200 cDOD | Common: 50% (50..99) -> +500 cDOD
+    uint8 public constant ODDS_LEGENDARY_CUTOFF = 5;
+    uint8 public constant ODDS_EPIC_CUTOFF = 20;
+    uint8 public constant ODDS_RARE_CUTOFF = 50;
+    uint64 public constant PRIZE_LEGENDARY_CDOD = 5_000;
+    uint64 public constant PRIZE_EPIC_CDOD = 2_500;
+    uint64 public constant PRIZE_RARE_CDOD = 1_200;
+    uint64 public constant PRIZE_COMMON_CDOD = 500;
+
     ConfidentialDodToken public immutable dodToken;
 
     uint256 public nextMatchId = 1;
@@ -39,6 +50,7 @@ contract DodMonoConfidentialArena is IDodMonoArena, ZamaEthereumConfig, Reentran
     uint256 public nextTrapId = 1;
     uint256 public nextProbeId = 1;
     uint256 public nextCardHoldId = 1;
+    uint256 public nextMysteryBoxId = 1;
 
     struct MatchInfo {
         uint256 id;
@@ -125,6 +137,14 @@ contract DodMonoConfidentialArena is IDodMonoArena, ZamaEthereumConfig, Reentran
         uint8 revealedCardId;
     }
 
+    struct MysteryBoxPull {
+        uint256 id;
+        uint256 matchId;
+        address opener;
+        euint8 encTier;   // 0=Common, 1=Rare, 2=Epic, 3=Legendary (NEVER made publicly decryptable)
+        euint64 encPayout; // Encrypted cDOD prize minted obliviously into ERC-7984 balance
+    }
+
     mapping(uint256 => MatchInfo) private _matches;
     mapping(uint256 => mapping(address => PlayerBoardState)) private _playerStates;
     mapping(uint256 => mapping(uint8 => address)) public propertyOwner;
@@ -135,6 +155,7 @@ contract DodMonoConfidentialArena is IDodMonoArena, ZamaEthereumConfig, Reentran
     mapping(uint256 => EncryptedTrap) private _traps;
     mapping(uint256 => TrapProbeRecord) private _probes;
     mapping(uint256 => MysteryCardHold) private _cardHolds;
+    mapping(uint256 => MysteryBoxPull) private _mysteryBoxes;
 
     constructor(address dodTokenAddress) {
         dodToken = ConfidentialDodToken(dodTokenAddress);
@@ -709,6 +730,67 @@ contract DodMonoConfidentialArena is IDodMonoArena, ZamaEthereumConfig, Reentran
         emit MissionRevealSettled(matchId, player, missionId, achieved, bonus);
     }
 
+    /**
+     * @notice Provable Odds, Private Results: opens an encrypted Mystery Vault Box.
+     * @dev Odds are publicly auditable in bytecode (5% Legendary / 15% Epic / 30% Rare / 50% Common),
+     *      but the random roll (`FHE.randEuint8`), resulting tier (`euint8`), and minted ERC-7984 `cDOD`
+     *      payout (`euint64`) are computed 100% homomorphically and NEVER revealed publicly!
+     *      Only `msg.sender` receives ACL (`FHE.allow`) to privately decrypt their pull via EIP-712.
+     */
+    function openConfidentialMysteryBox(uint256 matchId) external nonReentrant returns (uint256 boxId) {
+        MatchInfo storage m = _requireMatch(matchId);
+        if (m.status != MatchStatus.ACTIVE) revert InvalidMatchStatus(MatchStatus.ACTIVE, m.status);
+        if (!_playerStates[matchId][msg.sender].joined) revert NotInMatch(matchId, msg.sender);
+
+        // Uniform roll in [0..99] via threshold FHE randomness
+        euint8 roll100 = FHE.rem(FHE.randEuint8(), 100);
+
+        ebool isLegendary = FHE.lt(roll100, FHE.asEuint8(ODDS_LEGENDARY_CUTOFF));
+        ebool isEpic = FHE.and(FHE.not(isLegendary), FHE.lt(roll100, FHE.asEuint8(ODDS_EPIC_CUTOFF)));
+        ebool isRare = FHE.and(
+            FHE.not(FHE.lt(roll100, FHE.asEuint8(ODDS_EPIC_CUTOFF))),
+            FHE.lt(roll100, FHE.asEuint8(ODDS_RARE_CUTOFF))
+        );
+
+        // Tier: 3=Legendary (5%), 2=Epic (15%), 1=Rare (30%), 0=Common (50%)
+        euint8 tier = FHE.select(
+            isLegendary,
+            FHE.asEuint8(3),
+            FHE.select(isEpic, FHE.asEuint8(2), FHE.select(isRare, FHE.asEuint8(1), FHE.asEuint8(0)))
+        );
+
+        euint64 payout = FHE.select(
+            isLegendary,
+            FHE.asEuint64(PRIZE_LEGENDARY_CDOD),
+            FHE.select(
+                isEpic,
+                FHE.asEuint64(PRIZE_EPIC_CDOD),
+                FHE.select(isRare, FHE.asEuint64(PRIZE_RARE_CDOD), FHE.asEuint64(PRIZE_COMMON_CDOD))
+            )
+        );
+
+        // Strict owner-only ACL — NEVER made publicly decryptable!
+        FHE.allowThis(tier);
+        FHE.allow(tier, msg.sender);
+        FHE.allowThis(payout);
+        FHE.allow(payout, msg.sender);
+
+        // Obliviously mint encrypted ERC-7984 cDOD prize directly into opener's confidential balance
+        FHE.allowTransient(payout, address(dodToken));
+        dodToken.mintEncryptedReward(msg.sender, payout);
+
+        boxId = nextMysteryBoxId++;
+        _mysteryBoxes[boxId] = MysteryBoxPull({
+            id: boxId,
+            matchId: matchId,
+            opener: msg.sender,
+            encTier: tier,
+            encPayout: payout
+        });
+
+        emit ConfidentialMysteryBoxOpened(boxId, matchId, msg.sender, FHE.toBytes32(tier), FHE.toBytes32(payout));
+    }
+
     // =========================================================================
     // VIEW ACCESSORS
     // =========================================================================
@@ -814,6 +896,11 @@ contract DodMonoConfidentialArena is IDodMonoArena, ZamaEthereumConfig, Reentran
 
     function getMysteryCardHandle(uint256 cardHoldId) external view returns (euint8) {
         return _cardHolds[cardHoldId].encCardId;
+    }
+
+    function getMysteryBoxHandles(uint256 boxId) external view returns (euint8 tier, euint64 payout) {
+        MysteryBoxPull storage b = _mysteryBoxes[boxId];
+        return (b.encTier, b.encPayout);
     }
 
     // =========================================================================

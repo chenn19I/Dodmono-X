@@ -25,7 +25,7 @@ describe('MQTT 3.1.1 WebSocket codec', () => {
     expect(conn.slice(4, 8)).toEqual(new Uint8Array([0x4d, 0x51, 0x54, 0x54])); // "MQTT"
     expect(conn[8]).toBe(0x04); // Protocol level 4
 
-    const sub = encodeMqttSubscribePacket(7, 'dodsnake/v1/room/ABCD');
+    const sub = encodeMqttSubscribePacket(7, 'dodmono/v1/room/ABCD');
     expect(sub[0]).toBe(0x82); // SUBSCRIBE with 0010 flags
     expect(sub[sub.length - 1]).toBe(0x00); // QoS 0
   });
@@ -33,7 +33,7 @@ describe('MQTT 3.1.1 WebSocket codec', () => {
   it('encodes PUBLISH and parses fragmented incoming MQTT chunks cleanly', () => {
     const payloadJson = JSON.stringify({ event: 'turn:roll', data: 6 });
     const bytes = new TextEncoder().encode(payloadJson);
-    const pkt = encodeMqttPublishPacket('dodsnake/v1/room/WXYZ', bytes);
+    const pkt = encodeMqttPublishPacket('dodmono/v1/room/WXYZ', bytes);
 
     const parser = new MqttPacketStreamParser();
     const splitAt = Math.floor(pkt.length / 2);
@@ -43,7 +43,7 @@ describe('MQTT 3.1.1 WebSocket codec', () => {
     const second = parser.push(pkt.slice(splitAt));
     expect(second).toHaveLength(1);
     expect(second[0].type).toBe(3);
-    expect(second[0].topic).toBe('dodsnake/v1/room/WXYZ');
+    expect(second[0].topic).toBe('dodmono/v1/room/WXYZ');
     expect(new TextDecoder().decode(second[0].payload)).toBe(payloadJson);
 
     const puback = encodeMqttPubackPacket(42);
@@ -224,6 +224,12 @@ describe('Serverless P2pRoomHost realtime multiplayer roundtrip', () => {
       } else if (c.archetype === 'arrow_blitz') {
         base.sequenceIndices = [...((c.params.sequence as number[]) ?? [0, 1, 2, 3])];
         base.reactionMs = 750;
+      } else if (c.archetype === 'cipher_auction') {
+        base.extra = { chosenBid: Number(c.params.optimalBid ?? 3000) };
+        base.reactionMs = 800;
+      } else if (c.archetype === 'acl_keymaster') {
+        base.answerIndex = Number(c.params.correctAnswer ?? 0);
+        base.reactionMs = 800;
       }
       return base;
     };

@@ -27,6 +27,18 @@ Both contracts inherit **`ZamaEthereumConfig`** from `@fhevm/solidity/config/Zam
 | **Input Verifier** | `0xBBC1fFCdc7C316aAAd72E807D9b0272BE8F84DA0` |
 | **Zama Testnet Relayer** | `https://relayer.testnet.zama.org` (`Gateway Chain ID 10901`) |
 
+### Live Deployed DodMono X Contracts on Ethereum Sepolia
+
+| Contract / Verified Transaction | Address / Tx Hash | Sepolia Etherscan |
+|---|---|---|
+| **`ConfidentialDodToken` (`cDOD`)** | `0x48B36bdd898C047477B24A85afF0e96e15F04d6a` | [Etherscan ↗](https://sepolia.etherscan.io/address/0x48B36bdd898C047477B24A85afF0e96e15F04d6a) |
+| **`DodMonoConfidentialArena`** | `0xeC3f240Fa905e2CDeAD8815F38e0b7084f788E4f` | [Etherscan ↗](https://sepolia.etherscan.io/address/0xeC3f240Fa905e2CDeAD8815F38e0b7084f788E4f) |
+| **`cDOD.setArena(Arena)`** | `0x2a523b96d439a70c2f7fe86281e42c855ae1315a8441643fd587952c2a12184d` | [Tx ↗](https://sepolia.etherscan.io/tx/0x2a523b96d439a70c2f7fe86281e42c855ae1315a8441643fd587952c2a12184d) |
+| **`startSoloMatch(15000)`** | `0x8a1eb5d622ed4e1ce1e192ef88a24324a2e12d87d7373ed038711902f88a97b3` | [Tx ↗](https://sepolia.etherscan.io/tx/0x8a1eb5d622ed4e1ce1e192ef88a24324a2e12d87d7373ed038711902f88a97b3) |
+| **`rollEncryptedDice(#1)`** | `0xff99de00a33e7b9c569877c44fb6275e5229320cb03483cb72958ab6cf4695aa` | [Tx ↗](https://sepolia.etherscan.io/tx/0xff99de00a33e7b9c569877c44fb6275e5229320cb03483cb72958ab6cf4695aa) |
+| **`openConfidentialMysteryBox(#1)`** | `0x57c6f02f824cbe3e6f9888c391f45e9398b530412571f0779a23574a54c46a0b` | [Tx ↗](https://sepolia.etherscan.io/tx/0x57c6f02f824cbe3e6f9888c391f45e9398b530412571f0779a23574a54c46a0b) |
+| **`drawMysteryVaultCard(#1)`** | `0x46569a4488bdea6e31cd76c545c5c467e81f3ac455c487dfb55e42072a21c2d8` | [Tx ↗](https://sepolia.etherscan.io/tx/0x46569a4488bdea6e31cd76c545c5c467e81f3ac455c487dfb55e42072a21c2d8) |
+
 ---
 
 ## 3. Contract API & FHE Operation Map

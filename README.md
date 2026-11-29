@@ -1,12 +1,15 @@
 # DodMono X — Confidential 3D Multiplayer Monopoly on Zama FHEVM
 
 > **Zama Developer Program — Mainnet Season 5: Confidential Gaming**  
-> **Network:** Ethereum Sepolia (`Chain ID 11155111`) • **Protocol:** Zama FHEVM (`@fhevm/solidity` + `ERC-7984`) • **Tests:** `106 / 106` Passing (`13` FHEVM Hardhat + `6` FHE SDK + `64` Shared Engine + `23` Multiplayer Server)
+> **Network:** Ethereum Sepolia (`Chain ID 11155111`) • **Protocol:** Zama FHEVM (`@fhevm/solidity` + `ERC-7984`) • **Tests:** `108 / 108` Passing (`14` FHEVM Hardhat + `7` FHE SDK + `64` Shared Engine + `23` Multiplayer Server)
+
+> [!WARNING]
+> **Disclaimer:** This project is not audited, endorsed or operated by Zama. Use at your own risk.
 
 [![Zama FHEVM](https://img.shields.io/badge/Zama-FHEVM%20Sepolia-FFD208?style=for-the-badge&logoColor=black)](https://docs.zama.org/)
 [![ERC-7984](https://img.shields.io/badge/Token-ERC--7984%20cDOD-2DD4BF?style=for-the-badge)](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts)
 [![Solidity 0.8.27](https://img.shields.io/badge/Solidity-0.8.27%20Cancun-A78BFA?style=for-the-badge)](./contracts)
-[![Tests Passing](https://img.shields.io/badge/Tests-106%20%2F%20106%20Passing-34D399?style=for-the-badge)](#run-all-automated-tests)
+[![Tests Passing](https://img.shields.io/badge/Tests-108%20%2F%20108%20Passing-34D399?style=for-the-badge)](#3-run-all-automated-tests-108--108-passing)
 
 **DodMono X** transforms classic 3D multiplayer Monopoly into a **zero-leak psychological strategy game that literally could not exist on a transparent public blockchain**. Powered by **Fully Homomorphic Encryption (Zama FHEVM)** and **OpenZeppelin ERC-7984 (`cDOD`)**, players compete with hidden bankrolls, zero-leak Sealed-Bid Vickrey property auctions, verifiably fair on-chain encrypted dice, Fog-of-War hidden board traps, and private Mystery Vault cards — all playable in **1 click with zero wallet friction**, or live on **Ethereum Sepolia** via MetaMask/Rabby.
 
@@ -20,7 +23,8 @@
 | **Property Auctions** | Open bids enable last-second sniping; commit-reveal exposes losing bids or stalls | **Zero-Leak Sealed-Bid Vickrey (2nd-Price) Auctions** — homomorphic Top-2 solver + anti-revert-oracle bluff clamping; **losing bids & winner's max bid stay encrypted forever** | `externalEuint64`, `FHE.fromExternal`, `FHE.le`, `FHE.gt`, `FHE.select`, `FHE.allowTransient`, `FHE.makePubliclyDecryptable`, `FHE.checkSignatures` |
 | **Dice Rolls** | Host/validator sees seed or block hash before rolling | **On-Chain Threshold Encrypted Dice** generated via `FHE.randEuint8()`, revealed only with KMS cryptographic signature proof | `FHE.randEuint8`, `FHE.rem`, `FHE.makePubliclyDecryptable`, `FHE.checkSignatures` |
 | **Board Traps (Fog-of-War)** | Impossible — contract storage exposes trapped tile coordinate immediately | **Hidden `euint8` Shadow Traps** — landing triggers a 1-bit `FHE.eq` probe + oblivious encrypted `cDOD` bounty transfer; **misses never expose the trapped tile** | `externalEuint8`, `FHE.eq`, `FHE.and`, `FHE.not`, `FHE.select`, `ERC7984._transfer` |
-| **Mystery Cards & Secret Missions** | Every Chance card and goal is public state | **Private `euint8` Hands & Secret Victory Objectives** — ACL restricted strictly to the owner until strategically revealed & KMS-verified | `FHE.randEuint8`, `FHE.allow(handle, owner)`, `FHE.checkSignatures` |
+| **Mystery Cards & Secret Missions** | Every Chance card and goal is public state | **Hands That Stay Hidden Until Played** — Private `euint8` cards & victory missions ACL-restricted strictly to owner until revealed & KMS-verified | `FHE.randEuint8`, `FHE.allow(handle, owner)`, `FHE.checkSignatures` |
+| **Mystery Box Pulls** | Either odds are hidden off-chain OR prize results leak publicly in token transfer logs | **Provable Odds, Private Results** — Publicly auditable `5% / 15% / 30% / 50%` bytecode odds (`+5,000 / +2,500 / +1,200 / +500 cDOD`) evaluated in `FHE.lt`/`FHE.select` with oblivious ERC-7984 encrypted mint; **only the opener can decrypt their pull** | `FHE.randEuint8`, `FHE.rem(..., 100)`, `FHE.lt`, `FHE.select`, `ERC7984._mint` |
 
 ---
 
@@ -139,15 +143,15 @@ npm run dev
 ```
 Open `http://localhost:5173` — click **Quick Play — Zama FHE Mode** for instant 3D gameplay, or open **FHE Lab** in the top bar to test Sealed-Bid Vickrey Auctions, ACL Attack Defenses, Shadow Traps, and Sepolia Wallet connectivity.
 
-### 3. Run All Automated Tests (`106 / 106` Passing)
+### 3. Run All Automated Tests (`108 / 108` Passing)
 ```bash
 npm run test:all
 ```
 This runs:
-- `@dodmono/fhe` (`6` tests) — ACL isolation, Vickrey math, bluff clamping, Shadow Trap secrecy, ABI codecs
+- `@dodmono/fhe` (`7` tests) — ACL isolation, Vickrey math, bluff clamping, Shadow Trap secrecy, provable Mystery Box odds, ABI codecs
 - `@doodle-dash/shared` (`64` tests) — 40-tile Monopoly economy, `zama_vault` preset, `cipher_auction` & `acl_keymaster` validators
 - `@doodle-dash/server` (`23` tests) — Socket.IO rooms, P2P MQTT relay, leave stability, full 4-player E2E match
-- `@dodmono/contracts` (`13` Zama FHEVM Hardhat tests) — ERC-7984 `cDOD`, `FHE.randEuint8` dice + KMS proof forgery rejection, Zero-Leak Vickrey auctions + `$50K` bluff clamping, Fog-of-War traps, Mystery Vault cards, Secret Missions & Zama HCU verification
+- `@dodmono/contracts` (`14` Zama FHEVM Hardhat tests) — ERC-7984 `cDOD`, `FHE.randEuint8` dice + KMS proof forgery rejection, Zero-Leak Vickrey auctions + `$50K` bluff clamping, Fog-of-War traps, Mystery Vault cards, provable-odds private Mystery Box pulls, Secret Missions & Zama HCU verification
 
 ### 4. Deploy Smart Contracts to Ethereum Sepolia
 ```bash
@@ -171,6 +175,8 @@ npm run contracts:deploy:sepolia
 
 ---
 
-## License
+## License & Disclaimer
 
 Smart contracts under `contracts/` use **`BSD-3-Clause-Clear`** (matching Zama `@fhevm/solidity` ecosystem standards). Application workspaces are open-source for Zama Developer Program Season 5 review.
+
+> **Disclaimer:** This project is not audited, endorsed or operated by Zama. Use at your own risk.

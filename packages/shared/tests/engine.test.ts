@@ -1250,4 +1250,93 @@ describe('Monopoly extensions & bugfixes', () => {
     // Tile 4 completes 2-tile group g1 ([2, 4])
     expect(decideBotBuyProperty(state, bot, 4, new SeededRng(42))).toBe(true);
   });
+
+  it('supports zama_vault preset with +$3K cDOD grant, 100 turns, and Zama market waves', () => {
+    const state = startGame(
+      createInitialGameState({
+        matchSeed: 7777,
+        board: BOARD_LAYOUT,
+        players: makeTestPlayers(2),
+        rulePreset: 'zama_vault',
+      }),
+    ).state;
+
+    expect(state.rulePreset).toBe('zama_vault');
+    expect(state.turnLimit).toBe(100);
+    expect(state.players[0].money).toBe(START_MONEY + 3000);
+    expect(state.players[0].items.length).toBe(1);
+    expect(getPlayerShopCost('kucing', 'zama_vault')).toBe(3000);
+
+    // Zama market modifiers mirror economic multipliers
+    const houseDiscount = getEffectiveHouseCost(
+      { ...state, marketEvent: { id: 'vickrey_surge', turnsRemaining: 3 } },
+      1000,
+    );
+    expect(houseDiscount).toBe(700);
+  });
+
+  it('validates cipher_auction (Vickrey bluff clamp) and acl_keymaster challenges accurately', () => {
+    const rng = new SeededRng(2026);
+    const aucSpec = ARCHETYPE_REGISTRY.cipher_auction;
+    const aucParams = aucSpec.buildParams(rng, 2, 7);
+    const budget = Number(aucParams.playerBudget);
+    const rival = Number(aucParams.hiddenRivalBid);
+
+    // Over-budget bluff silently clamped to 0 -> fails with anti-revert-oracle feedback
+    const bluffVerdict = aucSpec.validate(
+      aucParams,
+      {
+        playerId: 'p1',
+        claimedSuccess: true,
+        score: 100,
+        inputLog: { startedAt: 0, completedAt: 1500, reactionMs: 1500, extra: { chosenBid: budget + 500 } },
+      },
+      2026,
+    );
+    expect(bluffVerdict.success).toBe(false);
+    expect(bluffVerdict.reason).toContain('FHE.select');
+
+    // Valid winning Vickrey bid succeeds
+    const winVerdict = aucSpec.validate(
+      aucParams,
+      {
+        playerId: 'p1',
+        claimedSuccess: true,
+        score: 100,
+        inputLog: { startedAt: 0, completedAt: 1500, reactionMs: 1500, extra: { chosenBid: rival + 200 } },
+      },
+      2026,
+    );
+    expect(winVerdict.success).toBe(true);
+    expect(winVerdict.score).toBeGreaterThanOrEqual(95);
+
+    // ACL Keymaster validates exact Zama FHEVM rule answers
+    const aclSpec = ARCHETYPE_REGISTRY.acl_keymaster;
+    const aclParams = aclSpec.buildParams(new SeededRng(99), 2, 9);
+    const correctIdx = Number(aclParams.correctAnswer);
+    expect(
+      aclSpec.validate(
+        aclParams,
+        {
+          playerId: 'p1',
+          claimedSuccess: true,
+          score: 100,
+          inputLog: { startedAt: 0, completedAt: 1800, reactionMs: 1800, answerIndex: correctIdx },
+        },
+        99,
+      ).success,
+    ).toBe(true);
+    expect(
+      aclSpec.validate(
+        aclParams,
+        {
+          playerId: 'p1',
+          claimedSuccess: false,
+          score: 0,
+          inputLog: { startedAt: 0, completedAt: 1800, reactionMs: 1800, answerIndex: (correctIdx + 1) % 4 },
+        },
+        99,
+      ).success,
+    ).toBe(false);
+  });
 });

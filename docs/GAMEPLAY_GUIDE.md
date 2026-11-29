@@ -8,13 +8,13 @@ Welcome to **DodMono X** — a vibrant 3D multiplayer Monopoly experience reimag
 
 ![DodMono X Main Menu](./screenshots/01-zama-vault-menu.png)
 
-1. Open the app and click **`Quick Play — Zama FHE Mode (vs 3 Bots)`** to jump straight into a 4-player confidential match — zero wallet popup, zero gas friction!
-2. Drag anywhere on the 3D tabletop to orbit the **Zama Cipher Vault** diorama, scroll to zoom, or click **`Zama Vault / Classic`** in the top bar anytime to switch between the dark Obsidian + Zama Gold board and the warm Classic Doodle Sketchbook board.
+1. Open the app and click **`Quick Play — Confidential FHE Mode (vs 3 Bots)`** to jump straight into a 4-player confidential match — zero wallet popup, zero gas friction!
+2. Drag anywhere on the 3D tabletop to orbit the **Cipher Vault** diorama, scroll to zoom, or click **`Cipher Vault / Classic`** in the top bar anytime to switch between the dark Obsidian + Gold board and the warm Classic Doodle Sketchbook board.
 3. Click **`Play Online (2-6)`** to create or join a 4-letter room code with friends (via Socket.IO or serverless P2P MQTT relay) or **`Local Pass & Play`** for couch multiplayer.
 
 ---
 
-## 2. The 5 Confidential Mechanics (Zama Cipher Vault Mode)
+## 2. The 6 Confidential Mechanics (Cipher Vault Mode)
 
 ### 1. Masked ERC-7984 Bankrolls (`cDOD`)
 ![Active Gameplay with Masked Rival Bankrolls](./screenshots/04-gameplay-encrypted-hud-proofs.png)
@@ -50,9 +50,9 @@ Welcome to **DodMono X** — a vibrant 3D multiplayer Monopoly experience reimag
 
 ---
 
-## 3. 40-Tile Zama Cipher Vault Board Districts
+## 3. 40-Tile Cipher Vault Board Districts
 
-| Color Group | Zama Cipher Vault District | Classic World Equivalent | Properties |
+| Color Group | Cipher Vault District | Classic World Equivalent | Properties |
 |---|---|---|---|
 | **Group 1** | Lattice Genesis | Bali & Lombok | `#2 Cipher Alley`, `#4 Lattice Lane` |
 | **Group 2** | Cipher Edge | Southeast Asia | `#8 Nonce Terrace`, `#10 Ciphertext Strip` |
@@ -61,7 +61,7 @@ Welcome to **DodMono X** — a vibrant 3D multiplayer Monopoly experience reimag
 | **Group 5** | KMS Enclave | Southern Europe | `#22 KMS Quorum`, `#24 Proof Boulevard` |
 | **Group 6** | Coprocessor Core | Northern Europe | `#26 Bootstrap Ave`, `#28 Blind Select Row`, `#30 Encrypted Loop` |
 | **Group 7** | ERC-7984 Treasury | Americas | `#32 cDOD Mint Spire`, `#33 cUSDT Reserve` |
-| **Group 8** | Zama Mainnet Heights | Global Elite | `#38 Zama Citadel`, `#40 Mainnet Heights` |
+| **Group 8** | Cipher Mainnet Heights | Global Elite | `#38 Cipher Citadel`, `#40 Mainnet Heights` |
 | **Relayers (4)** | Relayer Network | 4 Train Stations | `#6 Sepolia Relayer`, `#16 Gateway 10901`, `#25 Sepolia Node`, `#35 FHEVM Express` |
 | **Utilities (2)** | Coprocessor Plants | Electric & Water | `#13 Coprocessor Grid`, `#29 KMS Oracle Plant` |
 

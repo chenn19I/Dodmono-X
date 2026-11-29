@@ -38,6 +38,7 @@ Both contracts inherit **`ZamaEthereumConfig`** from `@fhevm/solidity/config/Zam
 | `faucetMint()` | Public (5 min cooldown) | `FHE.asEuint64(15000)`, `ERC7984._mint` | Mints `15,000` encrypted `cDOD` to caller for Sepolia testing. |
 | `setArena(address newArena)` | `onlyOwner` | — | Binds `DodMonoConfidentialArena` as authorized match controller. |
 | `mintMatchBankroll(address player, uint64 amount)` | `onlyArena` | `ERC7984._mint`, `FHE.allowTransient` | Mints starting bankroll, START salary (`+2,000`), card rewards, and mission bonuses (`+3,000`). |
+| `mintEncryptedReward(address player, euint64 encryptedAmount)` | `onlyArena` | `FHE.isAllowed`, `ERC7984._mint`, `FHE.allowTransient` | Obliviously mints an already-encrypted reward (e.g., private Mystery Box prize) directly into `player`'s ERC-7984 balance without revealing the payout. |
 | `clampAffordableBid(address bidder, euint64 encryptedBid, uint64 reservePrice)` | `onlyArena` | `FHE.isAllowed`, `FHE.le`, `FHE.ge`, `FHE.and`, `FHE.select`, `FHE.allowTransient` | **Anti-revert-oracle gate**: returns `encryptedBid` if `bid <= balance && bid >= reservePrice`, else `enc(0)`. Arena never gains permanent ACL to user balance. |
 | `arenaSettleEncrypted(address from, address to, euint64 encryptedAmount)` | `onlyArena` + ERC-7984 `isOperator` | `FHE.isAllowed`, `ERC7984._transfer`, `FHE.allowTransient` | Oblivious encrypted player-to-player transfer (e.g., Shadow Trap bounty). |
 | `arenaBurnClearAmount(address from, uint64 clearAmount)` | `onlyArena` + ERC-7984 `isOperator` | `FHE.asEuint64`, `ERC7984._burn` | Debits KMS-verified Vickrey clearing price to the Monopoly Bank. |
@@ -51,6 +52,7 @@ Both contracts inherit **`ZamaEthereumConfig`** from `@fhevm/solidity/config/Zam
 | **Sealed-Bid Vickrey Auctions** | `openSealedAuction`, `submitSealedBid`, `finalizeSealedAuction`, `settleSealedAuction` | `FHE.fromExternal`, `FHE.allowTransient`, `FHE.gt`, `FHE.and`, `FHE.or`, `FHE.not`, `FHE.select`, `FHE.makePubliclyDecryptable`, `FHE.checkSignatures` |
 | **Fog-of-War Shadow Traps** | `armEncryptedTrap`, `probeEncryptedTrap`, `settleTrapProbe` | `FHE.fromExternal`, `FHE.ge`, `FHE.le`, `FHE.lt`, `FHE.gt`, `FHE.eq`, `FHE.and`, `FHE.not`, `FHE.select`, `FHE.makePubliclyDecryptable`, `FHE.checkSignatures` |
 | **Private Mystery Vault Cards** | `drawMysteryVaultCard`, `requestMysteryCardReveal`, `claimMysteryVaultCard` | `FHE.randEuint8()`, `FHE.rem(..., 8)`, `FHE.allow(card, msg.sender)`, `FHE.makePubliclyDecryptable`, `FHE.checkSignatures` |
+| **Provable-Odds Private Mystery Box** | `openConfidentialMysteryBox`, `getMysteryBoxHandles` | `FHE.randEuint8()`, `FHE.rem(..., 100)`, `FHE.lt`, `FHE.and`, `FHE.not`, `FHE.select`, `FHE.allow(tier/payout, msg.sender)`, `FHE.allowTransient` -> `mintEncryptedReward` |
 
 ---
 
@@ -75,7 +77,7 @@ flowchart LR
 
 ---
 
-## 5. Automated Hardhat FHEVM Test Suite (`13 / 13` Passing)
+## 5. Automated Hardhat FHEVM Test Suite (`14 / 14` Passing)
 
 Run the full FHEVM test suite locally (powered by `@fhevm/hardhat-plugin` mock coprocessor):
 
@@ -87,7 +89,7 @@ npm run contracts:test
 | Test Suite | Verified Invariant |
 |---|---|
 | `ConfidentialDodToken.test.ts` (5 tests) | ERC-7984 metadata (`cDOD`, `0` decimals); `faucetMint` `15,000` cDOD + owner `userDecrypt` + rival `ACL_DENIED`; cooldown enforcement; encrypted `confidentialTransfer` via `createEncryptedInput`; `onlyOwner` / `onlyArena` access control. |
-| `DodMonoConfidentialArena.test.ts` (8 tests) | Match setup with ERC-7984 bankrolls & owner-only Secret Missions; `FHE.randEuint8` dice + KMS `checkSignatures` + forged proof revert; 3-player Sealed-Bid Vickrey auction (`$5,000` vs `$3,200` vs `$50,000` bluff clamp -> Alice wins at `$3,200`, losing/max bids permanently private); Fog-of-War trap miss secrecy + hit oblivious `$1,200` transfer; Private Mystery Vault cards + mission reveal; single-bidder Vickrey clears at `reservePrice`; all-bluff zero-winner auction + `fhevm.computeTransactionHCU()` budget verification; anti-replay & self-probe guards. |
+| `DodMonoConfidentialArena.test.ts` (9 tests) | Match setup with ERC-7984 bankrolls & owner-only Secret Missions; `FHE.randEuint8` dice + KMS `checkSignatures` + forged proof revert; 3-player Sealed-Bid Vickrey auction (`$5,000` vs `$3,200` vs `$50,000` bluff clamp -> Alice wins at `$3,200`, losing/max bids permanently private); Fog-of-War trap miss secrecy + hit oblivious `$1,200` transfer; Private Mystery Vault cards + mission reveal; single-bidder Vickrey clears at `reservePrice`; all-bluff zero-winner auction + `fhevm.computeTransactionHCU()` budget verification; anti-replay & self-probe guards; **Provable 5%/15%/30%/50% Mystery Box odds with strictly private ERC-7984 payout (rival ACL denied & publicDecrypt blocked)**. |
 
 ---
 

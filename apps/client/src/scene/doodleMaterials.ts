@@ -664,7 +664,7 @@ export function createZamaVaultTableTexture(): THREE.CanvasTexture {
 
   ctx.fillStyle = '#2DD4BF';
   ctx.font = '700 28px "Consolas", "Courier New", monospace';
-  ctx.fillText('ZAMA FHEVM  •  CONFIDENTIAL GAMING  •  ERC-7984', 0, 60);
+  ctx.fillText('FHEVM  •  CONFIDENTIAL GAMING  •  ERC-7984', 0, 60);
   ctx.restore();
 
   const tex = new THREE.CanvasTexture(canvas);

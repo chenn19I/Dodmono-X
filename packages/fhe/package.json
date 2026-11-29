@@ -1,0 +1,17 @@
+{
+  "name": "@dodmono/fhe",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Typed Zama FHEVM client SDK, Ethereum Sepolia EIP-1193 bridge, and deterministic local FHE Coprocessor simulator for DodMono X",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.9"
+  }
+}

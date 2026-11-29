@@ -1,4 +1,5 @@
 import './styles/doodle.css';
+import './styles/zama.css';
 import { DoodleSoundEngine } from './audio/soundEngine.js';
 import { DoodleSceneManager } from './scene/sceneManager.js';
 import { DoodleAppShell } from './ui/appShell.js';

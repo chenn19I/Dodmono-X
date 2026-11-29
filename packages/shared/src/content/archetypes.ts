@@ -1719,7 +1719,7 @@ export const ARCHETYPE_REGISTRY: Record<ChallengeArchetype, ArchetypeSpec> = {
     allowedModes: ['solo'],
     buildParams: (rng, difficulty) => {
       const properties = [
-        { name: 'Zama Citadel', reserve: 1800, baseRival: 2400 },
+        { name: 'Cipher Citadel', reserve: 1800, baseRival: 2400 },
         { name: 'ERC-7984 Vault Spire', reserve: 1600, baseRival: 2100 },
         { name: 'KMS Quorum Tower', reserve: 1400, baseRival: 1900 },
         { name: 'Coprocessor Core', reserve: 2000, baseRival: 2700 },

@@ -171,6 +171,20 @@ export interface EncryptedMissionRecord {
   kmsProofHash?: string;
 }
 
+export type MysteryBoxTierId = 0 | 1 | 2 | 3;
+
+export interface ConfidentialMysteryBoxPull {
+  boxId: number;
+  ownerId: string;
+  ownerName: string;
+  tierHandle: string;
+  payoutHandle: string;
+  aclOnlyOwner: true;
+  decryptedTier?: MysteryBoxTierId;
+  decryptedPayout?: number;
+  openedAt: number;
+}
+
 export interface ConfidentialBalanceView {
   playerId: string;
   playerName: string;

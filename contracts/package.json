@@ -9,6 +9,7 @@
     "test": "hardhat test",
     "clean": "hardhat clean",
     "deploy:sepolia": "hardhat run deploy/deploySepolia.ts --network sepolia",
+    "verify:sepolia": "hardhat run scripts/verifySepoliaRound.ts --network sepolia",
     "deploy:local": "hardhat run deploy/deploySepolia.ts --network hardhat"
   },
   "dependencies": {

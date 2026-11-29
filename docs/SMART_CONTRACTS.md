@@ -77,7 +77,7 @@ flowchart LR
 
 ---
 
-## 5. Automated Hardhat FHEVM Test Suite (`14 / 14` Passing)
+## 5. Automated Hardhat FHEVM Test Suite (`15 / 15` Passing)
 
 Run the full FHEVM test suite locally (powered by `@fhevm/hardhat-plugin` mock coprocessor):
 
@@ -89,21 +89,22 @@ npm run contracts:test
 | Test Suite | Verified Invariant |
 |---|---|
 | `ConfidentialDodToken.test.ts` (5 tests) | ERC-7984 metadata (`cDOD`, `0` decimals); `faucetMint` `15,000` cDOD + owner `userDecrypt` + rival `ACL_DENIED`; cooldown enforcement; encrypted `confidentialTransfer` via `createEncryptedInput`; `onlyOwner` / `onlyArena` access control. |
-| `DodMonoConfidentialArena.test.ts` (9 tests) | Match setup with ERC-7984 bankrolls & owner-only Secret Missions; `FHE.randEuint8` dice + KMS `checkSignatures` + forged proof revert; 3-player Sealed-Bid Vickrey auction (`$5,000` vs `$3,200` vs `$50,000` bluff clamp -> Alice wins at `$3,200`, losing/max bids permanently private); Fog-of-War trap miss secrecy + hit oblivious `$1,200` transfer; Private Mystery Vault cards + mission reveal; single-bidder Vickrey clears at `reservePrice`; all-bluff zero-winner auction + `fhevm.computeTransactionHCU()` budget verification; anti-replay & self-probe guards; **Provable 5%/15%/30%/50% Mystery Box odds with strictly private ERC-7984 payout (rival ACL denied & publicDecrypt blocked)**. |
+| `DodMonoConfidentialArena.test.ts` (10 tests) | Match setup with ERC-7984 bankrolls & owner-only Secret Missions; `FHE.randEuint8` dice + KMS `checkSignatures` + forged proof revert; 3-player Sealed-Bid Vickrey auction (`$5,000` vs `$3,200` vs `$50,000` bluff clamp -> Alice wins at `$3,200`, losing/max bids permanently private); Fog-of-War trap miss secrecy + hit oblivious `$1,200` transfer; Private Mystery Vault cards + mission reveal; single-bidder Vickrey clears at `reservePrice`; all-bluff zero-winner auction + `fhevm.computeTransactionHCU()` budget verification; anti-replay & self-probe guards; Provable 5%/15%/30%/50% Mystery Box odds with strictly private ERC-7984 payout (rival ACL denied & publicDecrypt blocked); **complete 1-wallet solo Sepolia round via `startSoloMatch()`**. |
 
 ---
 
-## 6. Deploying to Ethereum Sepolia Testnet
+## 6. Deploying & Verifying End-to-End on Ethereum Sepolia Testnet
 
-1. Obtain free Sepolia ETH from a testnet faucet (e.g., Alchemy / Google Cloud Web3 / PoW Faucet).
+1. Obtain free Sepolia ETH from a testnet faucet (e.g., Google Cloud Web3 / Alchemy / Chainlink Sepolia Faucet).
 2. Configure `.env` at the repository root:
    ```env
    SEPOLIA_RPC_URL=https://ethereum-sepolia-rpc.publicnode.com
    DEPLOYER_PRIVATE_KEY=0xYOUR_SEPOLIA_TESTNET_PRIVATE_KEY
    ```
-3. Run the automated deployment script:
+3. Run the automated deployment & live round verification scripts:
    ```bash
    npm run contracts:deploy:sepolia
+   npm run contracts:verify:sepolia
    ```
 4. What `deploySepolia.ts` does automatically:
    - Deploys `ConfidentialDodToken` (ERC-7984)

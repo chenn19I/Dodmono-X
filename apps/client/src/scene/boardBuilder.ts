@@ -10,13 +10,14 @@ import {
   PROPERTY_GROUPS,
   START_TILE,
   TILES,
+  ZAMA_VAULT_TILE_LABELS,
   formatMoneyShort,
   getPropertyAt,
   getTaxAt,
   getTileGridCoord,
   type Tile,
 } from '@doodle-dash/shared';
-import { DOODLE_PALETTE } from './palette.js';
+import { DOODLE_PALETTE, ZAMA_PALETTE, type BoardThemeId } from './palette.js';
 import {
   addOutlineMesh,
   applyVertexWobble,
@@ -24,6 +25,9 @@ import {
   createDeskSurfaceTexture,
   createDoodleToonMaterial,
   createPaperTableTexture,
+  createZamaCardDeckTopTexture,
+  createZamaDeskSurfaceTexture,
+  createZamaVaultTableTexture,
   type DoodleOutlineController,
 } from './doodleMaterials.js';
 
@@ -42,6 +46,8 @@ export interface BoardVisuals {
   pickTileAtRay: (raycaster: THREE.Raycaster) => number | null;
   setPreviewTiles: (previews: TilePreviewMarker[]) => void;
   setColorblindMode: (enabled: boolean) => void;
+  setTheme: (theme: BoardThemeId) => void;
+  pulseCipherCore: (colorHex?: string) => void;
   updateIdle: (elapsedSec: number, reducedMotion: boolean) => void;
   getTileWorldTop: (tileId: number) => THREE.Vector3;
 }
@@ -160,6 +166,10 @@ function archetypeBadgeSymbol(tile: Tile): string {
       return '=+';
     case 'arrow_blitz':
       return '↕';
+    case 'cipher_auction':
+      return '◈';
+    case 'acl_keymaster':
+      return '⚿';
     default:
       return '•';
   }
@@ -778,16 +788,352 @@ function createTileAtlasTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+/**
+ * Generates high-contrast Obsidian + Zama Gold 40-tile atlas for the Zama Cipher Vault board theme.
+ */
+function createZamaTileAtlasTexture(): THREE.CanvasTexture {
+  const size = 2048;
+  const cell = size / 11;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.clearRect(0, 0, size, size);
+
+  const CARD_W = 200;
+  const CARD_H = 200;
+  const SAFE_W = 164;
+
+  for (let i = 0; i < 40; i++) {
+    const tile = TILES[i];
+    const col = i % 11;
+    const row = Math.floor(i / 11);
+    const x0 = col * cell;
+    const y0 = row * cell;
+    const label = ZAMA_VAULT_TILE_LABELS[tile.id];
+
+    ctx.save();
+    ctx.translate(x0, y0);
+    ctx.scale(cell / CARD_W, cell / CARD_H);
+
+    // Obsidian card body with crisp gold/slate rim
+    const isCorner =
+      tile.kind === 'start' ||
+      tile.kind === 'jail' ||
+      tile.kind === 'free_parking' ||
+      tile.kind === 'goto_jail';
+    const cardBg =
+      tile.kind === 'start'
+        ? '#102920'
+        : tile.kind === 'jail'
+          ? '#2A1815'
+          : tile.kind === 'free_parking'
+            ? '#2A220F'
+            : tile.kind === 'goto_jail'
+              ? '#31131E'
+              : tile.kind === 'challenge'
+                ? '#1F1638'
+                : '#141B2D';
+
+    ctx.fillStyle = cardBg;
+    ctx.strokeStyle = isCorner ? ZAMA_PALETTE.zamaGold : 'rgba(255, 210, 8, 0.45)';
+    ctx.lineWidth = isCorner ? 7 : 4.5;
+    ctx.beginPath();
+    ctx.roundRect(7, 7, CARD_W - 14, CARD_H - 14, 16);
+    ctx.fill();
+    ctx.stroke();
+
+    const prop = getPropertyAt(tile.id);
+
+    if (tile.kind === 'street' && prop) {
+      const groupHex = prop.groupId ? PROPERTY_GROUPS[prop.groupId]?.hex ?? ZAMA_PALETTE.zamaGold : ZAMA_PALETTE.zamaGold;
+      // Glowing color group header bar
+      ctx.fillStyle = groupHex;
+      ctx.beginPath();
+      ctx.roundRect(12, 12, CARD_W - 24, 38, [11, 11, 4, 4]);
+      ctx.fill();
+
+      // District cipher badge
+      ctx.fillStyle = '#090D16';
+      ctx.font = 'bold 18px "Consolas", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label?.badge ?? `T${tile.id}`, CARD_W / 2, 31);
+
+      // Zama district name
+      ctx.fillStyle = '#F8FAFC';
+      const lines = wrapCardTitle(label?.name ?? prop.name);
+      if (lines.length === 1) {
+        drawFittedText(ctx, lines[0], CARD_W / 2, 92, SAFE_W, 25, '"Trebuchet MS", sans-serif');
+      } else {
+        drawFittedText(ctx, lines[0], CARD_W / 2, 79, SAFE_W, 22, '"Trebuchet MS", sans-serif');
+        drawFittedText(ctx, lines[1], CARD_W / 2, 106, SAFE_W, 22, '"Trebuchet MS", sans-serif');
+      }
+
+      // Protocol sub-tag
+      ctx.fillStyle = 'rgba(45, 212, 191, 0.85)';
+      drawFittedText(ctx, label?.subtitle ?? 'FHEVM', CARD_W / 2, 134, SAFE_W, 14, '"Consolas", monospace');
+
+      // Price in cDOD
+      ctx.fillStyle = ZAMA_PALETTE.zamaGold;
+      drawFittedText(ctx, formatMoneyShort(prop.price), CARD_W / 2, CARD_H - 25, SAFE_W, 22, '"Consolas", monospace');
+    } else if (tile.kind === 'rail' && prop) {
+      ctx.fillStyle = 'rgba(45, 212, 191, 0.16)';
+      ctx.beginPath();
+      ctx.arc(CARD_W / 2, 54, 28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = ZAMA_PALETTE.cyan;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.fillStyle = ZAMA_PALETTE.cyan;
+      ctx.font = 'bold 20px "Consolas", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label?.badge ?? 'R', CARD_W / 2, 55);
+
+      ctx.fillStyle = '#F8FAFC';
+      drawFittedText(ctx, label?.name ?? prop.name, CARD_W / 2, 112, SAFE_W, 21, '"Trebuchet MS", sans-serif');
+      ctx.fillStyle = 'rgba(45, 212, 191, 0.8)';
+      drawFittedText(ctx, label?.subtitle ?? 'RELAYER', CARD_W / 2, 137, SAFE_W, 13, '"Consolas", monospace');
+      ctx.fillStyle = ZAMA_PALETTE.zamaGold;
+      drawFittedText(ctx, formatMoneyShort(prop.price), CARD_W / 2, CARD_H - 24, SAFE_W, 21, '"Consolas", monospace');
+    } else if (tile.kind === 'utility' && prop) {
+      ctx.fillStyle = 'rgba(255, 210, 8, 0.16)';
+      ctx.beginPath();
+      ctx.arc(CARD_W / 2, 54, 28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = ZAMA_PALETTE.zamaGold;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.fillStyle = ZAMA_PALETTE.zamaGold;
+      ctx.font = 'bold 24px "Consolas", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('⚡', CARD_W / 2, 55);
+
+      ctx.fillStyle = '#F8FAFC';
+      drawFittedText(ctx, label?.name ?? prop.name, CARD_W / 2, 112, SAFE_W, 20, '"Trebuchet MS", sans-serif');
+      ctx.fillStyle = ZAMA_PALETTE.zamaGold;
+      drawFittedText(ctx, formatMoneyShort(prop.price), CARD_W / 2, CARD_H - 24, SAFE_W, 21, '"Consolas", monospace');
+    } else if (tile.kind === 'start') {
+      ctx.fillStyle = ZAMA_PALETTE.mint;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      drawFittedText(ctx, 'GENESIS', CARD_W / 2, 62, SAFE_W, 34, '"Trebuchet MS", sans-serif');
+      ctx.fillStyle = ZAMA_PALETTE.zamaGold;
+      drawFittedText(ctx, '+$2K cDOD', CARD_W / 2, 108, SAFE_W, 24, '"Consolas", monospace');
+      ctx.fillStyle = 'rgba(248, 250, 252, 0.72)';
+      drawFittedText(ctx, 'ERC-7984 START', CARD_W / 2, 146, SAFE_W, 15, '"Consolas", monospace');
+    } else if (tile.kind === 'jail') {
+      ctx.fillStyle = '#FB923C';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      drawFittedText(ctx, 'KEY LOCK', CARD_W / 2, 70, SAFE_W, 30, '"Trebuchet MS", sans-serif');
+      ctx.fillStyle = 'rgba(248, 250, 252, 0.72)';
+      drawFittedText(ctx, 'AUDIT / VISIT', CARD_W / 2, 122, SAFE_W, 17, '"Consolas", monospace');
+    } else if (tile.kind === 'free_parking') {
+      ctx.fillStyle = ZAMA_PALETTE.zamaGold;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      drawFittedText(ctx, 'VAULT POT', CARD_W / 2, 68, SAFE_W, 28, '"Trebuchet MS", sans-serif');
+      ctx.fillStyle = ZAMA_PALETTE.cyan;
+      drawFittedText(ctx, 'TAX REBATE', CARD_W / 2, 122, SAFE_W, 18, '"Consolas", monospace');
+    } else if (tile.kind === 'goto_jail') {
+      ctx.fillStyle = ZAMA_PALETTE.coral;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      drawFittedText(ctx, 'ACL DENY', CARD_W / 2, 68, SAFE_W, 28, '"Trebuchet MS", sans-serif');
+      ctx.fillStyle = '#F8FAFC';
+      drawFittedText(ctx, 'TO KEY LOCK', CARD_W / 2, 122, SAFE_W, 17, '"Consolas", monospace');
+    } else if (tile.kind === 'chance' || tile.kind === 'chest') {
+      const isChance = tile.kind === 'chance';
+      const accent = isChance ? ZAMA_PALETTE.zamaGold : ZAMA_PALETTE.cyan;
+      ctx.fillStyle = isChance ? 'rgba(255, 210, 8, 0.16)' : 'rgba(45, 212, 191, 0.16)';
+      ctx.beginPath();
+      ctx.arc(CARD_W / 2, 58, 30, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.fillStyle = accent;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = 'bold 34px "Consolas", monospace';
+      ctx.fillText(isChance ? '?' : '◈', CARD_W / 2, 60);
+
+      ctx.fillStyle = '#F8FAFC';
+      drawFittedText(ctx, isChance ? 'CIPHER CHANCE' : 'MYSTERY VAULT', CARD_W / 2, 120, SAFE_W, 18, '"Trebuchet MS", sans-serif');
+      ctx.fillStyle = accent;
+      drawFittedText(ctx, isChance ? 'FHE.randEuint8' : 'euint8 PRIVATE', CARD_W / 2, 154, SAFE_W, 13, '"Consolas", monospace');
+    } else if (tile.kind === 'tax') {
+      const tax = getTaxAt(tile.id);
+      ctx.fillStyle = 'rgba(248, 113, 113, 0.18)';
+      ctx.beginPath();
+      ctx.arc(CARD_W / 2, 56, 28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = ZAMA_PALETTE.coral;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = 'bold 28px "Consolas", monospace';
+      ctx.fillText('HCU', CARD_W / 2, 57);
+      ctx.fillStyle = '#F8FAFC';
+      drawFittedText(ctx, label?.name ?? 'AUDIT TAX', CARD_W / 2, 114, SAFE_W, 19, '"Trebuchet MS", sans-serif');
+      ctx.fillStyle = ZAMA_PALETTE.coral;
+      drawFittedText(ctx, `-${formatMoneyShort(tax || 1000)}`, CARD_W / 2, CARD_H - 24, SAFE_W, 21, '"Consolas", monospace');
+    } else if (tile.kind === 'challenge') {
+      ctx.fillStyle = 'rgba(167, 139, 250, 0.2)';
+      ctx.beginPath();
+      ctx.arc(CARD_W / 2, 58, 30, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = ZAMA_PALETTE.violet;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.fillStyle = ZAMA_PALETTE.zamaGold;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = 'bold 24px "Consolas", monospace';
+      ctx.fillText(label?.badge ?? 'FHE', CARD_W / 2, 59);
+      ctx.fillStyle = '#F8FAFC';
+      drawFittedText(ctx, label?.name ?? 'FHE ARENA', CARD_W / 2, 118, SAFE_W, 19, '"Trebuchet MS", sans-serif');
+      ctx.fillStyle = ZAMA_PALETTE.violet;
+      drawFittedText(ctx, label?.subtitle ?? 'CHALLENGE', CARD_W / 2, 152, SAFE_W, 14, '"Consolas", monospace');
+    }
+
+    ctx.restore();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = 8;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Builds the 3D Spinning Zama FHE Cipher Core centerpiece hovering above the center of the board.
+ */
+function buildZamaCipherCore(): {
+  group: THREE.Group;
+  crystal: THREE.Mesh;
+  outerRing: THREE.Mesh;
+  innerRing: THREE.Mesh;
+  beaconLight: THREE.Mesh;
+  crystalMat: THREE.MeshStandardMaterial;
+  outerRingMat: THREE.MeshStandardMaterial;
+} {
+  const group = new THREE.Group();
+  group.position.set(0, 0.04, 0);
+
+  // Octagonal dark alloy vault pedestal
+  const base = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.45, 1.75, 0.22, 8),
+    new THREE.MeshStandardMaterial({ color: '#141B2D', roughness: 0.4, metalness: 0.65 }),
+  );
+  base.position.y = 0.11;
+  base.receiveShadow = true;
+  group.add(base);
+
+  const goldTrim = new THREE.Mesh(
+    new THREE.TorusGeometry(1.52, 0.055, 10, 32),
+    new THREE.MeshStandardMaterial({
+      color: ZAMA_PALETTE.zamaGold,
+      emissive: '#8A6B00',
+      emissiveIntensity: 0.55,
+      roughness: 0.25,
+      metalness: 0.85,
+    }),
+  );
+  goldTrim.rotation.x = Math.PI / 2;
+  goldTrim.position.y = 0.22;
+  group.add(goldTrim);
+
+  // Glowing pedestal energy disc
+  const beaconLight = new THREE.Mesh(
+    new THREE.CircleGeometry(1.15, 24),
+    new THREE.MeshBasicMaterial({
+      color: ZAMA_PALETTE.zamaGold,
+      transparent: true,
+      opacity: 0.28,
+      toneMapped: false,
+    }),
+  );
+  beaconLight.rotation.x = -Math.PI / 2;
+  beaconLight.position.y = 0.235;
+  group.add(beaconLight);
+
+  // Floating Golden FHE Octahedron Crystal
+  const crystalMat = new THREE.MeshStandardMaterial({
+    color: ZAMA_PALETTE.zamaGold,
+    emissive: ZAMA_PALETTE.zamaGold,
+    emissiveIntensity: 0.45,
+    roughness: 0.18,
+    metalness: 0.82,
+    flatShading: true,
+  });
+  const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.76, 0), crystalMat);
+  crystal.position.y = 1.55;
+  crystal.castShadow = true;
+  group.add(crystal);
+
+  // Counter-rotating Homomorphic Lattice Rings
+  const outerRingMat = new THREE.MeshStandardMaterial({
+    color: ZAMA_PALETTE.cyan,
+    emissive: ZAMA_PALETTE.cyan,
+    emissiveIntensity: 0.65,
+    roughness: 0.2,
+    metalness: 0.75,
+  });
+  const outerRing = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.048, 10, 40), outerRingMat);
+  outerRing.position.y = 1.55;
+  group.add(outerRing);
+
+  const innerRing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.96, 0.04, 10, 36),
+    new THREE.MeshStandardMaterial({
+      color: ZAMA_PALETTE.zamaGold,
+      emissive: ZAMA_PALETTE.zamaGold,
+      emissiveIntensity: 0.55,
+      roughness: 0.2,
+      metalness: 0.85,
+    }),
+  );
+  innerRing.position.y = 1.55;
+  innerRing.rotation.x = Math.PI / 3;
+  group.add(innerRing);
+
+  return { group, crystal, outerRing, innerRing, beaconLight, crystalMat, outerRingMat };
+}
+
 function buildZoneProps(outlineCtrl: DoodleOutlineController): {
   group: THREE.Group;
   clouds: THREE.Object3D[];
+  chestTopMat: THREE.MeshStandardMaterial;
+  chanceTopMat: THREE.MeshStandardMaterial;
+  classicPropsGroup: THREE.Group;
 } {
   const group = new THREE.Group();
+  const classicPropsGroup = new THREE.Group();
   const clouds: THREE.Object3D[] = [];
   const outlineMat = outlineCtrl.material;
 
-  // 1. Two layered 3D card decks inside golden trim trays (Chance & Community Chest)
+  // 1. Two layered 3D card decks inside golden trim trays (Chance & Community Chest / Mystery Vault)
   const goldTrayMat = createDoodleToonMaterial({ color: '#E8C36A' });
+  const chestTopMat = new THREE.MeshStandardMaterial({
+    map: createCardDeckTopTexture('chest'),
+    roughness: 0.58,
+    metalness: 0.05,
+  });
+  const chanceTopMat = new THREE.MeshStandardMaterial({
+    map: createCardDeckTopTexture('chance'),
+    roughness: 0.58,
+    metalness: 0.05,
+  });
   const buildCardStack = (cx: number, cz: number, deck: 'chest' | 'chance') => {
     const stack = new THREE.Group();
     // Recessed brass card tray base
@@ -813,11 +1159,7 @@ function buildZoneProps(outlineCtrl: DoodleOutlineController): {
 
     const topCap = new THREE.Mesh(
       new THREE.PlaneGeometry(3.12, 1.98),
-      new THREE.MeshStandardMaterial({
-        map: createCardDeckTopTexture(deck),
-        roughness: 0.58,
-        metalness: 0.05,
-      }),
+      deck === 'chest' ? chestTopMat : chanceTopMat,
     );
     topCap.rotation.x = -Math.PI / 2;
     topCap.position.y = 0.386;
@@ -1067,19 +1409,32 @@ function buildZoneProps(outlineCtrl: DoodleOutlineController): {
   eraserGroup.add(erPink, erBlue);
   eraserGroup.position.set(-16.2, -0.39, 9.4);
   eraserGroup.rotation.y = -0.38;
-  group.add(eraserGroup);
+  classicPropsGroup.add(pencil, mug, potGroup, bankGroup, eraserGroup);
+  group.add(classicPropsGroup);
 
-  return { group, clouds };
+  return { group, clouds, chestTopMat, chanceTopMat, classicPropsGroup };
 }
 
-export function buildBoardVisuals(outlineCtrl: DoodleOutlineController): BoardVisuals {
+export function buildBoardVisuals(
+  outlineCtrl: DoodleOutlineController,
+  initialTheme: BoardThemeId = 'zama',
+): BoardVisuals {
   const group = new THREE.Group();
 
-  // 1a. Realistic satin oak/walnut tabletop desk surface
+  const classicDeskTex = createDeskSurfaceTexture();
+  const zamaDeskTex = createZamaDeskSurfaceTexture();
+  const classicTableTex = createPaperTableTexture();
+  const zamaTableTex = createZamaVaultTableTexture();
+  const classicChestTex = createCardDeckTopTexture('chest');
+  const classicChanceTex = createCardDeckTopTexture('chance');
+  const zamaChestTex = createZamaCardDeckTopTexture('chest');
+  const zamaChanceTex = createZamaCardDeckTopTexture('chance');
+
+  // 1a. Tabletop desk surface (switches between Oak Wood and Zama Obsidian Lattice)
   const deskGeo = new THREE.PlaneGeometry(82, 68);
   deskGeo.rotateX(-Math.PI / 2);
   const deskMat = new THREE.MeshStandardMaterial({
-    map: createDeskSurfaceTexture(),
+    map: classicDeskTex,
     roughness: 0.72,
     metalness: 0.04,
   });
@@ -1119,13 +1474,13 @@ export function buildBoardVisuals(outlineCtrl: DoodleOutlineController): BoardVi
     group.add(clasp);
   }
 
-  // 1c. Cream cardstock margin + Pale Mint Monopoly Center Court (clearly above cover top!)
+  // 1c. Cardstock / Zama Cipher Vault Center Court
   const paperGeo = new THREE.PlaneGeometry(24.4, 24.4);
   paperGeo.rotateX(-Math.PI / 2);
   const tableMat = new THREE.MeshStandardMaterial({
-    map: createPaperTableTexture(),
-    roughness: 0.9,
-    metalness: 0.02,
+    map: classicTableTex,
+    roughness: 0.85,
+    metalness: 0.08,
   });
   const tableMesh = new THREE.Mesh(paperGeo, tableMat);
   tableMesh.position.y = 0.012;
@@ -1165,8 +1520,9 @@ export function buildBoardVisuals(outlineCtrl: DoodleOutlineController): BoardVi
     40,
   );
 
-  // 3. Instanced 40 Tile Top Caps with custom ShaderMaterial atlas
-  const atlasTex = createTileAtlasTexture();
+  // 3. Instanced 40 Tile Top Caps with custom ShaderMaterial atlas (Classic + Zama Cipher Vault)
+  const classicAtlasTex = createTileAtlasTexture();
+  const zamaAtlasTex = createZamaTileAtlasTexture();
   const topGeo = new THREE.PlaneGeometry(1.0, 1.0);
   topGeo.rotateX(-Math.PI / 2);
   const cellOffsets = new Float32Array(40 * 2);
@@ -1183,7 +1539,7 @@ export function buildBoardVisuals(outlineCtrl: DoodleOutlineController): BoardVi
     transparent: true,
     depthWrite: false,
     uniforms: {
-      uAtlas: { value: atlasTex },
+      uAtlas: { value: classicAtlasTex },
     },
     vertexShader: `
       attribute vec2 aCellOffset;
@@ -1282,9 +1638,72 @@ export function buildBoardVisuals(outlineCtrl: DoodleOutlineController): BoardVi
 
   group.add(instancedSlabs, instancedOutlines, instancedTops);
 
-  // 4. Center Court card decks, mini park corners & tabletop diorama props
+  // 4. Center Court card decks, mini park corners, tabletop diorama props & 3D Zama Cipher Core
   const props = buildZoneProps(outlineCtrl);
   group.add(props.group);
+  const zamaCore = buildZamaCipherCore();
+  group.add(zamaCore.group);
+
+  let currentTheme: BoardThemeId = initialTheme;
+  let corePulseStrength = 0;
+  let corePulseColor = new THREE.Color(ZAMA_PALETTE.zamaGold);
+
+  const applyBoardTheme = (theme: BoardThemeId) => {
+    currentTheme = theme;
+    const isZama = theme === 'zama';
+
+    deskMat.map = isZama ? zamaDeskTex : classicDeskTex;
+    deskMat.roughness = isZama ? 0.55 : 0.72;
+    deskMat.metalness = isZama ? 0.25 : 0.04;
+    deskMat.needsUpdate = true;
+
+    coverMat.color.set(isZama ? ZAMA_PALETTE.frameAlloy : '#233830');
+    coverMat.roughness = isZama ? 0.35 : 0.56;
+    coverMat.metalness = isZama ? 0.55 : 0.1;
+
+    tableMat.map = isZama ? zamaTableTex : classicTableTex;
+    tableMat.roughness = isZama ? 0.45 : 0.9;
+    tableMat.metalness = isZama ? 0.22 : 0.02;
+    tableMat.needsUpdate = true;
+
+    topMat.uniforms.uAtlas.value = isZama ? zamaAtlasTex : classicAtlasTex;
+    topMat.needsUpdate = true;
+
+    props.chestTopMat.map = isZama ? zamaChestTex : classicChestTex;
+    props.chestTopMat.needsUpdate = true;
+    props.chanceTopMat.map = isZama ? zamaChanceTex : classicChanceTex;
+    props.chanceTopMat.needsUpdate = true;
+    props.classicPropsGroup.visible = !isZama;
+
+    spiralMesh.visible = !isZama;
+    spiralOutline.visible = !isZama;
+    zamaCore.group.visible = isZama;
+
+    for (let tileId = 1; tileId <= 40; tileId++) {
+      if (isZama) {
+        if (tileId === START_TILE) tmpColor.set(ZAMA_PALETTE.slabStart);
+        else if (tileId === JAIL_TILE) tmpColor.set(ZAMA_PALETTE.slabJail);
+        else if (tileId === FREE_PARKING_TILE) tmpColor.set(ZAMA_PALETTE.slabParking);
+        else if (tileId === GO_TO_JAIL_TILE) tmpColor.set(ZAMA_PALETTE.slabGotoJail);
+        else {
+          const tile = TILES[tileId - 1];
+          tmpColor.set(tile?.kind === 'challenge' ? ZAMA_PALETTE.slabChallenge : ZAMA_PALETTE.slabDefault);
+        }
+      } else {
+        if (tileId === START_TILE) tmpColor.set('#C8F3DC');
+        else if (tileId === JAIL_TILE) tmpColor.set('#FFE4CE');
+        else if (tileId === FREE_PARKING_TILE) tmpColor.set('#FFF0B3');
+        else if (tileId === GO_TO_JAIL_TILE) tmpColor.set('#FFD4DE');
+        else {
+          const tile = TILES[tileId - 1];
+          tmpColor.set(tile?.kind === 'challenge' ? '#F6F0FF' : '#FFFDF7');
+        }
+      }
+      instancedSlabs.setColorAt(tileId - 1, tmpColor);
+    }
+    if (instancedSlabs.instanceColor) instancedSlabs.instanceColor.needsUpdate = true;
+  };
+  applyBoardTheme(initialTheme);
 
   // 5. Active Tile Beacon Ring + Pre-Pooled Landing Preview Rings
   const beaconGeo = new THREE.RingGeometry(0.56, 0.74, 24);
@@ -1586,8 +2005,37 @@ export function buildBoardVisuals(outlineCtrl: DoodleOutlineController): BoardVi
         (ring.material as THREE.MeshBasicMaterial).color.set(getPreviewColor(marker.kind));
       }
     },
+    setTheme: (theme: BoardThemeId) => {
+      applyBoardTheme(theme);
+    },
+    pulseCipherCore: (colorHex = ZAMA_PALETTE.zamaGold) => {
+      corePulseStrength = 1.0;
+      corePulseColor.set(colorHex);
+    },
     updateIdle: (elapsedSec: number, reducedMotion: boolean) => {
       const amp = reducedMotion ? 0.15 : 1;
+      if (currentTheme === 'zama' && zamaCore.group.visible) {
+        corePulseStrength = Math.max(0, corePulseStrength - 0.025);
+        const speedBoost = 1 + corePulseStrength * 2.8;
+        zamaCore.crystal.rotation.y = elapsedSec * 0.9 * speedBoost * amp;
+        zamaCore.crystal.rotation.x = Math.sin(elapsedSec * 0.7) * 0.22 * amp;
+        zamaCore.crystal.position.y = 1.55 + Math.sin(elapsedSec * 2.1) * 0.14 * amp;
+        zamaCore.crystal.scale.setScalar(1 + corePulseStrength * 0.24);
+        zamaCore.crystalMat.emissive.copy(corePulseStrength > 0.1 ? corePulseColor : new THREE.Color(ZAMA_PALETTE.zamaGold));
+        zamaCore.crystalMat.emissiveIntensity = 0.45 + corePulseStrength * 1.15;
+
+        zamaCore.outerRing.rotation.x = Math.PI / 3 + elapsedSec * 0.65 * speedBoost * amp;
+        zamaCore.outerRing.rotation.y = elapsedSec * 0.85 * speedBoost * amp;
+        zamaCore.outerRing.position.y = zamaCore.crystal.position.y;
+        zamaCore.outerRingMat.emissiveIntensity = 0.6 + corePulseStrength * 0.9;
+
+        zamaCore.innerRing.rotation.y = -elapsedSec * 1.15 * speedBoost * amp;
+        zamaCore.innerRing.rotation.z = elapsedSec * 0.55 * amp;
+        zamaCore.innerRing.position.y = zamaCore.crystal.position.y;
+
+        const discMat = zamaCore.beaconLight.material as THREE.MeshBasicMaterial;
+        discMat.opacity = 0.22 + Math.sin(elapsedSec * 3.0) * 0.07 + corePulseStrength * 0.42;
+      }
       if (hoverTileId !== null && hoverTarget.visible) {
         const wave = Math.sin(elapsedSec * 6.4);
         const pulse = 1 + wave * 0.04 * amp;

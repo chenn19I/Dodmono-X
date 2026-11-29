@@ -39,10 +39,12 @@ export const DODMONO_ARENA_ABI = [
   'function claimMysteryVaultCard(uint256 cardHoldId, bytes abiEncodedCleartexts, bytes decryptionProof)',
   'function requestMissionReveal(uint256 matchId)',
   'function settleMissionReveal(uint256 matchId, address player, bytes abiEncodedCleartexts, bytes decryptionProof)',
+  'function openConfidentialMysteryBox(uint256 matchId) returns (uint256)',
   'function getSecretMissionHandle(uint256 matchId, address player) view returns (bytes32)',
   'function getEncryptedBidHandle(uint256 auctionId, address bidder) view returns (bytes32)',
   'function getTrapTileHandle(uint256 trapId) view returns (bytes32)',
   'function getMysteryCardHandle(uint256 cardHoldId) view returns (bytes32)',
+  'function getMysteryBoxHandles(uint256 boxId) view returns (bytes32 tier, bytes32 payout)',
   'function propertyOwner(uint256 matchId, uint8 tileId) view returns (address)',
 ] as const;
 

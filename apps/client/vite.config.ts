@@ -8,6 +8,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@doodle-dash/shared': path.resolve(__dirname, '../../packages/shared/src/index.ts'),
+      '@dodmono/fhe': path.resolve(__dirname, '../../packages/fhe/src/index.ts'),
     },
   },
   server: {
@@ -27,5 +28,17 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: true,
+    chunkSizeWarningLimit: 900,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          const normalized = id.replace(/\\/g, '/');
+          if (normalized.includes('/node_modules/three/')) return 'three';
+          if (normalized.includes('/packages/fhe/')) return 'fhe';
+          if (normalized.includes('/packages/shared/')) return 'shared';
+          return undefined;
+        },
+      },
+    },
   },
 });

@@ -79,6 +79,22 @@ contract ConfidentialDodToken is ERC7984, ZamaEthereumConfig, Ownable {
     }
 
     /**
+     * @notice Mints an ALREADY-ENCRYPTED confidential reward (e.g., private Mystery Box prize)
+     *         directly into `player`'s ERC-7984 balance without ever exposing the prize amount.
+     */
+    function mintEncryptedReward(address player, euint64 encryptedAmount)
+        external
+        onlyArena
+        returns (euint64 minted)
+    {
+        if (!FHE.isAllowed(encryptedAmount, msg.sender)) {
+            revert UnauthorizedCipherHandle(msg.sender);
+        }
+        minted = _mint(player, encryptedAmount);
+        FHE.allowTransient(minted, msg.sender);
+    }
+
+    /**
      * @notice Least-privilege homomorphic solvency + reserve-price gate for sealed-bid auctions.
      * @dev Runs entirely inside ciphertext WITHOUT reverting on insufficient balance
      *      (prevents revert-oracle balance probing) and NEVER grants the arena permanent

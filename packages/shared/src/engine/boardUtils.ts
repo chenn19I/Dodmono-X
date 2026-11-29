@@ -290,7 +290,8 @@ export function getActiveMarketEventId(state: GameState): MarketEventId {
 
 export function getEffectiveHouseCost(state: GameState, baseCost: number): number {
   if (baseCost <= 0) return 0;
-  if (getActiveMarketEventId(state) === 'builder_boom') {
+  const market = getActiveMarketEventId(state);
+  if (market === 'builder_boom' || market === 'vickrey_surge') {
     return Math.max(100, Math.round((baseCost * 0.7) / 50) * 50);
   }
   return baseCost;
@@ -298,14 +299,16 @@ export function getEffectiveHouseCost(state: GameState, baseCost: number): numbe
 
 export function getEffectiveTaxAmount(state: GameState, baseTax: number): number {
   if (baseTax <= 0) return 0;
-  if (getActiveMarketEventId(state) === 'tax_holiday') {
+  const market = getActiveMarketEventId(state);
+  if (market === 'tax_holiday' || market === 'zk_tax_shield') {
     return Math.max(100, Math.round((baseTax * 0.5) / 50) * 50);
   }
   return baseTax;
 }
 
 export function getEffectiveSalaryAmount(state: GameState, baseSalary: number): number {
-  if (getActiveMarketEventId(state) === 'festival') {
+  const market = getActiveMarketEventId(state);
+  if (market === 'festival' || market === 'fhe_epoch_boom') {
     return Math.round(baseSalary * 1.5);
   }
   return baseSalary;
@@ -336,7 +339,7 @@ export function computeRent(state: GameState, tileId: number, diceTotal: number)
     if (prop.groupId && isEliteGroup(state, owner.id, prop.groupId)) {
       amount = Math.round((amount * 1.15) / 50) * 50;
     }
-    if (market === 'festival') {
+    if (market === 'festival' || market === 'fhe_epoch_boom') {
       amount = Math.round((amount * 1.25) / 50) * 50;
     }
     return { owner, amount };
@@ -346,7 +349,7 @@ export function computeRent(state: GameState, tileId: number, diceTotal: number)
     const count = countOwnedOfKind(state, owner.id, 'rail');
     const table = prop.rentTable ?? [0, 0, 0, 0];
     let amount = table[Math.max(0, Math.min(count - 1, table.length - 1))];
-    if (market === 'rush_hour') {
+    if (market === 'rush_hour' || market === 'kms_relay_rush') {
       amount = Math.round((amount * 1.5) / 50) * 50;
     }
     return { owner, amount };
@@ -356,7 +359,7 @@ export function computeRent(state: GameState, tileId: number, diceTotal: number)
   const count = countOwnedOfKind(state, owner.id, 'utility');
   const multiplierIdx = Math.max(0, Math.min(count - 1, UTILITY_RENT_MULTIPLIERS.length - 1));
   let amount = UTILITY_RENT_MULTIPLIERS[multiplierIdx] * diceTotal;
-  if (market === 'rush_hour') {
+  if (market === 'rush_hour' || market === 'kms_relay_rush') {
     amount = Math.round((amount * 1.5) / 50) * 50;
   }
   return { owner, amount };

@@ -16,7 +16,7 @@ import {
   type GameState,
   type Player,
 } from '@doodle-dash/shared';
-import { DOODLE_PALETTE } from './palette.js';
+import { DOODLE_PALETTE, ZAMA_PALETTE, type BoardThemeId } from './palette.js';
 import {
   createOutlineController,
   type DoodleOutlineController,
@@ -193,6 +193,10 @@ export class DoodleSceneManager {
   private readonly canvasEl: HTMLCanvasElement;
   private readonly renderer: THREE.WebGLRenderer | null;
   private readonly scene: THREE.Scene;
+  private readonly hemiLight: THREE.HemisphereLight;
+  private readonly rimLight: THREE.DirectionalLight;
+  private readonly keyLight: THREE.DirectionalLight;
+  private boardTheme: BoardThemeId = 'zama';
   private readonly cameraRig: DoodleCameraRig;
   private readonly outlineCtrl: DoodleOutlineController;
   private readonly board: BoardVisuals;
@@ -258,33 +262,33 @@ export class DoodleSceneManager {
     }
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(DOODLE_PALETTE.deskWood);
+    this.scene.background = new THREE.Color(ZAMA_PALETTE.deskVoid);
 
     this.cameraRig = new DoodleCameraRig(window.innerWidth / window.innerHeight);
     this.outlineCtrl = createOutlineController(0.024);
 
-    // Realistic warm tabletop lighting with balanced cool rim separation & sharp 2048px shadows
-    const hemi = new THREE.HemisphereLight('#FFFDF9', '#D6BE9B', 1.18);
-    this.scene.add(hemi);
+    // Dynamic lighting rig (automatically adapts between Zama Cipher Vault obsidian & Classic Doodle daylight)
+    this.hemiLight = new THREE.HemisphereLight(ZAMA_PALETTE.hemiSky, ZAMA_PALETTE.hemiGround, 1.08);
+    this.scene.add(this.hemiLight);
 
-    const rim = new THREE.DirectionalLight('#DCEBFF', 0.46);
-    rim.position.set(-12, 16, -12);
-    this.scene.add(rim);
+    this.rimLight = new THREE.DirectionalLight(ZAMA_PALETTE.rimLight, 0.72);
+    this.rimLight.position.set(-12, 16, -12);
+    this.scene.add(this.rimLight);
 
-    const dir = new THREE.DirectionalLight('#FFF6E3', 1.24);
-    dir.position.set(11, 24, 14);
-    dir.castShadow = true;
-    dir.shadow.mapSize.set(2048, 2048);
-    dir.shadow.camera.near = 4;
-    dir.shadow.camera.far = 52;
-    dir.shadow.camera.left = -14;
-    dir.shadow.camera.right = 14;
-    dir.shadow.camera.top = 14;
-    dir.shadow.camera.bottom = -14;
-    dir.shadow.bias = -0.0005;
-    this.scene.add(dir);
+    this.keyLight = new THREE.DirectionalLight(ZAMA_PALETTE.keyLight, 1.28);
+    this.keyLight.position.set(11, 24, 14);
+    this.keyLight.castShadow = true;
+    this.keyLight.shadow.mapSize.set(2048, 2048);
+    this.keyLight.shadow.camera.near = 4;
+    this.keyLight.shadow.camera.far = 52;
+    this.keyLight.shadow.camera.left = -14;
+    this.keyLight.shadow.camera.right = 14;
+    this.keyLight.shadow.camera.top = 14;
+    this.keyLight.shadow.camera.bottom = -14;
+    this.keyLight.shadow.bias = -0.0005;
+    this.scene.add(this.keyLight);
 
-    this.board = buildBoardVisuals(this.outlineCtrl);
+    this.board = buildBoardVisuals(this.outlineCtrl, 'zama');
     this.scene.add(this.board.group);
 
     this.monopolyVisuals = buildMonopolyVisuals(this.board, this.outlineCtrl);
@@ -404,6 +408,39 @@ export class DoodleSceneManager {
 
   public hasWebGL(): boolean {
     return this.renderer !== null;
+  }
+
+  public getBoardTheme(): BoardThemeId {
+    return this.boardTheme;
+  }
+
+  public setBoardTheme(theme: BoardThemeId): void {
+    this.boardTheme = theme;
+    this.board.setTheme(theme);
+    if (theme === 'zama') {
+      this.scene.background = new THREE.Color(ZAMA_PALETTE.deskVoid);
+      this.hemiLight.color.set(ZAMA_PALETTE.hemiSky);
+      this.hemiLight.groundColor.set(ZAMA_PALETTE.hemiGround);
+      this.hemiLight.intensity = 1.08;
+      this.rimLight.color.set(ZAMA_PALETTE.rimLight);
+      this.rimLight.intensity = 0.72;
+      this.keyLight.color.set(ZAMA_PALETTE.keyLight);
+      this.keyLight.intensity = 1.28;
+    } else {
+      this.scene.background = new THREE.Color(DOODLE_PALETTE.deskWood);
+      this.hemiLight.color.set('#FFFDF9');
+      this.hemiLight.groundColor.set('#D6BE9B');
+      this.hemiLight.intensity = 1.18;
+      this.rimLight.color.set('#DCEBFF');
+      this.rimLight.intensity = 0.46;
+      this.keyLight.color.set('#FFF6E3');
+      this.keyLight.intensity = 1.24;
+    }
+    if (this.renderer) this.renderer.shadowMap.needsUpdate = true;
+  }
+
+  public pulseCipherCore(colorHex?: string): void {
+    this.board.pulseCipherCore(colorHex);
   }
 
   public setDebugStatsCallback(cb: (stats: SceneDebugStats) => void): void {

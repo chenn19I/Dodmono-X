@@ -563,7 +563,7 @@ export const ZAMA_VAULT_GROUP_NAMES: Record<string, string> = {
   g5: 'KMS Enclave',
   g6: 'Coprocessor Core',
   g7: 'ERC-7984 Treasury',
-  g8: 'Zama Mainnet Heights',
+  g8: 'Cipher Mainnet Heights',
 };
 
 export interface ZamaTileLabel {
@@ -588,7 +588,7 @@ export const ZAMA_VAULT_TILE_LABELS: Record<number, ZamaTileLabel> = {
   13: { name: 'Coprocessor Grid', subtitle: 'FHEVM EXEC', badge: 'CPU' },
   14: { name: 'Transient Plaza', subtitle: 'EPHEMERAL', badge: 'A2' },
   15: { name: 'Zero-Leak Quay', subtitle: 'SELECT()', badge: 'A3' },
-  16: { name: 'Gateway 10901', subtitle: 'ZAMA BRIDGE', badge: 'R2' },
+  16: { name: 'Gateway 10901', subtitle: 'GATEWAY BRIDGE', badge: 'R2' },
   17: { name: 'Mystery Vault', subtitle: 'euint8', badge: 'VAULT' },
   18: { name: 'Relayer Square', subtitle: 'EIP-712', badge: 'K1' },
   19: { name: 'Decrypt Arcade', subtitle: 'USER KEY', badge: 'K2' },
@@ -610,7 +610,7 @@ export const ZAMA_VAULT_TILE_LABELS: Record<number, ZamaTileLabel> = {
   35: { name: 'FHEVM Express', subtitle: 'L1 RELAY', badge: 'R4' },
   36: { name: 'Cipher Chance', subtitle: 'RAND8', badge: 'RAND' },
   37: { name: 'FHE Arena', subtitle: 'CHALLENGE', badge: 'ARENA' },
-  38: { name: 'Zama Citadel', subtitle: 'PROTOCOL', badge: 'Z1' },
+  38: { name: 'Cipher Citadel', subtitle: 'PROTOCOL', badge: 'Z1' },
   39: { name: 'Vault Audit Tax', subtitle: 'TREASURY', badge: 'TAX' },
   40: { name: 'Mainnet Heights', subtitle: 'FHEVM S5', badge: 'Z2' },
 };

@@ -43,24 +43,33 @@ async function main() {
   );
 
   const explorer = chainId === 11155111 ? "https://sepolia.etherscan.io/tx/" : "";
+  const latestBlock = await ethers.provider.getBlock("latest");
+  const baseFee = latestBlock?.baseFeePerGas ?? 0n;
+  const txOverrides =
+    chainId === 11155111
+      ? {
+          maxFeePerGas: baseFee * 2n + ethers.parseUnits("0.2", "gwei"),
+          maxPriorityFeePerGas: ethers.parseUnits("0.05", "gwei"),
+        }
+      : {};
 
-  const txMatch = await arena.startSoloMatch(15_000n);
+  const txMatch = await arena.startSoloMatch(15_000n, { ...txOverrides, gasLimit: 1_500_000n });
   const rcptMatch = await txMatch.wait();
   const matchId = (await arena.nextMatchId()) - 1n;
   console.log(`1. startSoloMatch(15000) -> matchId #${matchId}`);
   console.log(`   tx: ${explorer}${rcptMatch?.hash}`);
 
-  const txDice = await arena.rollEncryptedDice(matchId);
+  const txDice = await arena.rollEncryptedDice(matchId, { ...txOverrides, gasLimit: 1_500_000n });
   const rcptDice = await txDice.wait();
   console.log(`2. rollEncryptedDice(#${matchId}) -> FHE.randEuint8() generated`);
   console.log(`   tx: ${explorer}${rcptDice?.hash}`);
 
-  const txBox = await arena.openConfidentialMysteryBox(matchId);
+  const txBox = await arena.openConfidentialMysteryBox(matchId, { ...txOverrides, gasLimit: 3_000_000n });
   const rcptBox = await txBox.wait();
   console.log(`3. openConfidentialMysteryBox(#${matchId}) -> provable odds, private ERC-7984 payout`);
   console.log(`   tx: ${explorer}${rcptBox?.hash}`);
 
-  const txCard = await arena.drawMysteryVaultCard(matchId);
+  const txCard = await arena.drawMysteryVaultCard(matchId, { ...txOverrides, gasLimit: 1_200_000n });
   const rcptCard = await txCard.wait();
   console.log(`4. drawMysteryVaultCard(#${matchId}) -> private owner-ACL card dealt`);
   console.log(`   tx: ${explorer}${rcptCard?.hash}`);

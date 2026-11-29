@@ -33,6 +33,7 @@ import {
   type ActiveChallenge,
   type BoardLayout,
   type BotDifficulty,
+  type ChallengeArchetype,
   type ChallengeParticipantOutcome,
   type ChallengeSubmission,
   type GameEvent,
@@ -272,7 +273,7 @@ export function createInitialGameState(options: CreateGameOptions): GameState {
   const rulePreset: GameModePreset = options.rulePreset ?? 'klasik';
   const players: Player[] = options.players.map((p, idx) => {
     const starterItems: ItemType[] = [];
-    if (rulePreset === 'kilat' || rulePreset === 'pesta_item') {
+    if (rulePreset === 'kilat' || rulePreset === 'pesta_item' || rulePreset === 'zama_vault') {
       const itemRng = deriveRng(options.matchSeed >>> 0, idx + 1, 'starter_item');
       starterItems.push(itemRng.pick(ALL_ITEMS));
     }
@@ -286,7 +287,12 @@ export function createInitialGameState(options: CreateGameOptions): GameState {
       color: p.color,
       accessory: p.accessory ?? 'none',
       position: START_TILE,
-      money: rulePreset === 'kilat' ? START_MONEY + 5000 : START_MONEY,
+      money:
+        rulePreset === 'kilat'
+          ? START_MONEY + 5000
+          : rulePreset === 'zama_vault'
+            ? START_MONEY + 3000
+            : START_MONEY,
       items: starterItems,
       shields: 0,
       skipTurns: 0,
@@ -327,7 +333,13 @@ export function createInitialGameState(options: CreateGameOptions): GameState {
   };
 
   const turnLimit =
-    rulePreset === 'kilat' ? 80 : rulePreset === 'pesta_item' ? 140 : TURN_LIMIT;
+    rulePreset === 'kilat'
+      ? 80
+      : rulePreset === 'zama_vault'
+        ? 100
+        : rulePreset === 'pesta_item'
+          ? 140
+          : TURN_LIMIT;
 
   return {
     stateVersion: 1,
@@ -1477,8 +1489,12 @@ function startChallengeAtTile(
     }
   }
   const forcedArchetype = tile?.params?.__forceArchetype ? tile.archetype : undefined;
-  const chosenArchetype =
+  let chosenArchetype: ChallengeArchetype =
     forcedArchetype && forcedArchetype !== 'start' ? forcedArchetype : epochDeck[posInEpoch];
+  if (!forcedArchetype && state.rulePreset === 'zama_vault') {
+    if (tileId === 7) chosenArchetype = 'cipher_auction';
+    else if (tileId === 9) chosenArchetype = 'acl_keymaster';
+  }
   let chosenMode: 'solo' | 'duel' | 'all_play' = 'solo';
   if (chosenArchetype === 'quick_duel' && state.players.length >= 2) {
     chosenMode = 'duel';
@@ -2942,8 +2958,11 @@ export function nextTurn(inputState: GameState, turnDeadlineAt: number | null = 
   state.phase = 'TURN_BEGIN';
   state.turnDeadlineAt = turnDeadlineAt;
 
-  // Dynamic city market waves starting turn 8 and cycling every 8 turns
-  const MARKET_WAVES: MarketEventId[] = ['festival', 'builder_boom', 'tax_holiday', 'rush_hour'];
+  // Dynamic city/vault market waves starting turn 8 and cycling every 8 turns
+  const MARKET_WAVES: MarketEventId[] =
+    state.rulePreset === 'zama_vault'
+      ? ['fhe_epoch_boom', 'vickrey_surge', 'zk_tax_shield', 'kms_relay_rush']
+      : ['festival', 'builder_boom', 'tax_holiday', 'rush_hour'];
   if (state.turnNumber >= 8 && state.turnNumber % 8 === 0) {
     const prevMarketId = state.marketEvent?.id ?? 'normal';
     const candidates = MARKET_WAVES.filter((m) => m !== prevMarketId);

@@ -2037,7 +2037,7 @@ export class DoodleAppShell {
       <div class="screen-showcase">
         <div class="doodle-card sketchbook-panel menu-box">
           ${this.renderLangToggleBtnHtml()}
-          <div class="zama-menu-kicker">${renderZamaIconSvg('lock', 13)} ${isZama ? 'ZAMA FHEVM • CONFIDENTIAL GAMING' : en ? 'Classic 3D Edition' : 'Edisi Klasik 3D'}</div>
+          <div class="zama-menu-kicker">${renderZamaIconSvg('lock', 13)} ${isZama ? 'FHEVM • CONFIDENTIAL GAMING' : en ? 'Classic 3D Edition' : 'Edisi Klasik 3D'}</div>
           <h1 class="game-logo monopoly-crest-logo">${isZama ? 'DODMONO X' : 'DODMONO'}</h1>
           <p class="subtitle">${
             en
@@ -2065,7 +2065,7 @@ export class DoodleAppShell {
               : ''
           }
           <button class="doodle-btn doodle-btn-yellow quick-match-btn stagger-item" id="btn-menu-quick-bot">
-            ${renderUiIconSvg('play', 18)} <span>${en ? 'Quick Play — Zama FHE Mode (vs 3 Bots)' : 'Main Cepat — Mode Zama FHE (vs 3 Bot)'}</span>
+            ${renderUiIconSvg('play', 18)} <span>${en ? 'Quick Play — Confidential FHE Mode (vs 3 Bots)' : 'Main Cepat — Mode Rahasia FHE (vs 3 Bot)'}</span>
           </button>
           <button class="doodle-btn doodle-btn-primary stagger-item stagger-1" id="btn-menu-online">
             ${renderUiIconSvg('globe', 18)} ${this.t('playOnline')} (2-6)
@@ -2086,7 +2086,7 @@ export class DoodleAppShell {
             <button class="doodle-btn" id="btn-menu-settings">${renderUiIconSvg('settings', 15)} ${this.t('settings')}</button>
             <button class="doodle-btn" id="btn-menu-support">${renderZamaIconSvg('shield', 15)} ${this.t('supportBtn')}</button>
           </div>
-          <div class="showcase-hint">${en ? 'Drag the 3D board to orbit the Zama Cipher Vault' : 'Tarik papan 3D untuk mengintip Zama Cipher Vault'}</div>
+          <div class="showcase-hint">${en ? 'Drag the 3D board to orbit the Cipher Vault' : 'Tarik papan 3D untuk mengintip Cipher Vault'}</div>
           <div class="zama-menu-disclaimer">This project is not audited, endorsed or operated by Zama. Use at your own risk.</div>
         </div>
       </div>

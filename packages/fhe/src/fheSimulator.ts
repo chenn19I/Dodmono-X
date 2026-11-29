@@ -1,7 +1,8 @@
-import { MYSTERY_VAULT_CARDS, SECRET_MISSION_CATALOG } from './constants.js';
+import { MYSTERY_BOX_ODDS, MYSTERY_VAULT_CARDS, SECRET_MISSION_CATALOG } from './constants.js';
 import type {
   CiphertextHandleInfo,
   ConfidentialBalanceView,
+  ConfidentialMysteryBoxPull,
   EncryptedDiceReceipt,
   EncryptedMissionRecord,
   EncryptedTrapState,
@@ -10,6 +11,7 @@ import type {
   FheExecutionMode,
   FheOpKind,
   FheOperationRecord,
+  MysteryBoxTierId,
   SealedAuctionSettlement,
   SealedBidReceipt,
   TrapProbeResult,
@@ -86,6 +88,10 @@ export class LocalFheCoprocessor {
   private readonly traps = new Map<number, InternalTrap>();
   private readonly missions = new Map<string, { record: EncryptedMissionRecord; secretMissionId: number }>();
   private readonly vaultCards = new Map<number, { hold: EncryptedVaultCardHold; secretCardId: number }>();
+  private readonly mysteryBoxes = new Map<
+    number,
+    { pull: ConfidentialMysteryBoxPull; secretTier: MysteryBoxTierId; secretPayout: number }
+  >();
   private readonly operations: FheOperationRecord[] = [];
   private readonly listeners = new Set<(op: FheOperationRecord) => void>();
 
@@ -95,6 +101,7 @@ export class LocalFheCoprocessor {
   private auctionSeq = 0;
   private trapSeq = 0;
   private cardHoldSeq = 0;
+  private boxSeq = 0;
 
   constructor(mode: FheExecutionMode = 'local-coprocessor') {
     this.mode = mode;
@@ -130,6 +137,12 @@ export class LocalFheCoprocessor {
       .map((v) => ({ ...v.hold }));
   }
 
+  public getPlayerMysteryBoxes(playerId: string): ConfidentialMysteryBoxPull[] {
+    return [...this.mysteryBoxes.values()]
+      .filter((b) => b.pull.ownerId === playerId)
+      .map((b) => ({ ...b.pull }));
+  }
+
   public getPlayerMission(playerId: string): EncryptedMissionRecord | null {
     const entry = this.missions.get(playerId);
     return entry ? { ...entry.record } : null;
@@ -142,6 +155,7 @@ export class LocalFheCoprocessor {
     this.traps.clear();
     this.missions.clear();
     this.vaultCards.clear();
+    this.mysteryBoxes.clear();
     this.operations.length = 0;
     this.opSeq = 0;
     this.handleSeq = 0;
@@ -149,6 +163,7 @@ export class LocalFheCoprocessor {
     this.auctionSeq = 0;
     this.trapSeq = 0;
     this.cardHoldSeq = 0;
+    this.boxSeq = 0;
   }
 
   // =========================================================================
@@ -763,6 +778,81 @@ export class LocalFheCoprocessor {
     entry.hold.used = true;
     entry.hold.decryptedCardId = Number(value);
     return { cardId: Number(value), kmsProofHash };
+  }
+
+  /**
+   * Provable Odds (5% Legendary / 15% Epic / 30% Rare / 50% Common), Private Result:
+   * Evaluates encrypted roll in [0..99], mints encrypted ERC-7984 payout directly,
+   * and restricts ACL strictly to `ownerId` (NEVER publicly decryptable).
+   */
+  public openConfidentialMysteryBox(
+    ownerId: string,
+    ownerName: string,
+    forcedRoll100?: number,
+  ): ConfidentialMysteryBoxPull {
+    const boxId = ++this.boxSeq;
+    const roll100 =
+      forcedRoll100 !== undefined
+        ? ((Math.round(forcedRoll100) % 100) + 100) % 100
+        : Math.floor(Math.random() * 100);
+
+    const matched =
+      MYSTERY_BOX_ODDS.find((entry) => roll100 <= entry.cutoffMax) ?? MYSTERY_BOX_ODDS[MYSTERY_BOX_ODDS.length - 1];
+
+    const tierHandle = this.allocateCipher(
+      'euint8',
+      matched.tier,
+      `MysteryBox#${boxId}.tier(${ownerName})`,
+      ownerId,
+      ['DodMonoConfidentialArena', ownerId],
+      false,
+    );
+    const payoutHandle = this.allocateCipher(
+      'euint64',
+      matched.prizeCdod,
+      `MysteryBox#${boxId}.payout(${ownerName})`,
+      ownerId,
+      ['DodMonoConfidentialArena', ownerId],
+      false,
+    );
+
+    const pull: ConfidentialMysteryBoxPull = {
+      boxId,
+      ownerId,
+      ownerName,
+      tierHandle,
+      payoutHandle,
+      aclOnlyOwner: true,
+      openedAt: Date.now(),
+    };
+    this.mysteryBoxes.set(boxId, { pull, secretTier: matched.tier, secretPayout: matched.prizeCdod });
+
+    this.recordOp({
+      op: 'FHE.select',
+      contract: 'DodMonoConfidentialArena',
+      functionName: 'openConfidentialMysteryBox(matchId)',
+      summary: `${ownerName} opened Mystery Box #${boxId} (provable 5/15/30/50% odds -> private ERC-7984 payout, owner-only ACL)`,
+      ciphertextHandles: [tierHandle, payoutHandle],
+      aclPrincipals: ['DodMonoConfidentialArena', ownerId],
+      publiclyDecryptable: false,
+      kmsVerified: false,
+      details: { boxId, provableOdds: '5/15/30/50%', resultPrivate: true },
+    });
+
+    return { ...pull };
+  }
+
+  public decryptOwnMysteryBox(
+    boxId: number,
+    requesterId: string,
+  ): { tier: MysteryBoxTierId; payout: number; pull: ConfidentialMysteryBoxPull } {
+    const entry = this.mysteryBoxes.get(boxId);
+    if (!entry) throw new Error(`Confidential Mystery Box #${boxId} not found`);
+    const tier = Number(this.userDecrypt(entry.pull.tierHandle, requesterId)) as MysteryBoxTierId;
+    const payout = Number(this.userDecrypt(entry.pull.payoutHandle, requesterId));
+    entry.pull.decryptedTier = tier;
+    entry.pull.decryptedPayout = payout;
+    return { tier, payout, pull: { ...entry.pull } };
   }
 
   public exportAuditJson(): string {

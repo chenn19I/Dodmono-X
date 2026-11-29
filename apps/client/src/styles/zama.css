@@ -750,3 +750,43 @@ body[data-theme='zama'] .deed-banner {
     display: none;
   }
 }
+
+/* Mandatory Zama Unaudited / Independent Project Disclaimer */
+#zama-disclaimer-bar {
+  position: fixed;
+  left: 12px;
+  bottom: 10px;
+  z-index: 94;
+  max-width: min(262px, calc(100vw - 24px));
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: rgba(8, 10, 15, 0.9);
+  border: 1px solid rgba(255, 210, 8, 0.34);
+  color: #cbd5e1;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-size: 0.68rem;
+  line-height: 1.32;
+  backdrop-filter: blur(8px);
+  pointer-events: auto;
+}
+
+body:has(.menu-card) #zama-disclaimer-bar {
+  display: none;
+}
+
+.zama-modal-disclaimer {
+  padding: 8px 18px;
+  background: rgba(8, 10, 16, 0.82);
+  border-top: 1px solid rgba(255, 210, 8, 0.22);
+  color: #94a3b8;
+  font-size: 0.72rem;
+  text-align: center;
+}
+
+.zama-menu-disclaimer {
+  margin-top: 4px;
+  font-size: 0.7rem;
+  color: #94a3b8;
+  text-align: center;
+  line-height: 1.3;
+}

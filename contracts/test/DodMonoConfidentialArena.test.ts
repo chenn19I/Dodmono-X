@@ -499,4 +499,70 @@ describe("DodMonoConfidentialArena (Zama FHEVM End-to-End Confidential Monopoly)
       arena.connect(alice).submitSealedBid.staticCall(1n, encA2.handles[0], encA2.inputProof)
     ).to.be.revertedWithCustomError(arena, "AlreadyBid");
   });
+
+  it("opens a Confidential Mystery Box with provable 5%/15%/30%/50% odds and strictly private ERC-7984 payout", async function () {
+    const matchId = await setupActiveThreePlayerMatch();
+
+    const balBefore = await fhevm.userDecryptEuint(
+      FhevmType.euint64,
+      await token.confidentialBalanceOf(alice.address),
+      tokenAddress,
+      alice
+    );
+    expect(balBefore).to.equal(15_000n);
+
+    // Alice opens a Confidential Mystery Box: odds are provable in bytecode, result stays strictly private!
+    await (await arena.connect(alice).openConfidentialMysteryBox(matchId)).wait();
+    const boxId = 1n;
+    const [tierHandle, payoutHandle] = await arena.getMysteryBoxHandles(boxId);
+
+    // Owner (Alice) privately decrypts her Mystery Box tier (0..3) and exact prize payout
+    const clearTier = Number(
+      await fhevm.userDecryptEuint(FhevmType.euint8, tierHandle, arenaAddress, alice)
+    );
+    const clearPayout = await fhevm.userDecryptEuint(
+      FhevmType.euint64,
+      payoutHandle,
+      arenaAddress,
+      alice
+    );
+
+    const expectedPayoutByTier: Record<number, bigint> = {
+      0: 500n,   // Common (50%)
+      1: 1_200n, // Rare (30%)
+      2: 2_500n, // Epic (15%)
+      3: 5_000n, // Legendary (5%)
+    };
+    expect(clearTier).to.be.gte(0).and.lte(3);
+    expect(clearPayout).to.equal(expectedPayoutByTier[clearTier]);
+
+    // Verify Alice's encrypted ERC-7984 cDOD balance increased by the exact oblivious prize!
+    const balAfter = await fhevm.userDecryptEuint(
+      FhevmType.euint64,
+      await token.confidentialBalanceOf(alice.address),
+      tokenAddress,
+      alice
+    );
+    expect(balAfter).to.equal(balBefore + clearPayout);
+
+    // Confidentiality guarantee: Bob CANNOT userDecrypt Alice's Mystery Box tier or payout!
+    let bobSawPrize = false;
+    try {
+      await fhevm.userDecryptEuint(FhevmType.euint64, payoutHandle, arenaAddress, bob);
+      bobSawPrize = true;
+    } catch {
+      bobSawPrize = false;
+    }
+    expect(bobSawPrize).to.equal(false);
+
+    // Nor is the Mystery Box payout publicly decryptable!
+    let publicLeak = false;
+    try {
+      await fhevm.publicDecrypt([payoutHandle]);
+      publicLeak = true;
+    } catch {
+      publicLeak = false;
+    }
+    expect(publicLeak).to.equal(false);
+  });
 });

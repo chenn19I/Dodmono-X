@@ -10,22 +10,44 @@ async function main() {
   const balance = await ethers.provider.getBalance(deployer.address);
   console.log(`Balance:  ${ethers.formatEther(balance)} ETH\n`);
 
-  // 1. Deploy ConfidentialDodToken (ERC-7984 cDOD)
-  const TokenFactory = await ethers.getContractFactory("ConfidentialDodToken");
-  const token = await TokenFactory.deploy(deployer.address);
-  await token.waitForDeployment();
-  const tokenAddress = await token.getAddress();
-  console.log(`ConfidentialDodToken (ERC-7984 cDOD): ${tokenAddress}`);
+  const latestBlock = await ethers.provider.getBlock("latest");
+  const baseFee = latestBlock?.baseFeePerGas ?? 0n;
+  const minPriority = ethers.parseUnits("0.05", "gwei");
+  const maxFee = baseFee * 2n + ethers.parseUnits("0.2", "gwei");
+  const txOverrides =
+    network.name === "sepolia"
+      ? { maxFeePerGas: maxFee, maxPriorityFeePerGas: minPriority }
+      : {};
+
+  // 1. Deploy (or reuse) ConfidentialDodToken (ERC-7984 cDOD)
+  let tokenAddress = (process.env.EXISTING_CDOD_TOKEN_ADDRESS || "").trim();
+  let token;
+  if (tokenAddress && ethers.isAddress(tokenAddress)) {
+    const code = await ethers.provider.getCode(tokenAddress);
+    if (code && code !== "0x") {
+      console.log(`Reusing deployed ConfidentialDodToken (ERC-7984 cDOD): ${tokenAddress}`);
+      token = await ethers.getContractAt("ConfidentialDodToken", tokenAddress, deployer);
+    } else {
+      tokenAddress = "";
+    }
+  }
+  if (!tokenAddress) {
+    const TokenFactory = await ethers.getContractFactory("ConfidentialDodToken");
+    token = await TokenFactory.deploy(deployer.address, txOverrides);
+    await token.waitForDeployment();
+    tokenAddress = await token.getAddress();
+    console.log(`ConfidentialDodToken (ERC-7984 cDOD): ${tokenAddress}`);
+  }
 
   // 2. Deploy DodMonoConfidentialArena (ZamaEthereumConfig)
   const ArenaFactory = await ethers.getContractFactory("DodMonoConfidentialArena");
-  const arena = await ArenaFactory.deploy(tokenAddress);
+  const arena = await ArenaFactory.deploy(tokenAddress, txOverrides);
   await arena.waitForDeployment();
   const arenaAddress = await arena.getAddress();
   console.log(`DodMonoConfidentialArena:             ${arenaAddress}`);
 
   // 3. Wire Arena as authorized minter/controller on ConfidentialDodToken
-  const setArenaTx = await token.setArena(arenaAddress);
+  const setArenaTx = await token!.setArena(arenaAddress, txOverrides);
   await setArenaTx.wait();
   console.log(`Wired cDOD.setArena(${arenaAddress}) [tx: ${setArenaTx.hash}]\n`);
 

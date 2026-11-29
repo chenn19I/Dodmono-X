@@ -202,6 +202,8 @@ export type ChallengeArchetype =
   | 'math_compare'
   | 'target_sum'
   | 'arrow_blitz'
+  | 'cipher_auction'
+  | 'acl_keymaster'
   | 'boss_doodle';
 
 export type ChallengeMode = 'solo' | 'duel' | 'all_play';
@@ -306,10 +308,16 @@ export const ITEM_META: Record<ItemType, { name: string; description: string; ic
 
 export const SHOP_COST = 4000;
 export const PESTA_SHOP_COST = 2500;
+export const ZAMA_VAULT_SHOP_COST = 3000;
 
 /** Returns the Toko Doodle cost for the given character pawn and mode preset. */
 export function getPlayerShopCost(pawn: PawnId, rulePreset: GameModePreset = 'klasik'): number {
-  const base = rulePreset === 'pesta_item' ? PESTA_SHOP_COST : SHOP_COST;
+  const base =
+    rulePreset === 'pesta_item'
+      ? PESTA_SHOP_COST
+      : rulePreset === 'zama_vault'
+        ? ZAMA_VAULT_SHOP_COST
+        : SHOP_COST;
   return pawn === 'dino' ? Math.max(500, base - 1000) : base;
 }
 
@@ -318,7 +326,16 @@ export function getItemDirectCost(pawn: PawnId, rulePreset: GameModePreset = 'kl
   return getPlayerShopCost(pawn, rulePreset) + 500;
 }
 
-export type MarketEventId = 'normal' | 'festival' | 'builder_boom' | 'tax_holiday' | 'rush_hour';
+export type MarketEventId =
+  | 'normal'
+  | 'festival'
+  | 'builder_boom'
+  | 'tax_holiday'
+  | 'rush_hour'
+  | 'fhe_epoch_boom'
+  | 'vickrey_surge'
+  | 'zk_tax_shield'
+  | 'kms_relay_rush';
 
 export interface MarketEventState {
   id: MarketEventId;
@@ -370,6 +387,34 @@ export const MARKET_EVENT_META: Record<
     descEn: 'Station & Utility rents surged by 1.5x!',
     color: '#FF9F5A',
   },
+  fhe_epoch_boom: {
+    nameId: 'Boom Epoch FHE!',
+    nameEn: 'FHE Epoch Boom!',
+    descId: 'Gaji Genesis cDOD +50% & sewa distrik terenkripsi +25%!',
+    descEn: 'Genesis cDOD salary +50% & confidential street rents +25%!',
+    color: '#FFD208',
+  },
+  vickrey_surge: {
+    nameId: 'Optimasi Vickrey!',
+    nameEn: 'Vickrey Vault Boom!',
+    descId: 'Biaya upgrade properti brankas didiskon 30%!',
+    descEn: 'Confidential property build costs are 30% off!',
+    color: '#34D399',
+  },
+  zk_tax_shield: {
+    nameId: 'Perisai Pajak ZK!',
+    nameEn: 'Zero-Knowledge Tax Shield!',
+    descId: 'Tagihan petak pajak didiskon 50% oleh FHE Coprocessor!',
+    descEn: 'Tax tiles are 50% off via FHE Coprocessor rebate!',
+    color: '#38BDF8',
+  },
+  kms_relay_rush: {
+    nameId: 'Lonjakan Relayer KMS!',
+    nameEn: 'KMS Relayer Rush!',
+    descId: 'Sewa Stasiun Relayer & Utilitas Coprocessor naik 1.5x!',
+    descEn: 'Relayer Station & Coprocessor Utility rents surged 1.5x!',
+    color: '#F59E0B',
+  },
 };
 
 /** Returns extra challenge time budget (ms) granted by the character perk. */
@@ -379,7 +424,7 @@ export function getChallengeBonusDurationMs(pawn: PawnId): number {
 
 export type BotDifficulty = 'santai' | 'pintar' | 'juara';
 
-export type GameModePreset = 'klasik' | 'kilat' | 'pesta_item';
+export type GameModePreset = 'klasik' | 'kilat' | 'pesta_item' | 'zama_vault';
 
 export type EmoteId = 'jempol' | 'ketawa' | 'kaget' | 'nangis' | 'api' | 'mahkota';
 

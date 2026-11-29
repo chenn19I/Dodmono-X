@@ -23,6 +23,7 @@ export const DODMONO_ARENA_ABI = [
   'function nextAuctionId() view returns (uint256)',
   'function nextTrapId() view returns (uint256)',
   'function createMatch(uint8 maxPlayers, uint64 startingBankroll) returns (uint256)',
+  'function startSoloMatch(uint64 startingBankroll) returns (uint256)',
   'function joinMatch(uint256 matchId)',
   'function startMatch(uint256 matchId)',
   'function rollEncryptedDice(uint256 matchId) returns (uint256)',
@@ -48,22 +49,25 @@ export const DODMONO_ARENA_ABI = [
   'function propertyOwner(uint256 matchId, uint8 tileId) view returns (address)',
 ] as const;
 
-/** Pre-verified 4-byte Solidity function selectors for zero-dependency EIP-1193 calls. */
+/** Keccak256-verified 4-byte Solidity function selectors for zero-dependency EIP-1193 calls. */
 export const SELECTORS = {
   // ConfidentialDodToken
-  faucetMint: '0x252e4f0e',
-  confidentialBalanceOf: '0x3f47e662', // confidentialBalanceOf(address)
-  setOperator: '0x0c729c39',           // setOperator(address,uint48)
-  isOperator: '0xb6363cf2',            // isOperator(address,address)
+  faucetMint: '0x13eda8fc',                   // faucetMint()
+  confidentialBalanceOf: '0x344ff101',        // confidentialBalanceOf(address)
+  setOperator: '0xd4febb96',                  // setOperator(address,uint48)
+  isOperator: '0xb6363cf2',                   // isOperator(address,address)
   // DodMonoConfidentialArena
-  createMatch: '0xc4f83316',           // createMatch(uint8,uint64)
-  joinMatch: '0xefaa55a0',             // joinMatch(uint256)
-  startMatch: '0x045f26d1',            // startMatch(uint256)
-  rollEncryptedDice: '0x493d9e9b',     // rollEncryptedDice(uint256)
-  openSealedAuction: '0x8a517891',     // openSealedAuction(uint256,uint8,uint64,uint32)
-  finalizeSealedAuction: '0x1f0b1f84', // finalizeSealedAuction(uint256)
-  drawMysteryVaultCard: '0x94c19a21',  // drawMysteryVaultCard(uint256)
-  nextMatchId: '0x29004b4a',           // nextMatchId()
+  createMatch: '0xe68ce0f4',                  // createMatch(uint8,uint64)
+  startSoloMatch: '0x91e22b01',               // startSoloMatch(uint64)
+  joinMatch: '0xfeb8c438',                    // joinMatch(uint256)
+  startMatch: '0xbf725a84',                   // startMatch(uint256)
+  rollEncryptedDice: '0x3fb5e188',            // rollEncryptedDice(uint256)
+  openSealedAuction: '0x7d0f4536',            // openSealedAuction(uint256,uint8,uint64,uint32)
+  finalizeSealedAuction: '0xa93f3c3c',        // finalizeSealedAuction(uint256)
+  drawMysteryVaultCard: '0x3f0b34bf',         // drawMysteryVaultCard(uint256)
+  openConfidentialMysteryBox: '0x540428a1',   // openConfidentialMysteryBox(uint256)
+  nextMatchId: '0xc5adf7c9',                  // nextMatchId()
+  nextBoxId: '0x5ebad500',                    // nextBoxId()
 } as const;
 
 export function padUint256(value: bigint | number): string {
@@ -97,4 +101,24 @@ export function encodeSetOperatorCalldata(operator: string, untilUnixSec: number
 
 export function encodeIsOperatorCalldata(holder: string, spender: string): string {
   return `${SELECTORS.isOperator}${padAddress(holder)}${padAddress(spender)}`;
+}
+
+export function encodeStartSoloMatchCalldata(startingBankroll = 15_000): string {
+  return `${SELECTORS.startSoloMatch}${padUint256(startingBankroll)}`;
+}
+
+export function encodeRollEncryptedDiceCalldata(matchId: number | bigint): string {
+  return `${SELECTORS.rollEncryptedDice}${padUint256(matchId)}`;
+}
+
+export function encodeOpenMysteryBoxCalldata(matchId: number | bigint): string {
+  return `${SELECTORS.openConfidentialMysteryBox}${padUint256(matchId)}`;
+}
+
+export function encodeDrawMysteryCardCalldata(matchId: number | bigint): string {
+  return `${SELECTORS.drawMysteryVaultCard}${padUint256(matchId)}`;
+}
+
+export function encodeNextMatchIdCalldata(): string {
+  return SELECTORS.nextMatchId;
 }

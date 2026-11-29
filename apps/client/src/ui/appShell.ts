@@ -11,7 +11,9 @@ import {
   PROPERTIES,
   PROPERTY_GROUPS,
   SHOP_COST,
+  SeededRng,
   TILES,
+  ZAMA_VAULT_TILE_LABELS,
   computeNetWorth,
   formatMoneyShort,
   getActiveMarketEventId,
@@ -64,6 +66,7 @@ import {
 import { LocalGameController, buildBotPlayers } from '../controllers/localGameController.js';
 import { OnlineGameController } from '../controllers/onlineGameController.js';
 import type { GameSessionController, SessionCallbacks } from '../controllers/gameTypes.js';
+import { ZamaUiController, renderZamaIconSvg } from './zamaPanels.js';
 import {
   COLORBLIND_SHAPES,
   formatEventFeedText,
@@ -167,7 +170,7 @@ export class DoodleAppShell {
   private challengeLayer!: HTMLElement;
   private modalLayer!: HTMLElement;
 
-  private screen: ScreenKind = 'splash';
+  private screen: ScreenKind = 'menu';
   private activeSessionSeq = 0;
   private controller: GameSessionController | null = null;
   private onlineController: OnlineGameController | null = null;
@@ -176,6 +179,9 @@ export class DoodleAppShell {
   private showHowToPlay = false;
   private showSettings = false;
   private showSupportModal = false;
+  private zama!: ZamaUiController;
+  private activeSealedAuctionId: number | null = null;
+  private practiceChallengeActive = false;
   private emoteTrayOpen = false;
   private feedOpen = false;
   private minimapOpen = false;
@@ -256,7 +262,7 @@ export class DoodleAppShell {
   private draftBotCount = 3;
   private draftBotDiff: BotDifficulty = 'pintar';
   private draftLobbyBotDiff: BotDifficulty = 'pintar';
-  private draftRulePreset: GameModePreset = 'klasik';
+  private draftRulePreset: GameModePreset = 'zama_vault';
   private draftLocalCount = 2;
   private draftLocalNames = ['Mochi', 'Koko', 'Wekwek', 'Boba', 'Roro', 'Toady'];
   private draftLocalPawns: PawnId[] = ['kucing', 'kodok', 'bebek', 'panda', 'dino', 'jamur'];
@@ -323,6 +329,40 @@ export class DoodleAppShell {
     this.modalLayer = this.root.querySelector<HTMLElement>('#layer-modals')!;
 
     this.setupResilientTurnHandlers();
+
+    this.zama = new ZamaUiController(this.root, {
+      getLanguage: () => this.lang,
+      onToggleLanguage: () => {
+        this.settings.language = this.lang === 'en' ? 'id' : 'en';
+        this.saveSettings();
+        this.scene.setLanguage(this.settings.language);
+        this.render();
+      },
+      onThemeChange: (theme) => {
+        this.scene.setBoardTheme(theme);
+      },
+      onFheOperation: (op) => {
+        const pulseColor = op.kmsVerified ? '#2DD4BF' : '#FFD208';
+        this.scene.pulseCipherCore(pulseColor);
+      },
+      onToast: (message) => {
+        this.showToast(message);
+      },
+      onPracticeChallenge: (archetype) => {
+        this.launchPracticeFheChallenge(archetype);
+      },
+      getCurrentPlayerContext: () => {
+        const localId = this.controller?.getLocalPlayerId() ?? 'p1';
+        const me = this.gameState?.players.find((p) => p.id === localId);
+        return {
+          playerId: me?.id ?? 'p1',
+          playerName: me?.name ?? this.draftName,
+          money: me?.money ?? 18_000,
+          inMatch: Boolean(this.gameState && this.screen === 'game'),
+        };
+      },
+      playClick: () => this.sound.playUiClick(),
+    });
 
     this.scene.setTileClickCallback((tileId) => {
       if (this.screen === 'game' && this.gameState) {
@@ -889,6 +929,100 @@ export class DoodleAppShell {
     this.render();
   }
 
+  /** Mirrors live Monopoly events into Zama FHEVM ciphertext handles, ACL proofs, & Fog-of-War Shadow Traps. */
+  private syncZamaConfidentialEvents(events: GameEvent[], state: GameState): void {
+    if (!this.zama) return;
+    const fhe = this.zama.coprocessor;
+    const findName = (pid: string) => state.players.find((p) => p.id === pid)?.name ?? pid;
+
+    for (const ev of events) {
+      if (ev.type === 'GameStarted') {
+        fhe.reset();
+        this.activeSealedAuctionId = null;
+        state.players.forEach((p, idx) => {
+          fhe.syncPlayerBalance(p.id, p.name, p.money);
+          fhe.assignSecretMission(p.id, p.name, idx % 4);
+        });
+      } else if (ev.type === 'DiceRolled') {
+        const pair = ev.dicePairs[0];
+        if (pair && pair.length >= 2) {
+          fhe.recordEncryptedDiceRoll(ev.playerId, findName(ev.playerId), pair[0], pair[1]);
+        }
+      } else if (ev.type === 'MoneyChanged') {
+        const pl = state.players.find((p) => p.id === ev.playerId);
+        if (pl) {
+          fhe.syncPlayerBalance(pl.id, pl.name, ev.balance);
+        }
+      } else if (ev.type === 'PawnMoved') {
+        const hits = fhe.probeTrapsAtTile(ev.playerId, findName(ev.playerId), ev.to);
+        for (const res of hits) {
+          if (res.hit) {
+            this.showToast(
+              this.lang === 'en'
+                ? `SHADOW TRAP #${res.trapId} SPRUNG on Tile #${ev.to}! ${findName(ev.playerId)} hit an encrypted trap ($${res.bountyPaid.toLocaleString()} cDOD)!`
+                : `JEBAKAN BAYANGAN #${res.trapId} MELEDAK di Petak #${ev.to}! ${findName(ev.playerId)} kena jebakan rahasia ($${res.bountyPaid.toLocaleString()} cDOD)!`,
+            );
+          }
+        }
+      } else if (ev.type === 'AuctionStarted') {
+        const label = ZAMA_VAULT_TILE_LABELS[ev.tileId]?.name ?? getPropertyAt(ev.tileId)?.name ?? `Tile #${ev.tileId}`;
+        this.activeSealedAuctionId = fhe.openSealedAuction(ev.tileId, label, Math.max(100, ev.startingBid));
+      } else if (ev.type === 'AuctionBid' && this.activeSealedAuctionId !== null) {
+        const bidder = state.players.find((p) => p.id === ev.playerId);
+        try {
+          fhe.submitSealedBid(
+            this.activeSealedAuctionId,
+            ev.playerId,
+            bidder?.name ?? ev.playerId,
+            ev.amount,
+            bidder?.money ?? 15_000,
+          );
+        } catch {
+          // Player already sealed initial commitment in this auction round
+        }
+      } else if (ev.type === 'AuctionWon' && this.activeSealedAuctionId !== null) {
+        fhe.finalizeAndSettleAuction(this.activeSealedAuctionId);
+        this.activeSealedAuctionId = null;
+      } else if (ev.type === 'CardDrawn' && state.rulePreset === 'zama_vault') {
+        fhe.drawMysteryVaultCard(ev.playerId, findName(ev.playerId));
+      }
+    }
+    this.zama.syncAllViews();
+  }
+
+  /** Launches a standalone interactive practice session for the 2 Zama FHE mini-games from FHE Lab. */
+  private launchPracticeFheChallenge(archetype: 'cipher_auction' | 'acl_keymaster'): void {
+    const seed = (Date.now() & 0x7fffffff) || 2026;
+    const spec = ARCHETYPE_REGISTRY[archetype];
+    const params = spec.buildParams(new SeededRng(seed), 2, archetype === 'cipher_auction' ? 7 : 9);
+    const localId = this.controller?.getLocalPlayerId() ?? 'practice_player';
+    const challenge: ActiveChallenge = {
+      tileId: archetype === 'cipher_auction' ? 7 : 9,
+      archetype,
+      mode: 'solo',
+      difficulty: 2,
+      title: spec.displayName,
+      flavorText: spec.instruction,
+      seed,
+      params,
+      reward: { money: 800, bonusType: 'none' },
+      penalty: { type: 'none' },
+      ownerPlayerId: localId,
+      participantIds: [localId],
+      submissions: {},
+      deadlineAt: Date.now() + spec.baseDurationMs + 4000,
+      durationMs: spec.baseDurationMs + 4000,
+    };
+    this.practiceChallengeActive = true;
+    this.activeChallengeModal?.cleanup?.();
+    this.activeChallengeModal = {
+      challenge,
+      localParticipantId: localId,
+      duelPicked: true,
+    };
+    this.renderChallengeLayerIfNeeded();
+  }
+
   private createSessionCallbacks(sessionId: number): SessionCallbacks {
     return {
       onStateChange: (state) => {
@@ -912,6 +1046,7 @@ export class DoodleAppShell {
       onEvents: async (events, finalState) => {
         if (sessionId !== this.activeSessionSeq) return;
         this.ingestEventsIntoFeed(events, finalState);
+        this.syncZamaConfidentialEvents(events, finalState);
         if (events.some((e) => e.type === 'DiceRolled' || e.type === 'TurnStarted' || e.type === 'GameWon')) {
           this.clearRollPending();
           this.scene.cancelOptimisticDiceShake();
@@ -1451,6 +1586,24 @@ export class DoodleAppShell {
             language: this.settings.language,
             sound: this.sound,
             onSubmit: (sub) => {
+              if (this.practiceChallengeActive && this.activeChallengeModal) {
+                const ch = this.activeChallengeModal.challenge;
+                const spec = ARCHETYPE_REGISTRY[ch.archetype];
+                const outcome = spec.validate(ch.params, sub, ch.seed);
+                this.activeChallengeModal.cleanup?.();
+                cancelAnimationFrame(this.challengeTimerRaf);
+                this.activeChallengeModal.stamp = {
+                  success: outcome.success,
+                  summary: outcome.reason ?? (outcome.success ? 'Verified!' : 'Try again!'),
+                };
+                this.renderChallengeLayerIfNeeded();
+                window.setTimeout(() => {
+                  this.practiceChallengeActive = false;
+                  this.activeChallengeModal = null;
+                  this.renderChallengeLayerIfNeeded();
+                }, 2000);
+                return;
+              }
               this.controller?.submitChallenge(sub);
             },
           });
@@ -1879,13 +2032,18 @@ export class DoodleAppShell {
     const activeMeta = getPawnMeta(this.draftPawn, this.lang);
     const accMeta = getAccessoryMeta(this.draftAccessory, this.lang);
     const en = this.lang === 'en';
+    const isZama = this.zama?.getTheme() === 'zama';
     return `
       <div class="screen-showcase">
         <div class="doodle-card sketchbook-panel menu-box">
           ${this.renderLangToggleBtnHtml()}
-          <div class="showcase-badge">${renderUiIconSvg('trophy', 15)} ${en ? 'Classic 3D Edition' : 'Edisi Klasik 3D'}</div>
-          <h1 class="game-logo monopoly-crest-logo">DODMONO</h1>
-          <p class="subtitle">${en ? 'Pick your favorite way to play!' : 'Pilih mode bermain favoritmu!'}</p>
+          <div class="zama-menu-kicker">${renderZamaIconSvg('lock', 13)} ${isZama ? 'ZAMA FHEVM • CONFIDENTIAL GAMING' : en ? 'Classic 3D Edition' : 'Edisi Klasik 3D'}</div>
+          <h1 class="game-logo monopoly-crest-logo">${isZama ? 'DODMONO X' : 'DODMONO'}</h1>
+          <p class="subtitle">${
+            en
+              ? 'Confidential 3D Monopoly — ERC-7984 bankrolls, Sealed Vickrey auctions & zero wallet wall!'
+              : 'Monopoly 3D Rahasia — Saldo ERC-7984, lelang tertutup Vickrey & langsung main 1 klik!'
+          }</p>
           <button class="doodle-btn menu-profile-card stagger-item" id="btn-menu-studio" title="${this.t('studioTitle')}">
             <span class="menu-profile-avatar">${pawnSvg(this.draftPawn, this.draftColor, 38, this.draftAccessory)}</span>
             <span class="menu-profile-meta">
@@ -1907,7 +2065,7 @@ export class DoodleAppShell {
               : ''
           }
           <button class="doodle-btn doodle-btn-yellow quick-match-btn stagger-item" id="btn-menu-quick-bot">
-            ${renderUiIconSvg('play', 18)} <span>${en ? 'Quick Play (vs 3 Smart Bots)' : 'Main Cepat (vs 3 Bot Pintar)'}</span>
+            ${renderUiIconSvg('play', 18)} <span>${en ? 'Quick Play — Zama FHE Mode (vs 3 Bots)' : 'Main Cepat — Mode Zama FHE (vs 3 Bot)'}</span>
           </button>
           <button class="doodle-btn doodle-btn-primary stagger-item stagger-1" id="btn-menu-online">
             ${renderUiIconSvg('globe', 18)} ${this.t('playOnline')} (2-6)
@@ -1918,19 +2076,24 @@ export class DoodleAppShell {
           <button class="doodle-btn doodle-btn-blue stagger-item stagger-3" id="btn-menu-bot">
             ${renderUiIconSvg('bot', 18)} ${this.t('playBot')}
           </button>
+          <div class="zama-quick-tools-row stagger-item stagger-4">
+            <button class="doodle-btn" id="btn-menu-fhe-lab" style="font-size:0.78rem;padding:6px;">${renderZamaIconSvg('lab', 14)} FHE Lab</button>
+            <button class="doodle-btn" id="btn-menu-traps" style="font-size:0.78rem;padding:6px;">${renderZamaIconSvg('trap', 14)} ${en ? 'Vault & Traps' : 'Brankas'}</button>
+            <button class="doodle-btn" id="btn-menu-sepolia" style="font-size:0.78rem;padding:6px;">${renderZamaIconSvg('wallet', 14)} Sepolia</button>
+          </div>
           <div class="menu-util-row stagger-item stagger-4">
             <button class="doodle-btn" id="btn-menu-howto">${renderUiIconSvg('help', 15)} ${this.t('howToPlay')}</button>
             <button class="doodle-btn" id="btn-menu-settings">${renderUiIconSvg('settings', 15)} ${this.t('settings')}</button>
-            <button class="doodle-btn doodle-btn-pink" id="btn-menu-support">${renderUiIconSvg('heart', 15)} ${this.t('supportBtn')}</button>
+            <button class="doodle-btn" id="btn-menu-support">${renderZamaIconSvg('shield', 15)} ${this.t('supportBtn')}</button>
           </div>
-          <div class="showcase-hint">${en ? 'Drag the 3D board to orbit the diorama' : 'Tarik papan 3D untuk mengintip diorama'}</div>
+          <div class="showcase-hint">${en ? 'Drag the 3D board to orbit the Zama Cipher Vault' : 'Tarik papan 3D untuk mengintip Zama Cipher Vault'}</div>
         </div>
       </div>
     `;
   }
 
   private renderRulePresetPickerHtml(canEdit: boolean): string {
-    const presets: GameModePreset[] = ['klasik', 'kilat', 'pesta_item'];
+    const presets: GameModePreset[] = ['zama_vault', 'klasik', 'kilat', 'pesta_item'];
     const currentMeta = getModeMeta(this.draftRulePreset, this.lang);
     return `
       <label><b>${this.t('modeRules')}</b></label>
@@ -2464,7 +2627,17 @@ export class DoodleAppShell {
                       }
                     </div>
                     <div class="tabular-num ledger-meta-line">
-                      <span class="ledger-cash-text" data-money-pid="${p.id}">${formatMoney(this.getDisplayedMoney(p.id, p.money))}</span>
+                      ${
+                        state.rulePreset === 'zama_vault' && p.id !== localId && !p.bankrupt
+                          ? `<span class="cdod-encrypted-pill" title="ERC-7984 Confidential Balance — Rival ACL Denied">🔒 cDOD ••••</span>`
+                          : state.rulePreset === 'zama_vault' && p.id === localId && !this.zama?.isSelfBalanceRevealed()
+                            ? `<span class="cdod-encrypted-pill" title="Masked — open Vault tab to userDecrypt">🔒 cDOD ••••</span>`
+                            : `<span class="ledger-cash-text" data-money-pid="${p.id}">${formatMoney(this.getDisplayedMoney(p.id, p.money))}</span>${
+                                state.rulePreset === 'zama_vault' && p.id === localId
+                                  ? `<span class="cdod-decrypted-pill" title="Decrypted via EIP-712 userDecrypt">cDOD 🔓</span>`
+                                  : ''
+                              }`
+                      }
                       <span class="ledger-tile-sub">${ownedCount} ${en ? 'deeds' : 'akta'} · ${this.t('tileShort')}${p.position}</span>
                     </div>
                     ${this.renderPlayerDeedSwatches(state, p.id)}
@@ -3132,18 +3305,24 @@ export class DoodleAppShell {
   }
 
   private renderSupportModal(): string {
+    const en = this.lang === 'en';
     return `
       <div class="challenge-backdrop" id="support-modal-backdrop">
         <div class="doodle-card menu-box setup-card-compact stagger-item">
-          <h2 class="modal-heading">${renderUiIconSvg('heart', 20)} <span>${this.t('supportTitle')}</span></h2>
-          <div class="support-modal-body">
-            <p class="support-desc">${escapeHtml(this.t('supportDesc'))}</p>
-            <div class="support-qr-frame">
-              <img class="support-qr-img" src="/saweria-qr.png" alt="Saweria QR DodMono" />
-            </div>
-            <p class="support-note">${escapeHtml(this.t('supportNote'))}</p>
+          <h2 class="modal-heading">${renderZamaIconSvg('shield', 20)} <span>${this.t('supportTitle')}</span></h2>
+          <div class="support-modal-body" style="text-align:left;gap:10px;display:flex;flex-direction:column;">
+            <p class="support-desc" style="margin:0;">${escapeHtml(this.t('supportDesc'))}</p>
+            <div class="zama-code-block" style="font-size:0.75rem;">• ERC-7984 Banknotes: ConfidentialDodToken (euint64 cDOD)
+• Zero-Leak Auctions: Vickrey 2nd-price + FHE.select bluff clamp
+• Verifiable Dice: FHE.randEuint8() + KMS FHE.checkSignatures()
+• Fog-of-War Traps: Encrypted euint8 tile + 1-bit FHE.eq probe
+• Private Cards &amp; Missions: Owner-only FHE.allow() userDecrypt</div>
+            <p class="support-note" style="margin:0;">${escapeHtml(this.t('supportNote'))}</p>
           </div>
-          <button class="doodle-btn doodle-btn-primary" id="btn-close-support">${this.t('close')}</button>
+          <div style="display:flex;gap:8px;width:100%;">
+            <button class="doodle-btn doodle-btn-yellow" id="btn-support-open-lab" style="flex:1;">${en ? 'Open FHE Lab' : 'Buka FHE Lab'}</button>
+            <button class="doodle-btn doodle-btn-primary" id="btn-close-support" style="flex:1;">${this.t('close')}</button>
+          </div>
         </div>
       </div>
     `;
@@ -3268,6 +3447,18 @@ export class DoodleAppShell {
       this.sound.playUiClick();
       this.showSupportModal = true;
       this.renderModalsLayer();
+    });
+    q('#btn-menu-fhe-lab')?.addEventListener('click', () => {
+      this.sound.playUiClick();
+      this.zama.openLab('vickrey');
+    });
+    q('#btn-menu-traps')?.addEventListener('click', () => {
+      this.sound.playUiClick();
+      this.zama.openLab('traps_vault');
+    });
+    q('#btn-menu-sepolia')?.addEventListener('click', () => {
+      this.sound.playUiClick();
+      this.zama.openLab('sepolia_erc7984');
     });
     q('#btn-back-menu')?.addEventListener('click', () => {
       this.sound.playUiClick();
@@ -4114,6 +4305,12 @@ export class DoodleAppShell {
       this.showSettings = false;
       this.renderModalsLayer();
       this.renderMainLayer();
+    });
+    q('#btn-support-open-lab')?.addEventListener('click', () => {
+      this.sound.playUiClick();
+      this.showSupportModal = false;
+      this.renderModalsLayer();
+      this.zama.openLab('vickrey');
     });
     q('#btn-close-support')?.addEventListener('click', () => {
       this.sound.playUiClick();

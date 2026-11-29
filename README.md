@@ -11,7 +11,21 @@
 [![Solidity 0.8.27](https://img.shields.io/badge/Solidity-0.8.27%20Cancun-A78BFA?style=for-the-badge)](./contracts)
 [![Tests Passing](https://img.shields.io/badge/Tests-109%20%2F%20109%20Passing-34D399?style=for-the-badge)](#3-run-all-automated-tests-109--109-passing)
 
-**DodMono X** transforms classic 3D multiplayer Monopoly into a **zero-leak psychological strategy game that literally could not exist on a transparent public blockchain**. Powered by **Fully Homomorphic Encryption (Zama FHEVM)** and **OpenZeppelin ERC-7984 (`cDOD`)**, players compete with hidden bankrolls, zero-leak Sealed-Bid Vickrey property auctions, verifiably fair on-chain encrypted dice, Fog-of-War hidden board traps, and private Mystery Vault cards — all playable in **1 click with zero wallet friction**, or live on **Ethereum Sepolia** via MetaMask/Rabby.
+**DodMono X** transforms classic 3D multiplayer Monopoly into a **zero-leak psychological strategy game that literally could not exist on a transparent public blockchain**. Powered by **Fully Homomorphic Encryption (Zama FHEVM)** and **OpenZeppelin ERC-7984 (`cDOD`)**, players compete with hidden bankrolls, zero-leak Sealed-Bid Vickrey property auctions, verifiably fair on-chain encrypted dice, Fog-of-War hidden board traps, provable-odds private Mystery Boxes, and private Mystery Vault cards — all playable in **1 click with zero wallet friction**, or live on **Ethereum Sepolia** via MetaMask/Rabby.
+
+---
+
+## Live Ethereum Sepolia Deployment (`Chain ID 11155111`)
+
+| Contract / Verification Tx | Ethereum Sepolia Address / Hash | Etherscan Proof |
+|---|---|---|
+| **`ConfidentialDodToken` (ERC-7984 `cDOD`)** | `0x48B36bdd898C047477B24A85afF0e96e15F04d6a` | [View Token on Sepolia Etherscan ↗](https://sepolia.etherscan.io/address/0x48B36bdd898C047477B24A85afF0e96e15F04d6a) |
+| **`DodMonoConfidentialArena` (`ZamaEthereumConfig`)** | `0xeC3f240Fa905e2CDeAD8815F38e0b7084f788E4f` | [View Arena on Sepolia Etherscan ↗](https://sepolia.etherscan.io/address/0xeC3f240Fa905e2CDeAD8815F38e0b7084f788E4f) |
+| **Wire `cDOD.setArena(Arena)`** | `0x2a523b96…2a12184d` | [Tx Proof ↗](https://sepolia.etherscan.io/tx/0x2a523b96d439a70c2f7fe86281e42c855ae1315a8441643fd587952c2a12184d) |
+| **Live Round #1: `startSoloMatch(15000)`** *(ERC-7984 mint + encrypted Secret Mission)* | `0x8a1eb5d6…f88a97b3` | [Tx Proof ↗](https://sepolia.etherscan.io/tx/0x8a1eb5d622ed4e1ce1e192ef88a24324a2e12d87d7373ed038711902f88a97b3) |
+| **Live Round #2: `rollEncryptedDice(#1)`** *(on-chain `FHE.randEuint8()` dice)* | `0xff99de00…cf4695aa` | [Tx Proof ↗](https://sepolia.etherscan.io/tx/0xff99de00a33e7b9c569877c44fb6275e5229320cb03483cb72958ab6cf4695aa) |
+| **Live Round #3: `openConfidentialMysteryBox(#1)`** *(provable 5/15/30/50% odds -> private ERC-7984 mint)* | `0x57c6f02f…a54c46a0b` | [Tx Proof ↗](https://sepolia.etherscan.io/tx/0x57c6f02f824cbe3e6f9888c391f45e9398b530412571f0779a23574a54c46a0b) |
+| **Live Round #4: `drawMysteryVaultCard(#1)`** *(hidden `euint8` hand, owner-only ACL)* | `0x46569a44…2a21c2d8` | [Tx Proof ↗](https://sepolia.etherscan.io/tx/0x46569a4488bdea6e31cd76c545c5c467e81f3ac455c487dfb55e42072a21c2d8) |
 
 ---
 

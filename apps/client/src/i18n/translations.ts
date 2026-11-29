@@ -29,7 +29,7 @@ export type AppLanguage = 'id' | 'en';
 /** Localized metadata for the four game mode presets. */
 export const GAME_MODE_META: Record<GameModePreset, { name: string; desc: string }> = {
   zama_vault: {
-    name: 'Zama Cipher Vault',
+    name: 'Cipher Vault',
     desc: 'Mode Rahasia FHEVM (+$3K cDOD, 100 giliran): saldo lawan terenkripsi ERC-7984, lelang Vickrey, jebakan bayangan & arena FHE!',
   },
   klasik: { name: 'Klasik', desc: 'Monopoly klasik 200 giliran: 8 grup warna, rumah/hotel, trade, penjara & lelang!' },
@@ -136,8 +136,8 @@ const COLOR_NAMES_EN: Record<PlayerColorId, string> = {
 
 const MODE_META_EN: Record<GameModePreset, { name: string; shortLabel: string; description: string }> = {
   zama_vault: {
-    name: 'Zama Cipher Vault (FHE)',
-    shortLabel: 'Zama FHE',
+    name: 'Cipher Vault (FHE)',
+    shortLabel: 'Cipher FHE',
     description: 'Confidential Mode (+$3K cDOD, 100 turns): masked ERC-7984 rival bankrolls, Sealed Vickrey auctions, Shadow Traps & FHE arenas!',
   },
   klasik: {
@@ -295,7 +295,7 @@ export function getModeMeta(preset: GameModePreset, lang: AppLanguage): {
   if (lang === 'id') {
     const shortLabel =
       preset === 'zama_vault'
-        ? 'Zama FHE'
+        ? 'Cipher FHE'
         : preset === 'klasik'
           ? 'Klasik'
           : preset === 'kilat'
@@ -1136,9 +1136,9 @@ const ID_STRINGS: Record<UiKey, string> = {
   spectatingDuel: 'Duel 1v1: {a} vs {b} (Kt.{tile})',
   missionLabel: 'Misi',
   botPlaying: 'Bot sedang memainkan tantangan secara otomatis...',
-  supportBtn: 'Zama FHE',
-  supportTitle: 'DodMono X — Zama FHEVM Confidential Gaming',
-  supportDesc: 'Dibangun khusus untuk Zama Developer Program Mainnet Season 5 dengan ERC-7984 cDOD, Lelang Tertutup Vickrey, Dadu FHE.randEuint8 & Jebakan Bayangan euint8.',
+  supportBtn: 'FHE Protocol',
+  supportTitle: 'DodMono X — Confidential 3D Gaming',
+  supportDesc: 'Dibangun di atas Zama Protocol (FHEVM) dengan token ERC-7984 cDOD, Lelang Tertutup Vickrey, Dadu FHE.randEuint8, Jebakan Bayangan euint8 & Mystery Box privat.',
   supportNote: 'Buka FHE Lab atau hubungkan dompet Ethereum Sepolia untuk memverifikasi kontrak pintar secara langsung.',
   shopTitle: 'Toko Item Doodle',
   shopMysteryDesc: 'Kotak Gacha Misteri (1 item taktis acak)',
@@ -1272,9 +1272,9 @@ const EN_STRINGS: Record<UiKey, string> = {
   spectatingDuel: '1v1 Duel: {a} vs {b} (Tile {tile})',
   missionLabel: 'Mission',
   botPlaying: 'Bot is playing this challenge automatically...',
-  supportBtn: 'Zama FHE',
-  supportTitle: 'DodMono X — Zama FHEVM Confidential Gaming',
-  supportDesc: 'Built natively for Zama Developer Program Mainnet Season 5 with ERC-7984 cDOD banknotes, Zero-Leak Sealed-Bid Vickrey Auctions, FHE.randEuint8 dice & encrypted Shadow Traps.',
+  supportBtn: 'FHE Protocol',
+  supportTitle: 'DodMono X — Confidential 3D Gaming',
+  supportDesc: 'Built on the Zama Protocol (FHEVM) with ERC-7984 cDOD banknotes, Zero-Leak Sealed-Bid Vickrey Auctions, FHE.randEuint8 dice, encrypted Shadow Traps & provable-odds Mystery Boxes.',
   supportNote: 'Open FHE Lab or connect an Ethereum Sepolia wallet to inspect encrypted ciphertext handles and live smart contracts.',
   shopTitle: 'Doodle Tactical Shop',
   shopMysteryDesc: 'Mystery Box Spin (1 random tactical item)',

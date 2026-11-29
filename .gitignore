@@ -27,8 +27,13 @@ node_modules/
 
 # Build & compilation artifacts
 dist/
+dist-deweb/
 build/
 out/
+artifacts/
+cache/
+fhevmTemp/
+typechain-types/
 .vite/
 .vitest/
 .vercel

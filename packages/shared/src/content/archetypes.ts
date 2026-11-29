@@ -1709,6 +1709,278 @@ export const ARCHETYPE_REGISTRY: Record<ChallengeArchetype, ArchetypeSpec> = {
       };
     },
   },
+
+  cipher_auction: {
+    id: 'cipher_auction',
+    displayName: 'Cipher Vault Auction',
+    instruction:
+      'Submit a sealed encrypted Vickrey bid! Outbid the hidden rival commitment without exceeding your cDOD budget.',
+    baseDurationMs: 14000,
+    allowedModes: ['solo'],
+    buildParams: (rng, difficulty) => {
+      const properties = [
+        { name: 'Zama Citadel', reserve: 1800, baseRival: 2400 },
+        { name: 'ERC-7984 Vault Spire', reserve: 1600, baseRival: 2100 },
+        { name: 'KMS Quorum Tower', reserve: 1400, baseRival: 1900 },
+        { name: 'Coprocessor Core', reserve: 2000, baseRival: 2700 },
+      ];
+      const prop = rng.pick(properties);
+      const jitter = rng.nextInt(-2, 4) * 150;
+      const hiddenRivalBid = Math.max(prop.reserve + 200, prop.baseRival + jitter + (difficulty - 1) * 100);
+      const playerBudget = hiddenRivalBid + rng.nextInt(4, 9) * 150;
+      const lowOpt = Math.max(prop.reserve, hiddenRivalBid - rng.nextInt(2, 4) * 150);
+      const optimalOpt = hiddenRivalBid + rng.nextInt(1, 3) * 150;
+      const safeHighOpt = Math.min(playerBudget, optimalOpt + 450);
+      const bluffOverBudget = playerBudget + 900;
+      const options = rng.shuffle([lowOpt, optimalOpt, safeHighOpt, bluffOverBudget]);
+      const rivalHandle = `0x${hashSeed(hiddenRivalBid, playerBudget, 'rival_bid').toString(16).padStart(8, '0')}…05`;
+      return {
+        propertyName: prop.name,
+        reservePrice: prop.reserve,
+        playerBudget,
+        hiddenRivalBid,
+        rivalHandle,
+        options,
+        optimalBid: optimalOpt,
+        difficulty,
+      };
+    },
+    validate: (params, sub) => {
+      const options = (params.options as number[]) ?? [];
+      const idx = sub.inputLog.answerIndex;
+      const chosenBid =
+        typeof sub.inputLog.extra?.chosenBid === 'number'
+          ? sub.inputLog.extra.chosenBid
+          : typeof idx === 'number' && options[idx] !== undefined
+            ? options[idx]
+            : 0;
+      const reserve = Number(params.reservePrice ?? 1500);
+      const budget = Number(params.playerBudget ?? 4000);
+      const rival = Number(params.hiddenRivalBid ?? 2400);
+
+      if (chosenBid > budget) {
+        return {
+          success: false,
+          score: 0,
+          reason: `Over-budget bluff ($${chosenBid.toLocaleString()} > $${budget.toLocaleString()} cDOD) silently clamped to $0 by FHE.select!`,
+        };
+      }
+      if (chosenBid < reserve) {
+        return {
+          success: false,
+          score: 0,
+          reason: `Bid $${chosenBid.toLocaleString()} below reserve $${reserve.toLocaleString()} — clamped to $0!`,
+        };
+      }
+      if (chosenBid > rival) {
+        const margin = chosenBid - rival;
+        const efficiencyBonus = margin <= 450 ? 25 : 0;
+        return {
+          success: true,
+          score: Math.min(130, 95 + efficiencyBonus),
+          reason: `Vickrey win! Beat encrypted rival bid & cleared at 2nd price ($${rival.toLocaleString()} cDOD)!`,
+        };
+      }
+      return {
+        success: false,
+        score: 0,
+        reason: `Outbid in ciphertext! Encrypted rival commitment cleared above $${chosenBid.toLocaleString()}.`,
+      };
+    },
+    simulateBot: (params, botDiff, rng) => {
+      const difficulty = Number(params.difficulty ?? 2);
+      const options = (params.options as number[]) ?? [1500, 2500, 3200, 5000];
+      const budget = Number(params.playerBudget ?? 4000);
+      const rival = Number(params.hiddenRivalBid ?? 2400);
+      const win = rng.chance(botSuccessRate(botDiff, difficulty));
+      const winningIndices = options
+        .map((v, i) => ({ v, i }))
+        .filter((x) => x.v > rival && x.v <= budget)
+        .map((x) => x.i);
+      const losingIndices = options
+        .map((v, i) => ({ v, i }))
+        .filter((x) => x.v <= rival || x.v > budget)
+        .map((x) => x.i);
+      const chosenIdx =
+        win && winningIndices.length > 0
+          ? rng.pick(winningIndices)
+          : losingIndices.length > 0
+            ? rng.pick(losingIndices)
+            : 0;
+      const reactionMs = rng.nextInt(1500, 4200);
+      return {
+        startedAt: 0,
+        completedAt: reactionMs,
+        reactionMs,
+        answerIndex: chosenIdx,
+        extra: { chosenBid: options[chosenIdx] ?? 0 },
+        claimedSuccess: win,
+        score: win ? 105 : 0,
+      };
+    },
+  },
+
+  acl_keymaster: {
+    id: 'acl_keymaster',
+    displayName: 'ACL Keymaster Audit',
+    instruction: 'Pick the exact Zama FHEVM rule that stops ciphertext leaks and enforces cryptographic fairness!',
+    baseDurationMs: 14000,
+    allowedModes: ['solo'],
+    buildParams: (rng, difficulty) => {
+      const scenarios = [
+        {
+          promptEn: 'Alice seals a bid (euint64). How does ConfidentialDodToken reject unaffordable bluffs WITHOUT leaking her balance?',
+          promptId: 'Alice mengirim bid terenkripsi (euint64). Bagaimana ConfidentialDodToken menolak bluff tanpa membocorkan saldonya?',
+          code: 'ebool ok = FHE.le(bid, bal);\neuint64 valid = ???',
+          optionsEn: [
+            'FHE.select(ok, bid, FHE.asEuint64(0))',
+            'require(decrypt(ok), "Too poor")',
+            'FHE.makePubliclyDecryptable(bal)',
+            'emit BalanceChecked(bal)',
+          ],
+          optionsId: [
+            'FHE.select(ok, bid, FHE.asEuint64(0))',
+            'require(decrypt(ok), "Saldo kurang")',
+            'FHE.makePubliclyDecryptable(bal)',
+            'emit BalanceChecked(bal)',
+          ],
+          correctIndex: 0,
+        },
+        {
+          promptEn: 'Only the drawing player should see their Mystery Vault card (euint8). Which ACL call grants owner-only userDecrypt?',
+          promptId: 'Hanya pemain penarik yang boleh melihat kartu Mystery Vault (euint8). ACL mana yang memberi izin owner-only?',
+          code: 'euint8 card = FHE.rem(FHE.randEuint8(), 8);\nFHE.allowThis(card);',
+          optionsEn: [
+            'FHE.allow(card, msg.sender)',
+            'FHE.makePubliclyDecryptable(card)',
+            'FHE.allow(card, address(0))',
+            'No ACL call needed',
+          ],
+          optionsId: [
+            'FHE.allow(card, msg.sender)',
+            'FHE.makePubliclyDecryptable(card)',
+            'FHE.allow(card, address(0))',
+            'Tidak perlu panggilan ACL',
+          ],
+          correctIndex: 0,
+        },
+        {
+          promptEn: 'Before trusting off-chain decrypted dice faces in settleDiceRoll(), what MUST the contract verify on-chain?',
+          promptId: 'Sebelum mempercayai hasil dadu terdekripsi di settleDiceRoll(), apa yang WAJIB diverifikasi di kontrak?',
+          code: '// Off-chain KMS returned (cleartexts, proof)\n???(handles, cleartexts, proof);',
+          optionsEn: [
+            'FHE.checkSignatures(...)',
+            'block.timestamp > 0',
+            'msg.sender == tx.origin',
+            'FHE.randEuint8()',
+          ],
+          optionsId: [
+            'FHE.checkSignatures(...)',
+            'block.timestamp > 0',
+            'msg.sender == tx.origin',
+            'FHE.randEuint8()',
+          ],
+          correctIndex: 0,
+        },
+        {
+          promptEn: 'Bob lands on tile #8 and MISSES Alice’s hidden trap on tile #14. What is made publicly decryptable?',
+          promptId: 'Bob mendarat di petak #8 dan MELESET dari jebakan rahasia Alice di petak #14. Apa yang dibuka ke publik?',
+          code: 'ebool isHit = FHE.and(armed, FHE.eq(trapTile, 8));',
+          optionsEn: [
+            'ONLY the 1-bit ebool `isHit` (tile #14 stays secret!)',
+            'Alice’s encrypted tile #14 coordinate',
+            'Alice’s full ERC-7984 cDOD balance',
+            'Both tile #14 and bounty amount',
+          ],
+          optionsId: [
+            'HANYA 1-bit ebool `isHit` (petak #14 tetap rahasia!)',
+            'Koordinat petak #14 milik Alice',
+            'Seluruh saldo ERC-7984 cDOD milik Alice',
+            'Petak #14 sekaligus nominal bounty',
+          ],
+          correctIndex: 0,
+        },
+        {
+          promptEn: 'How does DodMonoConfidentialArena pass a ciphertext bid to ConfidentialDodToken for ONE transaction without permanent ACL?',
+          promptId: 'Bagaimana Arena mengirim handle bid ke ConfidentialDodToken untuk SATU transaksi tanpa memberi izin ACL permanen?',
+          code: '???(rawBid, address(dodToken));\ndodToken.clampAffordableBid(msg.sender, rawBid, reserve);',
+          optionsEn: [
+            'FHE.allowTransient',
+            'FHE.makePubliclyDecryptable',
+            'FHE.randEuint64',
+            'ERC20.approve',
+          ],
+          optionsId: [
+            'FHE.allowTransient',
+            'FHE.makePubliclyDecryptable',
+            'FHE.randEuint64',
+            'ERC20.approve',
+          ],
+          correctIndex: 0,
+        },
+        {
+          promptEn: 'In DodMono X’s Sealed-Bid Vickrey auction (Alice=$5K, Bob=$3.2K), which values stay encrypted FOREVER?',
+          promptId: 'Di lelang tertutup Vickrey DodMono X (Alice=$5K, Bob=$3.2K), nilai mana yang tetap terenkripsi SELAMANYA?',
+          code: '// Settled: Winner = Alice, Clearing Price = $3,200',
+          optionsEn: [
+            'Alice’s $5K max bid & all losing bids',
+            'Winner address & tile #ID',
+            'The $3,200 Vickrey clearing price',
+            'None — every bid is revealed after close',
+          ],
+          optionsId: [
+            'Bid maks $5K Alice & seluruh bid yang kalah',
+            'Alamat pemenang & nomor petak',
+            'Harga kliring Vickrey $3.200',
+            'Tidak ada — semua bid dibuka setelah tutup',
+          ],
+          correctIndex: 0,
+        },
+      ];
+      const picked = rng.pick(scenarios);
+      const perm = rng.shuffle([0, 1, 2, 3]);
+      return {
+        promptEn: picked.promptEn,
+        promptId: picked.promptId,
+        code: picked.code,
+        optionsEn: perm.map((i) => picked.optionsEn[i]),
+        optionsId: perm.map((i) => picked.optionsId[i]),
+        correctAnswer: perm.indexOf(picked.correctIndex),
+        difficulty,
+      };
+    },
+    validate: (params, sub) => {
+      const correct = Number(params.correctAnswer ?? 0);
+      const ans = sub.inputLog.answerIndex;
+      const reaction = sub.inputLog.reactionMs ?? sub.inputLog.completedAt - sub.inputLog.startedAt;
+      if (reaction < MIN_REACTION_MS) {
+        return { success: false, score: 0, reason: 'Respon terlalu cepat' };
+      }
+      const ok = ans === correct;
+      return {
+        success: ok,
+        score: ok ? Math.max(70, Math.round(130 - reaction / 100)) : 0,
+        reason: ok
+          ? 'Zero-leak FHEVM ACL verified!'
+          : 'Ciphertext leak risk detected — review FHEVM ACL rules!',
+      };
+    },
+    simulateBot: (params, botDiff, rng) => {
+      const difficulty = Number(params.difficulty ?? 2);
+      const correct = Number(params.correctAnswer ?? 0);
+      const win = rng.chance(botSuccessRate(botDiff, difficulty));
+      const answerIndex = win ? correct : (correct + rng.nextInt(1, 3)) % 4;
+      const reactionMs = rng.nextInt(1400, 4200);
+      return {
+        startedAt: 0,
+        completedAt: reactionMs,
+        reactionMs,
+        answerIndex,
+        claimedSuccess: win,
+        score: win ? 96 : 0,
+      };
+    },
+  },
 };
 
 export const PLAYABLE_TILE_ARCHETYPES: Array<Exclude<ChallengeArchetype, 'start'>> = [
@@ -1736,6 +2008,8 @@ export const PLAYABLE_TILE_ARCHETYPES: Array<Exclude<ChallengeArchetype, 'start'
   'math_compare',
   'target_sum',
   'arrow_blitz',
+  'cipher_auction',
+  'acl_keymaster',
 ];
 
 export function deriveChallengeRuntimeSeed(matchSeed: number, eventSeq: number, tileId: number): number {

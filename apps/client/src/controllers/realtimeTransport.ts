@@ -3,7 +3,7 @@ const DEFAULT_MQTT_BROKERS = [
   'wss://broker.hivemq.com:8884/mqtt',
 ];
 
-const BROADCAST_CHANNEL_NAME = 'dodsnake-relay-v1';
+const BROADCAST_CHANNEL_NAME = 'dodmono-fhe-relay-v1';
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -50,7 +50,7 @@ function encodeUtf8String(str: string): Uint8Array {
 }
 
 export function encodeMqttConnectPacket(clientId: string, keepAliveSec = 45): Uint8Array {
-  const cleanId = clientId.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 23) || 'dodsnake_client';
+  const cleanId = clientId.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 23) || 'dodmono_client';
   const idBytes = encodeUtf8String(cleanId);
   const variableHeader = new Uint8Array([
     0x00,
@@ -242,7 +242,7 @@ export class RoomRelayChannel {
   constructor(options: RoomRelayChannelOptions) {
     this.roomCode = options.roomCode.toUpperCase();
     this.clientId = options.clientId;
-    this.topic = `dodsnake/v1/room/${this.roomCode}`;
+    this.topic = `dodmono/v1/room/${this.roomCode}`;
     this.brokers = options.brokers && options.brokers.length > 0 ? options.brokers : DEFAULT_MQTT_BROKERS;
     this.onEnvelope = options.onEnvelope;
     this.onMqttReady = options.onMqttReady;

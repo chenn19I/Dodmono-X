@@ -30,6 +30,18 @@ export const ZAMA_SEPOLIA_INFRA = {
 
 export const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000';
 
+/** Mandatory Zama Developer Program disclaimer displayed in-app and in README.md. */
+export const ZAMA_DISCLAIMER =
+  'This project is not audited, endorsed or operated by Zama. Use at your own risk.';
+
+/** Provable on-chain Mystery Box probability table matching DodMonoConfidentialArena.sol. */
+export const MYSTERY_BOX_ODDS = [
+  { tier: 3 as const, label: 'Legendary', probabilityPct: 5, cutoffMax: 4, prizeCdod: 5_000, color: '#FFD208' },
+  { tier: 2 as const, label: 'Epic', probabilityPct: 15, cutoffMax: 19, prizeCdod: 2_500, color: '#A78BFA' },
+  { tier: 1 as const, label: 'Rare', probabilityPct: 30, cutoffMax: 49, prizeCdod: 1_200, color: '#2DD4BF' },
+  { tier: 0 as const, label: 'Common', probabilityPct: 50, cutoffMax: 99, prizeCdod: 500, color: '#94A3B8' },
+] as const;
+
 export const MYSTERY_VAULT_CARDS: readonly MysteryVaultCardSpec[] = [
   {
     id: 0,

@@ -156,6 +156,7 @@ interface IDodMonoArena {
 
     // ─── Core Entrypoints ────────────────────────────────────────────────────
     function createMatch(uint8 maxPlayers, uint64 startingBankroll) external returns (uint256 matchId);
+    function startSoloMatch(uint64 startingBankroll) external returns (uint256 matchId);
     function joinMatch(uint256 matchId) external;
     function startMatch(uint256 matchId) external;
     function rollEncryptedDice(uint256 matchId) external returns (uint256 rollId);

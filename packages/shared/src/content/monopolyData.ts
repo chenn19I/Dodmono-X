@@ -550,3 +550,71 @@ export function formatMoneyShort(amount: number): string {
   if (abs >= 1_000) return `${sign}$${(abs / 1_000).toFixed(abs % 1_000 === 0 ? 0 : 1)}K`;
   return `${sign}$${abs}`;
 }
+
+// ---------------------------------------------------------------------------
+// Zama FHEVM Cipher Vault thematic board overlays (40-tile 1:1 mapping)
+// ---------------------------------------------------------------------------
+
+export const ZAMA_VAULT_GROUP_NAMES: Record<string, string> = {
+  g1: 'Lattice Genesis',
+  g2: 'Cipher Edge',
+  g3: 'ACL Citadel',
+  g4: 'Relayer Row',
+  g5: 'KMS Enclave',
+  g6: 'Coprocessor Core',
+  g7: 'ERC-7984 Treasury',
+  g8: 'Zama Mainnet Heights',
+};
+
+export interface ZamaTileLabel {
+  name: string;
+  subtitle: string;
+  badge: string;
+}
+
+export const ZAMA_VAULT_TILE_LABELS: Record<number, ZamaTileLabel> = {
+  1: { name: 'GENESIS', subtitle: '+$2K cDOD', badge: 'FHE' },
+  2: { name: 'Cipher Alley', subtitle: 'TFHE-RS', badge: 'L1' },
+  3: { name: 'Mystery Vault', subtitle: 'euint8', badge: 'VAULT' },
+  4: { name: 'Lattice Lane', subtitle: 'LWE RING', badge: 'L2' },
+  5: { name: 'HCU Fee', subtitle: 'COPROCESSOR', badge: 'HCU' },
+  6: { name: 'Sepolia Relayer', subtitle: 'RPC NODE', badge: 'R1' },
+  7: { name: 'Cipher Auction', subtitle: 'VICKREY', badge: 'FHE' },
+  8: { name: 'Nonce Terrace', subtitle: 'ZK-POK', badge: 'E1' },
+  9: { name: 'ACL Keymaster', subtitle: 'AUDIT LAB', badge: 'ACL' },
+  10: { name: 'Ciphertext Strip', subtitle: 'HANDLE', badge: 'E2' },
+  11: { name: 'KEY LOCK', subtitle: 'AUDIT / VISIT', badge: 'LOCK' },
+  12: { name: 'AllowThis Court', subtitle: 'ACL GATE', badge: 'A1' },
+  13: { name: 'Coprocessor Grid', subtitle: 'FHEVM EXEC', badge: 'CPU' },
+  14: { name: 'Transient Plaza', subtitle: 'EPHEMERAL', badge: 'A2' },
+  15: { name: 'Zero-Leak Quay', subtitle: 'SELECT()', badge: 'A3' },
+  16: { name: 'Gateway 10901', subtitle: 'ZAMA BRIDGE', badge: 'R2' },
+  17: { name: 'Mystery Vault', subtitle: 'euint8', badge: 'VAULT' },
+  18: { name: 'Relayer Square', subtitle: 'EIP-712', badge: 'K1' },
+  19: { name: 'Decrypt Arcade', subtitle: 'USER KEY', badge: 'K2' },
+  20: { name: 'FHE Arena', subtitle: 'CHALLENGE', badge: 'ARENA' },
+  21: { name: 'VAULT POT', subtitle: 'TAX REBATE', badge: 'POT' },
+  22: { name: 'KMS Quorum', subtitle: 'THRESHOLD', badge: 'M1' },
+  23: { name: 'Cipher Chance', subtitle: 'RAND8', badge: 'RAND' },
+  24: { name: 'Proof Boulevard', subtitle: 'CHECKSIG', badge: 'M2' },
+  25: { name: 'Sepolia Node', subtitle: 'CHAIN 11155111', badge: 'R3' },
+  26: { name: 'Bootstrap Ave', subtitle: 'TFHE CORE', badge: 'C1' },
+  27: { name: 'FHE Arena', subtitle: 'CHALLENGE', badge: 'ARENA' },
+  28: { name: 'Blind Select Row', subtitle: 'NO ORACLE', badge: 'C2' },
+  29: { name: 'KMS Oracle Plant', subtitle: 'SIGNER NET', badge: 'KMS' },
+  30: { name: 'Encrypted Loop', subtitle: 'COPROC', badge: 'C3' },
+  31: { name: 'ACL VIOLATION', subtitle: 'TO KEY LOCK', badge: 'DENY' },
+  32: { name: 'cDOD Mint Spire', subtitle: 'ERC-7984', badge: 'T1' },
+  33: { name: 'cUSDT Reserve', subtitle: 'SEASON 5', badge: 'T2' },
+  34: { name: 'Mystery Vault', subtitle: 'euint8', badge: 'VAULT' },
+  35: { name: 'FHEVM Express', subtitle: 'L1 RELAY', badge: 'R4' },
+  36: { name: 'Cipher Chance', subtitle: 'RAND8', badge: 'RAND' },
+  37: { name: 'FHE Arena', subtitle: 'CHALLENGE', badge: 'ARENA' },
+  38: { name: 'Zama Citadel', subtitle: 'PROTOCOL', badge: 'Z1' },
+  39: { name: 'Vault Audit Tax', subtitle: 'TREASURY', badge: 'TAX' },
+  40: { name: 'Mainnet Heights', subtitle: 'FHEVM S5', badge: 'Z2' },
+};
+
+export function getZamaTileLabel(tileId: number): ZamaTileLabel | undefined {
+  return ZAMA_VAULT_TILE_LABELS[tileId];
+}

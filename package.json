@@ -2,15 +2,19 @@
   "name": "dodmono",
   "version": "1.0.0",
   "private": true,
-  "description": "DodMono - Game web multiplayer 3D semi-doodle Monopoly dengan 100 petak, properti, lelang, trade & 24+ mini-game",
+  "description": "DodMono X — Confidential 3D Monopoly powered by Zama FHEVM (ERC-7984 cDOD, Sealed-Bid Vickrey Auctions, Encrypted Dice & Shadow Traps)",
   "workspaces": [
     "packages/*",
     "apps/*"
   ],
   "scripts": {
     "dev": "node scripts/dev.mjs",
-    "build": "npm run build --workspace=@doodle-dash/shared && npm run build --workspace=@doodle-dash/server && npm run build --workspace=@doodle-dash/client",
-    "test": "npm test --workspace=@doodle-dash/shared && npm test --workspace=@doodle-dash/server",
+    "build": "npm run build --workspace=@dodmono/fhe && npm run build --workspace=@doodle-dash/shared && npm run build --workspace=@doodle-dash/server && npm run build --workspace=@doodle-dash/client",
+    "test": "npm test --workspace=@dodmono/fhe && npm test --workspace=@doodle-dash/shared && npm test --workspace=@doodle-dash/server",
+    "contracts:compile": "npm run compile --prefix contracts",
+    "contracts:test": "npm test --prefix contracts",
+    "contracts:deploy:sepolia": "npm run deploy:sepolia --prefix contracts",
+    "test:all": "npm test && npm run contracts:test",
     "generate:tiles": "npm run generate:tiles --workspace=@doodle-dash/shared",
     "sim": "npm run sim --workspace=@doodle-dash/shared"
   },

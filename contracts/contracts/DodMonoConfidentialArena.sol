@@ -187,6 +187,43 @@ contract DodMonoConfidentialArena is IDodMonoArena, ZamaEthereumConfig, Reentran
         emit PlayerJoined(matchId, msg.sender, 0);
     }
 
+    /**
+     * @notice Creates and immediately starts a 1-player on-chain confidential match (solo vs bots)
+     *         so any single Sepolia wallet can play & verify a full round end-to-end without
+     *         requiring a second funded wallet.
+     */
+    function startSoloMatch(uint64 startingBankroll) external nonReentrant returns (uint256 matchId) {
+        uint64 bankroll = startingBankroll == 0 ? DEFAULT_START_BANKROLL : startingBankroll;
+
+        matchId = nextMatchId++;
+        MatchInfo storage m = _matches[matchId];
+        m.id = matchId;
+        m.creator = msg.sender;
+        m.status = MatchStatus.ACTIVE;
+        m.maxPlayers = 1;
+        m.startingBankroll = bankroll;
+        m.turnNumber = 1;
+        m.currentTurnIndex = 0;
+        m.players.push(msg.sender);
+
+        dodToken.mintMatchBankroll(msg.sender, bankroll);
+
+        euint8 mission = FHE.rem(FHE.randEuint8(), 4);
+        FHE.allowThis(mission);
+        FHE.allow(mission, msg.sender);
+
+        PlayerBoardState storage ps = _playerStates[matchId][msg.sender];
+        ps.joined = true;
+        ps.seatIndex = 0;
+        ps.position = START_TILE;
+        ps.secretMission = mission;
+
+        emit MatchCreated(matchId, msg.sender, 1, bankroll);
+        emit PlayerJoined(matchId, msg.sender, 0);
+        emit SecretMissionAssigned(matchId, msg.sender, FHE.toBytes32(mission));
+        emit MatchStarted(matchId, 1);
+    }
+
     function joinMatch(uint256 matchId) external {
         MatchInfo storage m = _requireMatch(matchId);
         if (m.status != MatchStatus.LOBBY) revert InvalidMatchStatus(MatchStatus.LOBBY, m.status);

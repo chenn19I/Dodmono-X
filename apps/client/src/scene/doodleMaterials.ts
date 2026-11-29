@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { DOODLE_PALETTE } from './palette.js';
+import { DOODLE_PALETTE, ZAMA_PALETTE } from './palette.js';
 
 let cachedGradientMap: THREE.DataTexture | null = null;
 const cachedMaterials = new Map<string, THREE.MeshToonMaterial>();
@@ -508,6 +508,225 @@ export function createPaperTableTexture(): THREE.CanvasTexture {
   ctx.font = 'bold 28px "Patrick Hand", "Comic Sans MS", sans-serif';
   ctx.fillText('★ CLASSIC 3D MONOPOLY ★', 0, 56);
   ctx.restore();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = 8;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Generates dark obsidian cryptographic lattice desk texture for the Zama Cipher Vault 3D theme.
+ */
+export function createZamaDeskSurfaceTexture(): THREE.CanvasTexture {
+  const size = 1024;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = ZAMA_PALETTE.deskVoid;
+  ctx.fillRect(0, 0, size, size);
+
+  // Subtle cryptographic lattice grid
+  ctx.strokeStyle = 'rgba(255, 210, 8, 0.055)';
+  ctx.lineWidth = 1.5;
+  const step = 64;
+  for (let i = 0; i <= size; i += step) {
+    ctx.beginPath();
+    ctx.moveTo(i, 0);
+    ctx.lineTo(i, size);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, i);
+    ctx.lineTo(size, i);
+    ctx.stroke();
+  }
+
+  // Glowing gold/cyan lattice intersection nodes
+  for (let x = 0; x < size; x += step * 2) {
+    for (let y = 0; y < size; y += step * 2) {
+      ctx.fillStyle = (x + y) % 256 === 0 ? 'rgba(255, 210, 8, 0.22)' : 'rgba(45, 212, 191, 0.14)';
+      ctx.beginPath();
+      ctx.arc(x, y, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3.5, 3.5);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = 8;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Generates high-craft obsidian & Zama Gold center court artwork for the Zama Cipher Vault board.
+ */
+export function createZamaVaultTableTexture(): THREE.CanvasTexture {
+  const size = 2048;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  // Radial obsidian vault surface
+  const bg = ctx.createRadialGradient(size / 2, size / 2, 120, size / 2, size / 2, size * 0.72);
+  bg.addColorStop(0, '#182136');
+  bg.addColorStop(0.6, '#111726');
+  bg.addColorStop(1, '#0B0F1A');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, size, size);
+
+  // Fine hexagonal / orthogonal circuit lattice traces
+  ctx.strokeStyle = 'rgba(255, 210, 8, 0.07)';
+  ctx.lineWidth = 2;
+  for (let i = 128; i < size; i += 96) {
+    ctx.beginPath();
+    ctx.moveTo(i, 96);
+    ctx.lineTo(i, size - 96);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(96, i);
+    ctx.lineTo(size - 96, i);
+    ctx.stroke();
+  }
+
+  // Concentric Zama FHE homomorphic rings around center core
+  const cx = size / 2;
+  const cy = size / 2;
+  for (const [r, col, dash] of [
+    [290, 'rgba(255, 210, 8, 0.35)', [18, 12]],
+    [430, 'rgba(45, 212, 191, 0.22)', [10, 14]],
+    [590, 'rgba(255, 210, 8, 0.14)', []],
+  ] as Array<[number, string, number[]]>) {
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 4;
+    ctx.setLineDash(dash);
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  // 8 radial gold energy conduits toward perimeter districts
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * Math.PI * 2;
+    ctx.strokeStyle = k % 2 === 0 ? 'rgba(255, 210, 8, 0.22)' : 'rgba(45, 212, 191, 0.16)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * 290, cy + Math.sin(a) * 290);
+    ctx.lineTo(cx + Math.cos(a) * 760, cy + Math.sin(a) * 760);
+    ctx.stroke();
+  }
+
+  // Inner vault border frame
+  ctx.strokeStyle = 'rgba(255, 210, 8, 0.42)';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(216, 216, size - 432, size - 432);
+
+  // Diagonal gilded DODMONO X — ZAMA FHEVM banner
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(-Math.PI / 4);
+
+  ctx.fillStyle = 'rgba(7, 10, 18, 0.86)';
+  ctx.strokeStyle = ZAMA_PALETTE.zamaGold;
+  ctx.lineWidth = 10;
+  ctx.beginPath();
+  ctx.roundRect(-430, -118, 860, 236, 28);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(45, 212, 191, 0.5)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(-412, -100, 824, 200, 20);
+  ctx.stroke();
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '800 104px "Trebuchet MS", "Segoe UI", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('DODMONO', -46, -18);
+
+  ctx.fillStyle = ZAMA_PALETTE.zamaGold;
+  ctx.font = '900 112px "Trebuchet MS", "Segoe UI", sans-serif';
+  ctx.fillText('X', 292, -16);
+
+  ctx.fillStyle = '#2DD4BF';
+  ctx.font = '700 28px "Consolas", "Courier New", monospace';
+  ctx.fillText('ZAMA FHEVM  •  CONFIDENTIAL GAMING  •  ERC-7984', 0, 60);
+  ctx.restore();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = 8;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Generates sleek Zama Vault card deck artwork for Mystery Vault & Cipher Chance 3D decks.
+ */
+export function createZamaCardDeckTopTexture(deck: 'chance' | 'chest'): THREE.CanvasTexture {
+  const w = 512;
+  const h = 320;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+  const isChance = deck === 'chance';
+
+  const grad = ctx.createLinearGradient(0, 0, w, h);
+  if (isChance) {
+    grad.addColorStop(0, '#1D1836');
+    grad.addColorStop(1, '#101627');
+  } else {
+    grad.addColorStop(0, '#13272D');
+    grad.addColorStop(1, '#0E1624');
+  }
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  const accent = isChance ? ZAMA_PALETTE.zamaGold : ZAMA_PALETTE.cyan;
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 10;
+  ctx.strokeRect(14, 14, w - 28, h - 28);
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([12, 8]);
+  ctx.strokeRect(30, 30, w - 60, h - 60);
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = '#0B0F1A';
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.arc(w / 2, h * 0.42, 54, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = accent;
+  ctx.font = '800 58px "Consolas", monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(isChance ? '?' : '◈', w / 2, h * 0.43);
+
+  ctx.fillStyle = '#F8FAFC';
+  ctx.font = '700 28px "Trebuchet MS", sans-serif';
+  ctx.fillText(isChance ? 'CIPHER CHANCE' : 'MYSTERY VAULT (euint8)', w / 2, h * 0.8);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;

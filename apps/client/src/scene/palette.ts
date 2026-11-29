@@ -1,5 +1,7 @@
 import type { PlayerColorId, ZoneId } from '@doodle-dash/shared';
 
+export type BoardThemeId = 'zama' | 'classic';
+
 export const DOODLE_PALETTE = {
   paper: '#FFF7E8',
   paperWarm: '#F5E7CE',
@@ -16,6 +18,30 @@ export const DOODLE_PALETTE = {
   coral: '#F26B6B',
   notebookMargin: '#F29EB3',
   notebookLine: '#C6DAEE',
+} as const;
+
+export const ZAMA_PALETTE = {
+  deskVoid: '#080A0F',
+  vaultBase: '#0E121C',
+  vaultCourt: '#121826',
+  frameAlloy: '#182032',
+  zamaGold: '#FFD208',
+  goldDeep: '#D9A900',
+  cyan: '#2DD4BF',
+  mint: '#34D399',
+  violet: '#A78BFA',
+  coral: '#F87171',
+  ink: '#070A12',
+  slabDefault: '#171F32',
+  slabStart: '#143326',
+  slabJail: '#321D1A',
+  slabParking: '#332A12',
+  slabGotoJail: '#381523',
+  slabChallenge: '#24193E',
+  hemiSky: '#FDE68A',
+  hemiGround: '#0C1222',
+  rimLight: '#2DD4BF',
+  keyLight: '#FFF5D6',
 } as const;
 
 export const PLAYER_HEX_MAP: Record<PlayerColorId, string> = {

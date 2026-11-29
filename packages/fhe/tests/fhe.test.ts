@@ -5,8 +5,12 @@ import {
   SECRET_MISSION_CATALOG,
   ZAMA_SEPOLIA_INFRA,
   encodeConfidentialBalanceOfCalldata,
+  encodeDrawMysteryCardCalldata,
   encodeFaucetMintCalldata,
+  encodeOpenMysteryBoxCalldata,
+  encodeRollEncryptedDiceCalldata,
   encodeSetOperatorCalldata,
+  encodeStartSoloMatchCalldata,
   isValidEthAddress,
 } from '../src/index.js';
 
@@ -123,9 +127,13 @@ describe('@dodmono/fhe — Local Zama FHE Coprocessor & ABI SDK', () => {
     expect(isValidEthAddress(ZAMA_SEPOLIA_INFRA.contracts.acl)).toBe(true);
     expect(isValidEthAddress(ZAMA_SEPOLIA_INFRA.contracts.fhevmExecutor)).toBe(true);
     expect(isValidEthAddress(ZAMA_SEPOLIA_INFRA.contracts.kmsVerifier)).toBe(true);
-    expect(encodeFaucetMintCalldata()).toBe('0x252e4f0e');
+    expect(encodeFaucetMintCalldata()).toBe('0x13eda8fc');
     expect(encodeConfidentialBalanceOfCalldata(ZAMA_SEPOLIA_INFRA.contracts.acl)).toHaveLength(74);
     expect(encodeSetOperatorCalldata(ZAMA_SEPOLIA_INFRA.contracts.kmsVerifier, 1900000000)).toHaveLength(138);
+    expect(encodeStartSoloMatchCalldata(15_000).startsWith('0x91e22b01')).toBe(true);
+    expect(encodeRollEncryptedDiceCalldata(1).startsWith('0x3fb5e188')).toBe(true);
+    expect(encodeOpenMysteryBoxCalldata(1).startsWith('0x540428a1')).toBe(true);
+    expect(encodeDrawMysteryCardCalldata(1).startsWith('0x3f0b34bf')).toBe(true);
   });
 
   it('evaluates provable Mystery Box odds (5%/15%/30%/50%) with strictly private owner-only results', () => {

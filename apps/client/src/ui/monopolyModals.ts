@@ -196,10 +196,23 @@ export function renderAuctionModal(
     <div class="challenge-backdrop">
       <div class="doodle-card menu-box setup-card-compact stagger-item monopoly-deed-modal">
         <div class="deed-banner" style="background:${bg}">
-          <span class="deed-kicker">🔨 ${en ? 'LIVE AUCTION' : 'LELANG LANGSUNG'} • ${escapeHtml(badge)}</span>
+          <span class="deed-kicker">${
+            state.rulePreset === 'zama_vault'
+              ? `🔒 ${en ? 'ZAMA FHE SEALED AUCTION' : 'LELANG TERTUTUP ZAMA FHE'}`
+              : `🔨 ${en ? 'LIVE AUCTION' : 'LELANG LANGSUNG'}`
+          } • ${escapeHtml(badge)}</span>
           <h2 class="deed-title deed-title-with-flag">${renderCountryFlagSvg(prop.countryCode, 24, 16)}<span>${escapeHtml(prop.name)} (#${prop.tileId})</span></h2>
           ${prop.country ? `<span class="deed-country-sub">${escapeHtml(prop.country)}</span>` : ''}
         </div>
+        ${
+          state.rulePreset === 'zama_vault'
+            ? `<div class="zama-sealed-banner">
+                 <div style="font-size:0.78rem;color:#fde68a;font-family:var(--zama-mono);">
+                   🔒 <b>Zama FHEVM Protection Active:</b> Bids are sealed as encrypted <code>euint64</code> handles with anti-revert-oracle solvency clamping (<code>FHE.le + FHE.select</code>). Losing bids stay encrypted forever!
+                 </div>
+               </div>`
+            : ''
+        }
 
         <div class="auction-status-box tabular-num">
           <div class="auction-price-main">

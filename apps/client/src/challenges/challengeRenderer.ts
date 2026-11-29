@@ -2104,6 +2104,125 @@ const renderArrowBlitz: ChallengeRendererFn = ({
   };
 };
 
+const renderCipherAuction: ChallengeRendererFn = ({
+  challenge,
+  playerId,
+  container,
+  language = 'en',
+  sound,
+  onSubmit,
+}) => {
+  const en = language === 'en';
+  const propertyName = String(challenge.params.propertyName ?? 'Zama Citadel');
+  const reserve = Number(challenge.params.reservePrice ?? 1600);
+  const budget = Number(challenge.params.playerBudget ?? 4200);
+  const rivalHandle = String(challenge.params.rivalHandle ?? '0x9f2a…05');
+  const options = (challenge.params.options as number[]) ?? [1600, 2600, 3200, 5200];
+  const startedAt = performance.now();
+  let submitted = false;
+
+  container.innerHTML = `
+    <div class="mg-wrap">
+      <div class="mg-sub">
+        ${en ? 'Sealed-Bid Vickrey FHE Auction' : 'Lelang Tertutup Vickrey FHE'} • <b>${escapeHtml(propertyName)}</b>
+      </div>
+      <div class="zama-code-block" style="margin:6px 0;font-size:0.75rem;">
+Reserve Price: $${reserve.toLocaleString()} cDOD  |  Your cDOD Vault: $${budget.toLocaleString()} 🔓
+Rival Sealed Handle: ${escapeHtml(rivalHandle)} (euint64 — encrypted!)
+Rule: Bids &gt; $${budget.toLocaleString()} silently clamp to $0 via FHE.select (zero revert-oracle!).
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;margin-top:6px;">
+        ${options
+          .map(
+            (val, idx) => `
+            <button class="doodle-btn ${val > budget ? 'doodle-btn-pink' : 'doodle-btn-yellow'}" data-cipher-bid-idx="${idx}" style="font-family:var(--zama-mono);font-size:0.95rem;padding:10px 8px;">
+              🔒 Seal $${val.toLocaleString()} cDOD
+            </button>`,
+          )
+          .join('')}
+      </div>
+    </div>
+  `;
+
+  const btns = Array.from(container.querySelectorAll<HTMLButtonElement>('[data-cipher-bid-idx]'));
+  btns.forEach((btn, idx) => {
+    btn.onclick = () => {
+      if (submitted) return;
+      submitted = true;
+      sound.playUiClick();
+      btns.forEach((b) => (b.disabled = true));
+      btn.classList.add('is-picked');
+      onSubmit(
+        makeInputSubmission(playerId, true, 100, startedAt, {
+          answerIndex: idx,
+          extra: { chosenBid: options[idx] ?? 0 },
+        }),
+      );
+    };
+  });
+
+  const unbindKeys = bindChoiceKeyShortcuts(btns, () => submitted);
+  return () => {
+    submitted = true;
+    unbindKeys();
+  };
+};
+
+const renderAclKeymaster: ChallengeRendererFn = ({
+  challenge,
+  playerId,
+  container,
+  language = 'en',
+  sound,
+  onSubmit,
+}) => {
+  const en = language === 'en';
+  const prompt = String(en ? challenge.params.promptEn ?? '' : challenge.params.promptId ?? challenge.params.promptEn ?? '');
+  const code = String(challenge.params.code ?? '');
+  const options = ((en ? challenge.params.optionsEn : challenge.params.optionsId) as string[]) ?? [];
+  const startedAt = performance.now();
+  let submitted = false;
+
+  container.innerHTML = `
+    <div class="mg-wrap" style="text-align:left;">
+      <div class="mg-sub" style="text-align:left;font-weight:700;">${escapeHtml(prompt)}</div>
+      ${code ? `<div class="zama-code-block" style="margin:6px 0;">${escapeHtml(code)}</div>` : ''}
+      <div style="display:flex;flex-direction:column;gap:7px;width:100%;margin-top:6px;">
+        ${options
+          .map(
+            (opt, idx) => `
+            <button class="doodle-btn" data-acl-opt="${idx}" style="text-align:left;justify-content:flex-start;font-family:var(--zama-mono);font-size:0.8rem;padding:9px 11px;">
+              <b>${idx + 1}.</b>&nbsp;${escapeHtml(opt)}
+            </button>`,
+          )
+          .join('')}
+      </div>
+    </div>
+  `;
+
+  const btns = Array.from(container.querySelectorAll<HTMLButtonElement>('[data-acl-opt]'));
+  btns.forEach((btn, idx) => {
+    btn.onclick = () => {
+      if (submitted) return;
+      submitted = true;
+      sound.playUiClick();
+      btns.forEach((b) => (b.disabled = true));
+      btn.classList.add('is-picked');
+      onSubmit(
+        makeInputSubmission(playerId, true, 100, startedAt, {
+          answerIndex: idx,
+        }),
+      );
+    };
+  });
+
+  const unbindKeys = bindChoiceKeyShortcuts(btns, () => submitted);
+  return () => {
+    submitted = true;
+    unbindKeys();
+  };
+};
+
 export const CLIENT_CHALLENGE_RENDERERS: Record<string, ChallengeRendererFn> = {
   tap_timing: renderTapTiming,
   quick_quiz: renderQuickQuiz,
@@ -2129,5 +2248,7 @@ export const CLIENT_CHALLENGE_RENDERERS: Record<string, ChallengeRendererFn> = {
   math_compare: renderMathCompare,
   target_sum: renderTargetSum,
   arrow_blitz: renderArrowBlitz,
+  cipher_auction: renderCipherAuction,
+  acl_keymaster: renderAclKeymaster,
   boss_doodle: renderBossDoodle,
 };

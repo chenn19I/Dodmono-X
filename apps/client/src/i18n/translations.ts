@@ -26,8 +26,12 @@ import { EN_QUIZ_BANK } from './quizTranslationsEn.js';
 
 export type AppLanguage = 'id' | 'en';
 
-/** Localized metadata for the three game mode presets. */
+/** Localized metadata for the four game mode presets. */
 export const GAME_MODE_META: Record<GameModePreset, { name: string; desc: string }> = {
+  zama_vault: {
+    name: 'Zama Cipher Vault',
+    desc: 'Mode Rahasia FHEVM (+$3K cDOD, 100 giliran): saldo lawan terenkripsi ERC-7984, lelang Vickrey, jebakan bayangan & arena FHE!',
+  },
   klasik: { name: 'Klasik', desc: 'Monopoly klasik 200 giliran: 8 grup warna, rumah/hotel, trade, penjara & lelang!' },
   kilat: { name: 'Kilat', desc: 'Mulai dengan +Rp5.000 & 1 item acak, batas 80 giliran — seru & ngebut!' },
   pesta_item: { name: 'Pesta Item', desc: 'Toko Doodle diskon Rp2.500, Pot Parkir awal Rp1.500 & 140 giliran!' },
@@ -131,6 +135,11 @@ const COLOR_NAMES_EN: Record<PlayerColorId, string> = {
 };
 
 const MODE_META_EN: Record<GameModePreset, { name: string; shortLabel: string; description: string }> = {
+  zama_vault: {
+    name: 'Zama Cipher Vault (FHE)',
+    shortLabel: 'Zama FHE',
+    description: 'Confidential Mode (+$3K cDOD, 100 turns): masked ERC-7984 rival bankrolls, Sealed Vickrey auctions, Shadow Traps & FHE arenas!',
+  },
   klasik: {
     name: 'Classic Tycoon',
     shortLabel: 'Classic',
@@ -181,6 +190,8 @@ const ARCHETYPE_EN: Record<ChallengeArchetype, { name: string; instruction: stri
   math_compare: { name: 'Compare Expressions', instruction: 'Tap the math card with the LARGEST or SMALLEST total!' },
   target_sum: { name: 'Target Sum', instruction: 'Tap 2 number cards whose total equals the target!' },
   arrow_blitz: { name: 'Arrow Blitz', instruction: 'Repeat the arrow sequence in order (taps or Arrow/WASD)!' },
+  cipher_auction: { name: 'Cipher Vault Auction', instruction: 'Seal an encrypted Vickrey bid to outbid the hidden rival without exceeding your cDOD vault!' },
+  acl_keymaster: { name: 'ACL Keymaster Audit', instruction: 'Pick the exact Zama FHEVM rule that prevents ciphertext leaks and enforces fairness!' },
   boss_doodle: { name: 'Boss Doodle Finale', instruction: 'Clear all 3 stages at Tile 40 to claim victory!' },
 };
 
@@ -282,7 +293,14 @@ export function getModeMeta(preset: GameModePreset, lang: AppLanguage): {
 } {
   const base = GAME_MODE_META[preset];
   if (lang === 'id') {
-    const shortLabel = preset === 'klasik' ? 'Klasik' : preset === 'kilat' ? 'Kilat' : 'Pesta';
+    const shortLabel =
+      preset === 'zama_vault'
+        ? 'Zama FHE'
+        : preset === 'klasik'
+          ? 'Klasik'
+          : preset === 'kilat'
+            ? 'Kilat'
+            : 'Pesta';
     return { name: base.name, shortLabel, description: base.desc };
   }
   return MODE_META_EN[preset];
@@ -1118,10 +1136,10 @@ const ID_STRINGS: Record<UiKey, string> = {
   spectatingDuel: 'Duel 1v1: {a} vs {b} (Kt.{tile})',
   missionLabel: 'Misi',
   botPlaying: 'Bot sedang memainkan tantangan secara otomatis...',
-  supportBtn: 'Dukung',
-  supportTitle: 'Dukung DodMono (Saweria)',
-  supportDesc: 'Suka bermain DodMono? Pindai QR Saweria di bawah dengan kamera HP, QRIS, e-wallet, atau m-banking!',
-  supportNote: 'Terima kasih banyak! Dukunganmu membantu biaya server online & pembaruan game.',
+  supportBtn: 'Zama FHE',
+  supportTitle: 'DodMono X — Zama FHEVM Confidential Gaming',
+  supportDesc: 'Dibangun khusus untuk Zama Developer Program Mainnet Season 5 dengan ERC-7984 cDOD, Lelang Tertutup Vickrey, Dadu FHE.randEuint8 & Jebakan Bayangan euint8.',
+  supportNote: 'Buka FHE Lab atau hubungkan dompet Ethereum Sepolia untuk memverifikasi kontrak pintar secara langsung.',
   shopTitle: 'Toko Item Doodle',
   shopMysteryDesc: 'Kotak Gacha Misteri (1 item taktis acak)',
   shopPickHint: 'Atau pilih item spesifik langsung:',
@@ -1254,10 +1272,10 @@ const EN_STRINGS: Record<UiKey, string> = {
   spectatingDuel: '1v1 Duel: {a} vs {b} (Tile {tile})',
   missionLabel: 'Mission',
   botPlaying: 'Bot is playing this challenge automatically...',
-  supportBtn: 'Donate',
-  supportTitle: 'Support DodMono (Saweria)',
-  supportDesc: 'Enjoying DodMono? Scan this Saweria QR code with your phone camera, QRIS e-wallet, or banking app!',
-  supportNote: 'Thank you! Your support helps cover online servers & new game updates.',
+  supportBtn: 'Zama FHE',
+  supportTitle: 'DodMono X — Zama FHEVM Confidential Gaming',
+  supportDesc: 'Built natively for Zama Developer Program Mainnet Season 5 with ERC-7984 cDOD banknotes, Zero-Leak Sealed-Bid Vickrey Auctions, FHE.randEuint8 dice & encrypted Shadow Traps.',
+  supportNote: 'Open FHE Lab or connect an Ethereum Sepolia wallet to inspect encrypted ciphertext handles and live smart contracts.',
   shopTitle: 'Doodle Tactical Shop',
   shopMysteryDesc: 'Mystery Box Spin (1 random tactical item)',
   shopPickHint: 'Or hand-pick an exact tactical item:',

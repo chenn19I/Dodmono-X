@@ -32,6 +32,8 @@ export function redactChallengeForClient(
   if (options?.stripAnswerParams) {
     delete redactedParams.correctAnswer;
     delete redactedParams.validPair;
+    delete redactedParams.hiddenRivalBid;
+    delete redactedParams.optimalBid;
     if (challenge.archetype === 'word_scramble' && typeof redactedParams.word === 'string') {
       redactedParams.wordLength = redactedParams.word.length;
       delete redactedParams.word;

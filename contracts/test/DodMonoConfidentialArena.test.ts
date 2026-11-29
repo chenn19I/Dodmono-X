@@ -565,4 +565,66 @@ describe("DodMonoConfidentialArena (Zama FHEVM End-to-End Confidential Monopoly)
     }
     expect(publicLeak).to.equal(false);
   });
+
+  it("plays a complete 1-wallet solo Sepolia round via startSoloMatch end-to-end", async function () {
+    // 1. Start solo match in 1 transaction (mints 15,000 cDOD + deals private Secret Mission)
+    await (await arena.connect(alice).startSoloMatch(15_000n)).wait();
+    const matchId = 1n;
+
+    const missionHandle = await arena.getSecretMissionHandle(matchId, alice.address);
+    const clearMission = Number(
+      await fhevm.userDecryptEuint(FhevmType.euint8, missionHandle, arenaAddress, alice)
+    );
+    expect(clearMission).to.be.gte(0).and.lte(3);
+
+    // 2. Roll encrypted dice and settle with KMS proof
+    const rollTx = await arena.connect(alice).rollEncryptedDice(matchId);
+    const rollRcpt = await rollTx.wait();
+    const rollEvent = rollRcpt!.logs
+      .map((l) => {
+        try {
+          return arena.interface.parseLog(l);
+        } catch {
+          return null;
+        }
+      })
+      .find((e) => e?.name === "EncryptedDiceRolled");
+    expect(rollEvent).to.not.be.undefined;
+    const rollId = rollEvent!.args.rollId as bigint;
+    const d1Handle = rollEvent!.args.die1Handle as string;
+    const d2Handle = rollEvent!.args.die2Handle as string;
+
+    const dec = await fhevm.publicDecrypt([d1Handle, d2Handle]);
+    await (
+      await arena.connect(alice).settleDiceRoll(rollId, dec.abiEncodedClearValues, dec.decryptionProof)
+    ).wait();
+
+    // 3. Open Confidential Mystery Box (provable odds, private ERC-7984 payout)
+    await (await arena.connect(alice).openConfidentialMysteryBox(matchId)).wait();
+    const [, payoutHandle] = await arena.getMysteryBoxHandles(1n);
+    const clearPayout = await fhevm.userDecryptEuint(
+      FhevmType.euint64,
+      payoutHandle,
+      arenaAddress,
+      alice
+    );
+    expect(clearPayout).to.be.gte(500n).and.lte(5_000n);
+
+    // 4. Draw Private Mystery Vault Card (hidden hand until played)
+    await (await arena.connect(alice).drawMysteryVaultCard(matchId)).wait();
+    const cardHandle = await arena.getMysteryCardHandle(1n);
+    const clearCard = Number(
+      await fhevm.userDecryptEuint(FhevmType.euint8, cardHandle, arenaAddress, alice)
+    );
+    expect(clearCard).to.be.gte(0).and.lte(5);
+
+    // Verify encrypted cDOD balance equals starting 15,000 + Mystery Box prize (+ optional START pass bonus)
+    const balFinal = await fhevm.userDecryptEuint(
+      FhevmType.euint64,
+      await token.confidentialBalanceOf(alice.address),
+      tokenAddress,
+      alice
+    );
+    expect(balFinal).to.be.gte(15_000n + clearPayout);
+  });
 });

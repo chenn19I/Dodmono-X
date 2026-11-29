@@ -18,6 +18,7 @@ Every piece of game state in **DodMono X** is classified strictly by **minimum n
 | **Trap Probe Result (`isHit`)** | `ebool` | **1-Bit Public Reveal** | `Arena` -> `makePubliclyDecryptable` | Immediately per landing probe via KMS proof | Reveals collision without leaking trap location on misses or bounty size on-chain |
 | **Dice Faces (`d1`, `d2`)** | `euint8`, `euint8` | **Encrypted -> Public after Roll** | `Arena` -> `makePubliclyDecryptable` | Immediately after generation via KMS proof | Prevents validators, miners, or hosts from predicting or biasing dice before commitment |
 | **Mystery Vault Cards** | `euint8` (`0..7`) | **Encrypted Hand** | `Arena`, `drawer` | Only when owner strategically activates & claims | Restores poker-like hidden hands (hidden rent shield, ambush, tax shelter) |
+| **Mystery Box Pulls** | `euint8` tier, `euint64` prize | **Provable Odds, Private Result** | `Arena`, `opener` | **NEVER** publicly decrypted (owner-only `userDecrypt`) | Publicly verifiable 5%/15%/30%/50% odds in bytecode while prize & ERC-7984 mint remain strictly confidential |
 | **Secret Victory Missions** | `euint8` (`0..3`) | **Encrypted Objective** | `Arena`, `player` | Only when player claims mission victory | Turns property trades and auctions into psychological mind games |
 | **Board Position & Deed Owner** | `uint8`, `address` | **Public** | N/A (Plaintext) | Always public | Required for 3D board rendering, movement animation, and rent triggering |
 

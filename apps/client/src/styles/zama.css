@@ -1,0 +1,752 @@
+/* ============================================================================
+ * DodMono X — Zama FHEVM Cipher Vault Theme & Confidential Panels
+ * Palette: Obsidian (#080A0F), Slate Vault (#111625), Zama Gold (#FFD208),
+ *          Cipher Cyan (#2DD4BF), ACL Violet (#A78BFA), Alert Coral (#F87171)
+ * ============================================================================ */
+
+:root {
+  --zama-bg: #080a0f;
+  --zama-surface: rgba(15, 20, 34, 0.92);
+  --zama-surface-solid: #111625;
+  --zama-surface-2: #182034;
+  --zama-border: rgba(255, 210, 8, 0.26);
+  --zama-border-strong: rgba(255, 210, 8, 0.62);
+  --zama-gold: #ffd208;
+  --zama-gold-dim: #d9a900;
+  --zama-cyan: #2dd4bf;
+  --zama-mint: #34d399;
+  --zama-violet: #a78bfa;
+  --zama-coral: #f87171;
+  --zama-text: #f8fafc;
+  --zama-muted: #94a3b8;
+  --zama-mono: 'Cascadia Code', 'Fira Code', 'Consolas', 'Courier New', monospace;
+  --zama-topbar-h: 46px;
+}
+
+/* ── Top Live Zama FHEVM Status Bar ─────────────────────────────────────── */
+#zama-topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--zama-topbar-h);
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 14px;
+  background: rgba(8, 10, 15, 0.92);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--zama-border);
+  color: var(--zama-text);
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-size: 0.78rem;
+  pointer-events: auto;
+  box-sizing: border-box;
+}
+
+.zama-topbar-left,
+.zama-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.zama-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 210, 8, 0.1);
+  border: 1px solid rgba(255, 210, 8, 0.34);
+  color: #fde68a;
+  font-family: var(--zama-mono);
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+.zama-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--zama-mint);
+  box-shadow: 0 0 8px var(--zama-mint);
+  flex-shrink: 0;
+}
+
+.zama-dot.is-local {
+  background: var(--zama-gold);
+  box-shadow: 0 0 8px var(--zama-gold);
+}
+
+.zama-dot.is-warn {
+  background: var(--zama-coral);
+  box-shadow: 0 0 8px var(--zama-coral);
+}
+
+.zama-badge-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-family: var(--zama-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: rgba(45, 212, 191, 0.14);
+  border: 1px solid rgba(45, 212, 191, 0.38);
+  color: var(--zama-cyan);
+  white-space: nowrap;
+}
+
+.zama-top-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: rgba(24, 32, 52, 0.9);
+  color: var(--zama-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+  white-space: nowrap;
+}
+
+.zama-top-btn:hover {
+  border-color: var(--zama-gold);
+  background: rgba(34, 44, 70, 0.95);
+  transform: translateY(-1px);
+}
+
+.zama-top-btn.is-gold {
+  background: rgba(255, 210, 8, 0.14);
+  border-color: rgba(255, 210, 8, 0.55);
+  color: var(--zama-gold);
+}
+
+.zama-top-btn.is-cyan {
+  background: rgba(45, 212, 191, 0.14);
+  border-color: rgba(45, 212, 191, 0.55);
+  color: var(--zama-cyan);
+}
+
+.zama-ico {
+  flex-shrink: 0;
+}
+
+/* Offset game layers cleanly below topbar */
+body #ui-root {
+  padding-top: var(--zama-topbar-h);
+  box-sizing: border-box;
+}
+
+body .activity-feed-dock {
+  top: 128px !important;
+}
+
+body[data-theme='zama'] #paper-vignette {
+  background: radial-gradient(circle at center, transparent 58%, rgba(4, 6, 12, 0.55) 100%) !important;
+}
+
+/* ── Zama Obsidian Dark Theme Overrides for Core Game Cards & HUD ───────── */
+body[data-theme='zama'] .doodle-card,
+body[data-theme='zama'] .menu-box,
+body[data-theme='zama'] .hud-pill,
+body[data-theme='zama'] .hud-player-card,
+body[data-theme='zama'] .monopoly-deed-modal,
+body[data-theme='zama'] .challenge-card {
+  background: var(--zama-surface) !important;
+  color: var(--zama-text) !important;
+  border: 1.5px solid var(--zama-border) !important;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  backdrop-filter: blur(12px);
+}
+
+body[data-theme='zama'] .hud-player-card.is-active {
+  border-color: var(--zama-gold) !important;
+  box-shadow: 0 0 0 2px rgba(255, 210, 8, 0.25), 0 10px 26px rgba(0, 0, 0, 0.5) !important;
+}
+
+body[data-theme='zama'] .subtitle,
+body[data-theme='zama'] .helper-text,
+body[data-theme='zama'] .menu-hint,
+body[data-theme='zama'] .deed-rent-meta {
+  color: var(--zama-muted) !important;
+}
+
+body[data-theme='zama'] .doodle-btn {
+  background: #1a2338 !important;
+  color: var(--zama-text) !important;
+  border: 1.5px solid rgba(148, 163, 184, 0.34) !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35) !important;
+}
+
+body[data-theme='zama'] .doodle-btn:hover:not(:disabled) {
+  border-color: var(--zama-gold) !important;
+  transform: translateY(-1px);
+}
+
+body[data-theme='zama'] .doodle-btn-primary,
+body[data-theme='zama'] .doodle-btn-yellow,
+body[data-theme='zama'] .roll-main-btn {
+  background: linear-gradient(135deg, #ffd208 0%, #eab308 100%) !important;
+  color: #0b0e14 !important;
+  border-color: #fde047 !important;
+  font-weight: 800 !important;
+}
+
+body[data-theme='zama'] .doodle-btn-mint {
+  background: linear-gradient(135deg, #14b8a6 0%, #0d9488 100%) !important;
+  color: #041311 !important;
+  border-color: #2dd4bf !important;
+  font-weight: 800 !important;
+}
+
+body[data-theme='zama'] .doodle-btn-pink {
+  background: rgba(248, 113, 113, 0.16) !important;
+  color: #fecaca !important;
+  border-color: rgba(248, 113, 113, 0.45) !important;
+}
+
+body[data-theme='zama'] .doodle-input,
+body[data-theme='zama'] select {
+  background: #0d121f !important;
+  color: var(--zama-text) !important;
+  border: 1.5px solid rgba(148, 163, 184, 0.32) !important;
+}
+
+body[data-theme='zama'] .logo-title,
+body[data-theme='zama'] .menu-brand-title {
+  color: var(--zama-gold) !important;
+  text-shadow: 0 0 22px rgba(255, 210, 8, 0.25) !important;
+}
+
+body[data-theme='zama'] .monopoly-crest-logo {
+  background: linear-gradient(135deg, #131a2c 0%, #0a0e18 100%) !important;
+  color: var(--zama-gold) !important;
+  border: 2px solid var(--zama-gold) !important;
+  box-shadow: 0 0 24px rgba(255, 210, 8, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  text-shadow: 0 2px 14px rgba(255, 210, 8, 0.35) !important;
+}
+
+/* Dark Obsidian Zama HUD pills, ribbon & bottom dock (crisp WCAG AAA contrast) */
+body[data-theme='zama'] .player-pill,
+body[data-theme='zama'] .hud-unified-ribbon,
+body[data-theme='zama'] .your-turn-spotlight,
+body[data-theme='zama'] .hud-bottom-bar,
+body[data-theme='zama'] .hud-utility-dock,
+body[data-theme='zama'] .activity-feed,
+body[data-theme='zama'] .board-hover-chip {
+  background: rgba(13, 18, 32, 0.92) !important;
+  color: var(--zama-text) !important;
+  border: 1.5px solid rgba(148, 163, 184, 0.28) !important;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5) !important;
+  backdrop-filter: blur(12px);
+}
+
+body[data-theme='zama'] .player-pill.active {
+  border-color: var(--zama-gold) !important;
+  box-shadow: 0 0 0 2px rgba(255, 210, 8, 0.28), 0 10px 26px rgba(0, 0, 0, 0.55) !important;
+}
+
+body[data-theme='zama'] .ledger-cash-text {
+  color: var(--zama-mint) !important;
+  font-weight: 800;
+}
+
+body[data-theme='zama'] .ledger-tile-sub,
+body[data-theme='zama'] .spotlight-keys {
+  color: var(--zama-muted) !important;
+}
+
+body[data-theme='zama'] .ribbon-seg {
+  color: #e2e8f0 !important;
+  border-color: rgba(148, 163, 184, 0.22) !important;
+}
+
+body[data-theme='zama'] .ribbon-btn:hover {
+  background: rgba(255, 210, 8, 0.14) !important;
+  color: var(--zama-gold) !important;
+}
+
+body[data-theme='zama'] .lang-toggle-btn {
+  background: rgba(20, 27, 45, 0.92) !important;
+  color: var(--zama-text) !important;
+  border: 1.5px solid rgba(255, 210, 8, 0.4) !important;
+}
+
+body[data-theme='zama'] .menu-profile-card {
+  background: rgba(17, 24, 42, 0.92) !important;
+  border-color: rgba(148, 163, 184, 0.28) !important;
+}
+
+body[data-theme='zama'] .menu-profile-cta {
+  background: rgba(45, 212, 191, 0.18) !important;
+  color: var(--zama-cyan) !important;
+  border: 1px solid rgba(45, 212, 191, 0.45) !important;
+}
+
+body[data-theme='zama'] .roll-btn {
+  background: linear-gradient(135deg, #ffd208 0%, #eab308 100%) !important;
+  color: #090c14 !important;
+  border-color: #fde047 !important;
+}
+
+/* Confidential ERC-7984 balance pill on HUD cards (high contrast on both themes) */
+.cdod-encrypted-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-family: var(--zama-mono);
+  font-size: 0.72rem;
+  font-weight: 800;
+  background: rgba(139, 92, 246, 0.28);
+  border: 1px solid rgba(196, 181, 253, 0.65);
+  color: #f3e8ff;
+}
+
+.cdod-decrypted-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-family: var(--zama-mono);
+  font-size: 0.67rem;
+  font-weight: 800;
+  background: rgba(16, 185, 129, 0.24);
+  border: 1px solid rgba(52, 211, 153, 0.65);
+  color: #a7f3d0;
+}
+
+body[data-theme='zama'] .deed-rent-table,
+body[data-theme='zama'] .auction-status-box,
+body[data-theme='zama'] .trade-col-card,
+body[data-theme='zama'] .profile-preview-btn {
+  background: rgba(11, 15, 26, 0.85) !important;
+  border-color: rgba(148, 163, 184, 0.24) !important;
+  color: var(--zama-text) !important;
+}
+
+body[data-theme='zama'] .deed-banner {
+  color: #0b0e14 !important;
+}
+
+/* Zama Menu Hero Strip & Action Grid */
+.zama-menu-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 210, 8, 0.12);
+  border: 1px solid rgba(255, 210, 8, 0.4);
+  color: var(--zama-gold);
+  font-family: var(--zama-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  margin-bottom: 6px;
+}
+
+.zama-quick-tools-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  width: 100%;
+}
+
+/* ── Live FHE Ciphertext & Proof Inspector Drawer ───────────────────────── */
+#zama-drawer-slot {
+  position: fixed;
+  top: var(--zama-topbar-h);
+  right: 0;
+  bottom: 0;
+  z-index: 92;
+  pointer-events: none;
+}
+
+.zama-drawer {
+  width: 390px;
+  max-width: calc(100vw - 12px);
+  height: 100%;
+  background: rgba(10, 14, 24, 0.96);
+  backdrop-filter: blur(16px);
+  border-left: 1px solid var(--zama-border-strong);
+  box-shadow: -12px 0 36px rgba(0, 0, 0, 0.6);
+  color: var(--zama-text);
+  display: flex;
+  flex-direction: column;
+  pointer-events: auto;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+}
+
+.zama-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--zama-border);
+}
+
+.zama-drawer-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 800;
+  font-size: 0.92rem;
+  color: var(--zama-gold);
+}
+
+.zama-drawer-sub {
+  font-family: var(--zama-mono);
+  font-size: 0.7rem;
+  color: var(--zama-muted);
+  margin-top: 2px;
+}
+
+.zama-drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.zama-proof-card {
+  background: rgba(20, 27, 45, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 12px;
+  padding: 10px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.zama-proof-card.is-kms {
+  border-color: rgba(45, 212, 191, 0.42);
+}
+
+.zama-proof-card.is-private {
+  border-color: rgba(167, 139, 250, 0.42);
+}
+
+.zama-proof-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.zama-op-tag {
+  font-family: var(--zama-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(255, 210, 8, 0.14);
+  color: var(--zama-gold);
+}
+
+.zama-privacy-tag {
+  font-family: var(--zama-mono);
+  font-size: 0.67rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.zama-privacy-tag.is-public {
+  background: rgba(45, 212, 191, 0.16);
+  color: var(--zama-cyan);
+}
+
+.zama-privacy-tag.is-secret {
+  background: rgba(167, 139, 250, 0.18);
+  color: #ddd6fe;
+}
+
+.zama-proof-summary {
+  font-size: 0.8rem;
+  line-height: 1.38;
+  color: #e2e8f0;
+}
+
+.zama-handle-box {
+  font-family: var(--zama-mono);
+  font-size: 0.69rem;
+  color: #94a3b8;
+  background: rgba(8, 10, 16, 0.75);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 8px;
+  padding: 5px 8px;
+  word-break: break-all;
+}
+
+/* ── Full FHE Lab & Confidential Vault Modal ────────────────────────────── */
+#zama-modal-slot {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  pointer-events: none;
+}
+
+.zama-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 6, 12, 0.76);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  pointer-events: auto;
+  box-sizing: border-box;
+}
+
+.zama-modal {
+  width: 820px;
+  max-width: 100%;
+  max-height: calc(100vh - 48px);
+  background: #0e1320;
+  border: 1.5px solid var(--zama-border-strong);
+  border-radius: 18px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7);
+  color: var(--zama-text);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+}
+
+.zama-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  background: linear-gradient(90deg, rgba(255, 210, 8, 0.1) 0%, rgba(45, 212, 191, 0.06) 100%);
+  border-bottom: 1px solid var(--zama-border);
+}
+
+.zama-modal-title {
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 800;
+  color: var(--zama-gold);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.zama-modal-tabs {
+  display: flex;
+  gap: 8px;
+  padding: 10px 18px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  background: rgba(8, 10, 16, 0.55);
+  flex-wrap: wrap;
+}
+
+.zama-tab-btn {
+  padding: 7px 13px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(24, 32, 52, 0.7);
+  color: var(--zama-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.zama-tab-btn.is-active {
+  background: rgba(255, 210, 8, 0.16);
+  border-color: var(--zama-gold);
+  color: var(--zama-gold);
+}
+
+.zama-modal-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.zama-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.zama-panel {
+  background: rgba(20, 27, 45, 0.88);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 14px;
+  padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.zama-panel h4 {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--zama-gold);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.zama-field-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.zama-field-row label {
+  font-size: 0.78rem;
+  color: var(--zama-muted);
+  min-width: 112px;
+}
+
+.zama-input {
+  flex: 1;
+  min-width: 120px;
+  background: #090d17;
+  color: var(--zama-text);
+  border: 1px solid rgba(148, 163, 184, 0.34);
+  border-radius: 9px;
+  padding: 7px 10px;
+  font-family: var(--zama-mono);
+  font-size: 0.82rem;
+}
+
+.zama-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  background: #1b243b;
+  color: var(--zama-text);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.15s ease;
+}
+
+.zama-btn:hover:not(:disabled) {
+  border-color: var(--zama-gold);
+  transform: translateY(-1px);
+}
+
+.zama-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.zama-btn-gold {
+  background: linear-gradient(135deg, #ffd208 0%, #eab308 100%);
+  border-color: #fde047;
+  color: #090c14;
+}
+
+.zama-btn-cyan {
+  background: rgba(45, 212, 191, 0.18);
+  border-color: rgba(45, 212, 191, 0.55);
+  color: var(--zama-cyan);
+}
+
+.zama-btn-danger {
+  background: rgba(248, 113, 113, 0.16);
+  border-color: rgba(248, 113, 113, 0.5);
+  color: #fca5a5;
+}
+
+.zama-alert {
+  padding: 9px 11px;
+  border-radius: 10px;
+  font-size: 0.79rem;
+  line-height: 1.4;
+  border: 1px solid rgba(45, 212, 191, 0.35);
+  background: rgba(45, 212, 191, 0.1);
+  color: #ccfbf1;
+}
+
+.zama-alert.is-denied {
+  border-color: rgba(248, 113, 113, 0.5);
+  background: rgba(248, 113, 113, 0.13);
+  color: #fecaca;
+}
+
+.zama-alert.is-gold {
+  border-color: rgba(255, 210, 8, 0.45);
+  background: rgba(255, 210, 8, 0.11);
+  color: #fef08a;
+}
+
+.zama-code-block {
+  font-family: var(--zama-mono);
+  font-size: 0.78rem;
+  background: #080b13;
+  color: #a5f3fc;
+  border: 1px solid rgba(45, 212, 191, 0.3);
+  border-radius: 10px;
+  padding: 10px 12px;
+  white-space: pre-wrap;
+  line-height: 1.48;
+  text-align: left;
+}
+
+.zama-kv-table {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 5px 12px;
+  font-size: 0.76rem;
+}
+
+.zama-kv-table span:nth-child(odd) {
+  color: var(--zama-muted);
+}
+
+.zama-kv-table span:nth-child(even) {
+  font-family: var(--zama-mono);
+  color: #e2e8f0;
+  word-break: break-all;
+}
+
+/* Sealed-bid FHE banner inside live Monopoly Auction Modal */
+.zama-sealed-banner {
+  background: linear-gradient(135deg, rgba(255, 210, 8, 0.12), rgba(45, 212, 191, 0.1));
+  border: 1px solid rgba(255, 210, 8, 0.48);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+@media (max-width: 720px) {
+  .zama-grid-2 {
+    grid-template-columns: 1fr;
+  }
+  .zama-status-pill {
+    display: none;
+  }
+}

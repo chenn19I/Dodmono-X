@@ -1,0 +1,15 @@
+.env
+.env.*
+private/
+secrets/
+.git/
+node_modules/
+contracts/node_modules/
+contracts/artifacts/
+contracts/cache/
+contracts/fhevmTemp/
+contracts/typechain-types/
+docs/
+tmp/
+temp/
+*.log

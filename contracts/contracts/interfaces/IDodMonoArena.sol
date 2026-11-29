@@ -146,6 +146,14 @@ interface IDodMonoArena {
         uint64 bonusCdod
     );
 
+    event ConfidentialMysteryBoxOpened(
+        uint256 indexed boxId,
+        uint256 indexed matchId,
+        address indexed opener,
+        bytes32 tierHandle,
+        bytes32 payoutHandle
+    );
+
     // ─── Core Entrypoints ────────────────────────────────────────────────────
     function createMatch(uint8 maxPlayers, uint64 startingBankroll) external returns (uint256 matchId);
     function joinMatch(uint256 matchId) external;
@@ -199,6 +207,7 @@ interface IDodMonoArena {
         bytes calldata abiEncodedCleartexts,
         bytes calldata decryptionProof
     ) external;
+    function openConfidentialMysteryBox(uint256 matchId) external returns (uint256 boxId);
 
     // ─── Encrypted View Accessors ────────────────────────────────────────────
     function getSecretMissionHandle(uint256 matchId, address player) external view returns (euint8);
@@ -206,4 +215,5 @@ interface IDodMonoArena {
     function getTrapTileHandle(uint256 trapId) external view returns (euint8);
     function getMysteryCardHandle(uint256 cardHoldId) external view returns (euint8);
     function getTrapArmedHandle(uint256 trapId) external view returns (ebool);
+    function getMysteryBoxHandles(uint256 boxId) external view returns (euint8 tier, euint64 payout);
 }

@@ -2,7 +2,7 @@
   "name": "dodmono",
   "version": "1.0.0",
   "private": true,
-  "description": "DodMono X — Confidential 3D Monopoly powered by Zama FHEVM (ERC-7984 cDOD, Sealed-Bid Vickrey Auctions, Encrypted Dice & Shadow Traps)",
+  "description": "DodMono X — Confidential 3D multiplayer Monopoly built on the Zama Protocol (FHEVM): ERC-7984 cDOD bankrolls, sealed-bid Vickrey auctions, encrypted dice, shadow traps & provable-odds mystery boxes.",
   "workspaces": [
     "packages/*",
     "apps/*"
@@ -14,6 +14,7 @@
     "contracts:compile": "npm run compile --prefix contracts",
     "contracts:test": "npm test --prefix contracts",
     "contracts:deploy:sepolia": "npm run deploy:sepolia --prefix contracts",
+    "contracts:verify:sepolia": "npm run verify:sepolia --prefix contracts",
     "test:all": "npm test && npm run contracts:test",
     "generate:tiles": "npm run generate:tiles --workspace=@doodle-dash/shared",
     "sim": "npm run sim --workspace=@doodle-dash/shared"
